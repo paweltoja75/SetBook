@@ -25,7 +25,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding-bottom: 92px;
+    padding-bottom: 122px;
   }
   header {
     background: linear-gradient(135deg, #181c22, #101216);
@@ -286,73 +286,120 @@
     cursor: pointer;
   }
 
-  /* Pasek timera przerw na dole ekranu */
+  /* Ulepszony, wyśrodkowany pasek timera przerw z żółtą kreską postępu */
   .rest-dock {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 40;
-    background: rgba(17, 19, 23, 0.96);
+    background: rgba(17, 19, 23, 0.97);
     backdrop-filter: blur(8px);
-    border-top: 2px solid var(--border);
-    padding: 8px 12px;
-    transition: background 0.2s, border-color 0.2s;
-  }
-  .rest-dock.running {
-    border-top-color: var(--gold);
+    border-top: 1px solid var(--border);
+    padding: 0 12px 10px;
+    transition: background 0.2s;
   }
   .rest-dock.alarm {
     background: #3d1212;
-    border-top-color: var(--red);
     animation: pulseAlarm 0.85s infinite alternate;
   }
   @keyframes pulseAlarm {
     from { background: #3d1212; }
     to { background: #691919; }
   }
+  .rest-progress-track {
+    width: calc(100% + 24px);
+    margin-left: -12px;
+    margin-bottom: 9px;
+    height: 5px;
+    background: rgba(245, 197, 24, 0.15);
+    overflow: hidden;
+  }
+  .rest-progress-fill {
+    width: 100%;
+    height: 100%;
+    background: var(--gold);
+    transform-origin: left center;
+    transform: scaleX(1);
+    will-change: transform;
+  }
   .rest-dock-inner {
     max-width: 720px;
     margin: 0 auto;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 8px;
-    flex-wrap: wrap;
+    text-align: center;
   }
   .rest-time-box {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
+    flex-wrap: wrap;
   }
   .rest-clock {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 800;
     color: var(--gold);
     background: #0d0f12;
-    border: 1px solid var(--border);
-    padding: 4px 10px;
-    border-radius: 8px;
-    min-width: 76px;
+    border: 1px solid var(--gold-dark);
+    padding: 4px 12px;
+    border-radius: 9px;
+    min-width: 84px;
     text-align: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .rest-clock.locked {
+    cursor: default;
   }
   .rest-dock.alarm .rest-clock {
     color: #fff;
     border-color: var(--red);
     background: var(--red);
+    cursor: default;
+  }
+  .rest-custom-box {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--card2);
+    border: 1px solid var(--gold);
+    border-radius: 9px;
+    padding: 5px 8px;
+  }
+  .rest-custom-box.open {
+    display: flex;
+  }
+  .rest-custom-input {
+    width: 74px;
+    background: #101318;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 5px 7px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
   }
   .rest-presets {
     display: flex;
-    gap: 4px;
+    gap: 5px;
     flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
   }
   .rest-preset-btn {
     background: var(--card2);
     border: 1px solid var(--border);
     color: var(--text);
-    padding: 6px 9px;
-    border-radius: 7px;
+    padding: 6px 10px;
+    border-radius: 8px;
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
@@ -798,7 +845,6 @@
         </div>
       </div>
 
-      <!-- Szybkie statystyki wybranego widoku -->
       <div id="chartSummaryBar" class="stats-grid" style="margin-bottom:10px;display:none;">
         <div class="stat-box"><div class="stat-val" id="chartStatStart">-</div><div class="stat-lbl">Początek</div></div>
         <div class="stat-box"><div class="stat-val" id="chartStatBest">-</div><div class="stat-lbl">Rekord (Max / 1RM)</div></div>
@@ -846,21 +892,48 @@
   </div>
 </div>
 
-<!-- STAŁY PASEK TIMERA PRZERW NA DOLE EKRANU -->
+<!-- STAŁY WYŚRODKOWANY PASEK TIMERA PRZERW NA DOLE EKRANU -->
 <div id="restDock" class="rest-dock">
+  <div class="rest-progress-track">
+    <div id="restProgressBar" class="rest-progress-fill"></div>
+  </div>
+
   <div class="rest-dock-inner">
     <div class="rest-time-box">
       <span style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;">Pauza:</span>
-      <div class="rest-clock" id="restClockDisplay">01:30</div>
+      <div
+        class="rest-clock"
+        id="restClockDisplay"
+        title="Kliknij, aby wpisać własną liczbę minut"
+        onclick="openCustomRestInput()"
+      >01:30</div>
       <button class="rest-preset-btn" id="restToggleBtn" onclick="toggleRestTimer()">▶ Start</button>
-      <button class="rest-preset-btn" onclick="resetRestTimer()">↺</button>
+      <button class="rest-preset-btn" onclick="resetRestTimer()" title="Resetuj czas">↺</button>
+    </div>
+
+    <div class="rest-custom-box" id="restCustomBox">
+      <input
+        type="number"
+        id="restCustomMinutesInput"
+        class="rest-custom-input"
+        min="0.1"
+        max="180"
+        step="any"
+        inputmode="decimal"
+        placeholder="np. 10"
+        onkeydown="handleCustomRestKey(event)"
+      />
+      <span style="font-size:12px;font-weight:700;color:var(--muted);">min</span>
+      <button class="rest-preset-btn active" onclick="applyCustomRestMinutes(false)">Ustaw</button>
+      <button class="rest-preset-btn" onclick="applyCustomRestMinutes(true)">▶ Start</button>
     </div>
 
     <div class="rest-presets" id="restPresetsWrap">
-      <button class="rest-preset-btn" onclick="startRestTimer(60)">1:00</button>
-      <button class="rest-preset-btn active" onclick="startRestTimer(90)">1:30</button>
-      <button class="rest-preset-btn" onclick="startRestTimer(120)">2:00</button>
-      <button class="rest-preset-btn" onclick="startRestTimer(180)">3:00</button>
+      <button class="rest-preset-btn" data-sec="60" onclick="startRestTimer(60)">1:00</button>
+      <button class="rest-preset-btn active" data-sec="90" onclick="startRestTimer(90)">1:30</button>
+      <button class="rest-preset-btn" data-sec="120" onclick="startRestTimer(120)">2:00</button>
+      <button class="rest-preset-btn" data-sec="180" onclick="startRestTimer(180)">3:00</button>
+      <button class="rest-preset-btn" data-sec="300" onclick="startRestTimer(300)">5:00</button>
       <button class="rest-preset-btn" id="autoRestBtn" onclick="toggleAutoRest()" title="Automatycznie włącza stoper po odhaczeniu serii ✓">Auto ✓: WŁ</button>
     </div>
 
@@ -947,7 +1020,6 @@
 </div>
 
 <script>
-// Ikony wektorowe Stickman SVG — dedykowane ikony ruchów na maszynach, wyciągach, bramie, Smithie i wolnych ciężarach
 const ICONS = {
   squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="22" x2="54" y2="22" stroke="#f5c518"/><circle cx="32" cy="14" r="4" fill="#fff"/><path d="M32 19 L32 35 L20 44 L22 56 M32 35 L44 44 L42 56 M22 22 L32 26 L42 22"/></svg>`,
   deadlift: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="52" x2="56" y2="52" stroke="#f5c518"/><circle cx="12" cy="52" r="4.5" fill="#f5c518"/><circle cx="52" cy="52" r="4.5" fill="#f5c518"/><circle cx="36" cy="20" r="4" fill="#fff"/><path d="M34 24 L26 38 L22 56 M26 38 L38 44 L40 56 M32 28 L32 52"/></svg>`,
@@ -960,8 +1032,6 @@ const ICONS = {
   lateral: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="15" r="4" fill="#fff"/><path d="M12 24 L32 24 L52 24 M32 24 L32 41 L26 56 M32 41 L38 56"/><circle cx="11" cy="24" r="3" fill="#f5c518"/><circle cx="53" cy="24" r="3" fill="#f5c518"/></svg>`,
   dips: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="32" x2="20" y2="56" stroke="#9aa3b2"/><line x1="44" y1="32" x2="44" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="16" r="4" fill="#fff"/><path d="M32 21 L32 37 L28 50 M32 37 L36 50 M32 23 L20 32 M32 23 L44 32"/></svg>`,
   abs: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="30" r="4" fill="#fff"/><path d="M23 33 L34 46 L44 36 L52 48"/><line x1="10" y1="49" x2="56" y2="49" stroke="#9aa3b2"/></svg>`,
-
-  // Maszyny
   machine_chest: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><path d="M24 44 L24 24 L30 24" stroke="#9aa3b2"/><circle cx="29" cy="18" r="3.8" fill="#fff"/><path d="M28 22 L26 38 L36 38 L36 55 M28 27 L46 27" stroke="#f5c518"/></svg>`,
   machine_incline: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><path d="M22 45 L30 22" stroke="#9aa3b2"/><circle cx="33" cy="17" r="3.8" fill="#fff"/><path d="M31 21 L26 37 L38 37 L38 55 M30 26 L48 16" stroke="#f5c518"/></svg>`,
   pec_deck: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="8" x2="32" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L26 55 M32 39 L38 55 M16 26 L26 30 L32 25 L38 30 L48 26" stroke="#f5c518"/></svg>`,
@@ -994,7 +1064,6 @@ const ICONS = {
 };
 
 const EXERCISE_CATALOG = [
-  // KLATKA PIERSIOWA
   { id: 'c_m1', muscle: 'klatka', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wyciskania na klatkę siedząc (Seated Chest Press)', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Ruch poziomy)', icon: 'machine_chest' },
   { id: 'c_m2', muscle: 'klatka', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wyciskania na klatkę skos górny (Incline Chest Press)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Skos górny)', icon: 'machine_incline' },
   { id: 'c_m3', muscle: 'klatka', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do rozpiętek / Butterfly (Pec Deck Fly)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Izolacja klatki)', icon: 'pec_deck' },
@@ -1004,7 +1073,6 @@ const EXERCISE_CATALOG = [
   { id: 'c_w2', muscle: 'klatka', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Wyciskanie hantli na skosie dodatnim', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Hipertrofia)', icon: 'bench' },
   { id: 'c_w3', muscle: 'klatka', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Dipy na poręczach', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Dół klatki)', icon: 'dips' },
 
-  // PLECY
   { id: 'p_m1', muscle: 'plecy', type: 'maszyna', eqLabel: 'Maszyna / Wyciąg', name: 'Wyciąg górny (Lat Pulldown)', scheme: '4x8-12', sets: 4, reps: 10, rec: '4×8–12 (Szerokość pleców)', icon: 'lat_pulldown' },
   { id: 'p_m2', muscle: 'plecy', type: 'maszyna', eqLabel: 'Maszyna / Wyciąg', name: 'Wyciąg dolny / Wioślarz siedząc (Seated Cable Row)', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Środek pleców)', icon: 'seated_cable_row' },
   { id: 'p_m3', muscle: 'plecy', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do przyciągania w oparciu o klatkę (Chest-Supported Row)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Podparcie klatki)', icon: 'chest_row' },
@@ -1015,7 +1083,6 @@ const EXERCISE_CATALOG = [
   { id: 'p_w1', muscle: 'plecy', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Martwy ciąg klasyczny', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Siła całego łańcucha)', icon: 'deadlift' },
   { id: 'p_w2', muscle: 'plecy', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Wiosłowanie sztangą / T-bar', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Grubość pleców)', icon: 'row' },
 
-  // NOGI I POŚLADKI
   { id: 'n_m1', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Suwnica skośna (Leg Press 45°)', scheme: '4x10-12', sets: 4, reps: 10, rec: '4×10–12 (Kąt 45°)', icon: 'leg_press' },
   { id: 'n_m2', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Suwnica pozioma (Seated Leg Press)', scheme: '3x10-15', sets: 3, reps: 12, rec: '3×10–15 (Stos poziomy)', icon: 'leg_press' },
   { id: 'n_m3', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Hack-maszyna (Hack Squat)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Prowadnice pod kątem)', icon: 'hack_squat' },
@@ -1032,7 +1099,6 @@ const EXERCISE_CATALOG = [
   { id: 'n_multi1', muscle: 'nogi', type: 'multi', eqLabel: 'Smith Machine', name: 'Suwnica Smitha – Przysiady / Hip Thrust', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Prowadnice Smitha)', icon: 'smith' },
   { id: 'n_w1', muscle: 'nogi', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Przysiad ze sztangą na plecach', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Podstawa nóg i siły)', icon: 'squat' },
 
-  // BARKI
   { id: 'b_m1', muscle: 'barki', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wyciskania nad głowę (Shoulder Press Machine)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Wyciskanie pionowe)', icon: 'machine_shoulder' },
   { id: 'b_m2', muscle: 'barki', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wznosów ramion bokiem (Lateral Raise Machine)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Bok barków)', icon: 'machine_lateral' },
   { id: 'b_m3', muscle: 'barki', type: 'maszyna', eqLabel: 'Maszyna', name: 'Odwrotny Butterfly (Reverse Pec Deck / Rear Delt Fly)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Tył barków)', icon: 'reverse_pec_deck' },
@@ -1040,7 +1106,6 @@ const EXERCISE_CATALOG = [
   { id: 'b_w1', muscle: 'barki', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'OHP – Wyciskanie żołnierskie stojąc', scheme: '3x8', sets: 3, reps: 8, rec: '3×8 (Siła barków)', icon: 'ohp' },
   { id: 'b_w2', muscle: 'barki', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Unoszenie hantli bokiem (wznosy)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Boczny akton)', icon: 'lateral' },
 
-  // RAMIONA
   { id: 'bi_m1', muscle: 'biceps', type: 'maszyna', eqLabel: 'Maszyna', name: 'Modlitewnik na maszynie (Bicep Curl Machine)', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Izolacja bicepsa)', icon: 'machine_bicep' },
   { id: 'bi_multi1', muscle: 'biceps', type: 'multi', eqLabel: 'Brama / Cable', name: 'Brama – Uginanie ramion na wyciągu dolnym', scheme: '3x10-15', sets: 3, reps: 12, rec: '3×10–15 (Wyciąg / brama)', icon: 'cable' },
   { id: 'bi_w1', muscle: 'biceps', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Uginanie ramion ze sztangą / hantlami', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Masa bicepsa)', icon: 'biceps' },
@@ -1049,13 +1114,11 @@ const EXERCISE_CATALOG = [
   { id: 'tr_multi1', muscle: 'triceps', type: 'multi', eqLabel: 'Brama / Cable', name: 'Brama – Prostowanie ramion na wyciągu górnym (drążek / sznur)', scheme: '3x10-15', sets: 3, reps: 12, rec: '3×10–15 (Wyciąg / brama)', icon: 'cable' },
   { id: 'tr_w1', muscle: 'triceps', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Prostowanie ramion / Dipy', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Triceps)', icon: 'triceps' },
 
-  // BRZUCH
   { id: 'br_m1', muscle: 'brzuch', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do spięć brzucha (Ab Crunch Machine)', scheme: '3x12-15', sets: 3, reps: 15, rec: '3×12–15 (Brzuch stos)', icon: 'machine_ab' },
   { id: 'br_multi1', muscle: 'brzuch', type: 'multi', eqLabel: 'Brama / Cable', name: 'Brama – Allahy / Skłony tułowia na wyciągu górnym', scheme: '3x12-15', sets: 3, reps: 15, rec: '3×12–15 (Wyciąg / brama)', icon: 'cable' },
   { id: 'br_w1', muscle: 'brzuch', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Unoszenie nóg w zwisie / na poręczach', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Dolny brzuch)', icon: 'abs' }
 ];
 
-// Domyślne plany A i B
 const BASE_PLANS = {
   A: [
     { id: 'a1', name: 'Przysiad', altName: 'Martwy ciąg', isMain: true, scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'squat' },
@@ -1069,7 +1132,7 @@ const BASE_PLANS = {
   B: [
     { id: 'b1', name: 'Przysiad', altName: 'Martwy ciąg', isMain: true, scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'squat' },
     { id: 'b2', name: 'Podciąganie / ściąganie drążka nachwytem', scheme: '4×5–8', sets: 4, targetReps: 6, priority: 'req', icon: 'pullup' },
-    { id: 'b3', name: 'Wyciskanie hantli na skosie dodatnim', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'req', icon: 'bench' },
+    { id: 'b3', name: 'Wyciskanie hantli na skosie dodatnim', scheme: '3×8–10', sets: 3, reps: 8, targetReps: 8, priority: 'req', icon: 'bench' },
     { id: 'b4', name: 'Wiosłowanie / T-bar', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'opt', icon: 'row' },
     { id: 'b5', name: 'Dipy / rozpiętki', scheme: '3×8–12', sets: 3, targetReps: 10, priority: 'opt', icon: 'dips' },
     { id: 'b6', name: 'Unoszenie hantli bokiem', scheme: '3×12–15', sets: 3, targetReps: 12, priority: 'opt', icon: 'lateral' },
@@ -1078,9 +1141,6 @@ const BASE_PLANS = {
   ]
 };
 
-// =========================================================================
-// LOKALNY CZAS I STREFA CZASOWA UŻYTKOWNIKA (BEZ PRZESUNIĘĆ UTC)
-// =========================================================================
 function getLocalDateStr(dateObj = new Date()) {
   const y = dateObj.getFullYear();
   const m = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -1120,11 +1180,9 @@ let activeBuilderPlanId = null;
 let selectedMuscle = 'all';
 let selectedEquipment = 'all';
 
-// Ustawienia wykresu postępu siły
-let chartRange = 'all'; // '7', '30', '365', '730', '1825', 'all'
-let chartStyle = 'line'; // 'line' lub 'bar'
+let chartRange = 'all';
+let chartStyle = 'line';
 
-// Toast powiadomień
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById('toastBanner');
@@ -1138,12 +1196,12 @@ function showToast(msg) {
 }
 
 // =========================================================================
-// TIMER PRZERWY + WIBRACJA + DŹWIĘK + ŁATWE WYŁĄCZANIE
+// TIMER PRZERWY + ŻÓŁTA KRESKA OD PRAWEJ DO LEWEJ + WŁASNY CZAS
 // =========================================================================
 let restDurationSec = state.settings.restDefaultSec || 90;
-let restRemainingSec = restDurationSec;
+let restRemainingMs = restDurationSec * 1000;
 let restEndTimestamp = null;
-let restIntervalId = null;
+let restRafId = null;
 let alarmLoopId = null;
 let audioCtx = null;
 
@@ -1154,20 +1212,38 @@ function formatSecondsMMSS(sec) {
   return `${mm}:${ss}`;
 }
 
+function updatePresetHighlight() {
+  document.querySelectorAll('#restPresetsWrap .rest-preset-btn[data-sec]').forEach(btn => {
+    const btnSec = Number(btn.dataset.sec);
+    btn.classList.toggle('active', btnSec === restDurationSec);
+  });
+}
+
 function updateRestUI() {
   const dock = document.getElementById('restDock');
   const clockEl = document.getElementById('restClockDisplay');
   const toggleBtn = document.getElementById('restToggleBtn');
   const stopAlarmBtn = document.getElementById('restStopAlarmBtn');
   const autoBtn = document.getElementById('autoRestBtn');
+  const progressBar = document.getElementById('restProgressBar');
 
-  clockEl.textContent = formatSecondsMMSS(restRemainingSec);
-  toggleBtn.textContent = restIntervalId ? '⏸ Pauza' : '▶ Start';
-  dock.classList.toggle('running', Boolean(restIntervalId));
-  dock.classList.toggle('alarm', Boolean(alarmLoopId));
-  stopAlarmBtn.style.display = alarmLoopId ? 'inline-block' : 'none';
+  const isRunning = Boolean(restRafId);
+  const isAlarm = Boolean(alarmLoopId);
+
+  clockEl.textContent = formatSecondsMMSS(restRemainingMs / 1000);
+  clockEl.classList.toggle('locked', isRunning || isAlarm);
+  toggleBtn.textContent = isRunning ? '⏸ Pauza' : '▶ Start';
+  dock.classList.toggle('running', isRunning);
+  dock.classList.toggle('alarm', isAlarm);
+  stopAlarmBtn.style.display = isAlarm ? 'inline-block' : 'none';
   autoBtn.textContent = state.settings.autoRestOnCheck ? 'Auto ✓: WŁ' : 'Auto ✓: WYŁ';
   autoBtn.classList.toggle('active', Boolean(state.settings.autoRestOnCheck));
+
+  const totalMs = Math.max(1000, restDurationSec * 1000);
+  const ratio = isAlarm ? 0 : Math.max(0, Math.min(1, restRemainingMs / totalMs));
+  progressBar.style.transform = `scaleX(${ratio})`;
+
+  updatePresetHighlight();
 }
 
 function playBeepTone() {
@@ -1192,7 +1268,7 @@ function playBeepTone() {
 
 function triggerRestAlarm() {
   stopRestAlarm();
-  restRemainingSec = 0;
+  restRemainingMs = 0;
 
   const pulseFeedback = () => {
     if (navigator.vibrate) {
@@ -1214,44 +1290,105 @@ function stopRestAlarm() {
   if (navigator.vibrate) {
     navigator.vibrate(0);
   }
-  if (restRemainingSec <= 0) {
-    restRemainingSec = restDurationSec;
+  if (restRemainingMs <= 0) {
+    restRemainingMs = restDurationSec * 1000;
   }
   updateRestUI();
 }
 
+function runRestFrame() {
+  if (!restRafId) return;
+  const leftMs = restEndTimestamp - Date.now();
+  if (leftMs <= 0) {
+    cancelAnimationFrame(restRafId);
+    restRafId = null;
+    triggerRestAlarm();
+    return;
+  }
+  restRemainingMs = leftMs;
+  updateRestUI();
+  restRafId = requestAnimationFrame(runRestFrame);
+}
+
+function closeCustomRestInput() {
+  const box = document.getElementById('restCustomBox');
+  if (box) box.classList.remove('open');
+}
+
+function openCustomRestInput() {
+  if (restRafId || alarmLoopId) return;
+  const box = document.getElementById('restCustomBox');
+  const input = document.getElementById('restCustomMinutesInput');
+  if (!box || !input) return;
+
+  const isOpen = box.classList.contains('open');
+  if (isOpen) {
+    box.classList.remove('open');
+  } else {
+    box.classList.add('open');
+    input.value = '';
+    setTimeout(() => input.focus(), 30);
+  }
+}
+
+function handleCustomRestKey(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    applyCustomRestMinutes(true);
+  } else if (e.key === 'Escape') {
+    closeCustomRestInput();
+  }
+}
+
+function applyCustomRestMinutes(autoStart) {
+  const input = document.getElementById('restCustomMinutesInput');
+  if (!input) return;
+  const raw = String(input.value || '').replace(',', '.').trim();
+  const mins = parseFloat(raw);
+  if (!Number.isFinite(mins) || mins <= 0) {
+    showToast('Wpisz liczbę minut większą od 0 (np. 10).');
+    return;
+  }
+  const seconds = Math.max(1, Math.round(mins * 60));
+  closeCustomRestInput();
+  if (autoStart) {
+    startRestTimer(seconds);
+  } else {
+    setRestDurationOnly(seconds);
+  }
+}
+
+function setRestDurationOnly(seconds) {
+  stopRestAlarm();
+  if (restRafId) {
+    cancelAnimationFrame(restRafId);
+    restRafId = null;
+  }
+  restDurationSec = seconds;
+  restRemainingMs = seconds * 1000;
+  state.settings.restDefaultSec = seconds;
+  saveState(false);
+  updateRestUI();
+}
+
 function startRestTimer(seconds) {
+  closeCustomRestInput();
   stopRestAlarm();
   if (typeof seconds === 'number' && seconds > 0) {
     restDurationSec = seconds;
-    restRemainingSec = seconds;
+    restRemainingMs = seconds * 1000;
     state.settings.restDefaultSec = seconds;
     saveState(false);
-  } else if (restRemainingSec <= 0) {
-    restRemainingSec = restDurationSec;
+  } else if (restRemainingMs <= 0) {
+    restRemainingMs = restDurationSec * 1000;
   }
 
-  document.querySelectorAll('#restPresetsWrap .rest-preset-btn').forEach(b => {
-    if (b.id !== 'autoRestBtn') {
-      b.classList.toggle('active', b.textContent === `${Math.floor(restDurationSec/60)}:${String(restDurationSec%60).padStart(2,'0')}`);
-    }
-  });
-
-  clearInterval(restIntervalId);
-  restEndTimestamp = Date.now() + restRemainingSec * 1000;
-
-  restIntervalId = setInterval(() => {
-    const leftMs = restEndTimestamp - Date.now();
-    if (leftMs <= 0) {
-      clearInterval(restIntervalId);
-      restIntervalId = null;
-      triggerRestAlarm();
-    } else {
-      restRemainingSec = Math.ceil(leftMs / 1000);
-      updateRestUI();
-    }
-  }, 250);
-
+  if (restRafId) {
+    cancelAnimationFrame(restRafId);
+    restRafId = null;
+  }
+  restEndTimestamp = Date.now() + restRemainingMs;
+  restRafId = requestAnimationFrame(runRestFrame);
   updateRestUI();
 }
 
@@ -1260,9 +1397,10 @@ function toggleRestTimer() {
     stopRestAlarm();
     return;
   }
-  if (restIntervalId) {
-    clearInterval(restIntervalId);
-    restIntervalId = null;
+  if (restRafId) {
+    restRemainingMs = Math.max(0, restEndTimestamp - Date.now());
+    cancelAnimationFrame(restRafId);
+    restRafId = null;
     updateRestUI();
   } else {
     startRestTimer();
@@ -1270,10 +1408,13 @@ function toggleRestTimer() {
 }
 
 function resetRestTimer() {
+  closeCustomRestInput();
   stopRestAlarm();
-  clearInterval(restIntervalId);
-  restIntervalId = null;
-  restRemainingSec = restDurationSec;
+  if (restRafId) {
+    cancelAnimationFrame(restRafId);
+    restRafId = null;
+  }
+  restRemainingMs = restDurationSec * 1000;
   updateRestUI();
 }
 
@@ -1632,7 +1773,6 @@ function toggleDone(key, idx) {
   saveState(true);
   loadDay();
 
-  // Jeśli seria została oznaczona jako wykonana (✓) i Auto-pauza jest włączona, wystartuj timer przerwy
   if (nowDone && state.settings.autoRestOnCheck) {
     startRestTimer(restDurationSec);
   }
@@ -1686,9 +1826,6 @@ function clearCurrentDay() {
   showToast('Wyczyszczono dzień ' + currentDate);
 }
 
-// =========================================================================
-// HISTORIA I PROGRES: WYKRES POSTĘPU SIŁY (EPLEY 1RM + TRYB FULL + CAŁA HISTORIA)
-// =========================================================================
 function calcEpley1RM(weight, reps) {
   const w = Number(weight) || 0;
   const r = Number(reps) || 0;
@@ -1871,7 +2008,6 @@ function renderProgressChart() {
     return;
   }
 
-  // Statystyki nad wykresem
   summaryEl.style.display = 'grid';
   const firstPt = points[0];
   const lastPt = points[points.length - 1];
@@ -1889,7 +2025,6 @@ function renderProgressChart() {
   diffEl.textContent = `${diffSign} kg`;
   diffEl.style.color = diffColor;
 
-  // Rysowanie responsywnego wykresu SVG
   const W = 640;
   const H = 210;
   const padL = 44;
@@ -1975,7 +2110,6 @@ function renderProgressChart() {
     }
   });
 
-  // Pełna lista wszystkich zapisów dla wybranego ćwiczenia / FULL w danym zakresie (z możliwością rozwinięcia całej historii)
   const allReversePoints = points.slice().reverse();
   const fullHistoryRowsHtml = allReversePoints.map(pt => `
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:6px 0;border-top:1px solid #1e232d;gap:8px;">
@@ -2005,9 +2139,6 @@ function renderProgressChart() {
   `;
 }
 
-// =========================================================================
-// KREATOR WŁASNYCH PLANÓW
-// =========================================================================
 function createCustomPlan() {
   const input = document.getElementById('newPlanName');
   const name = input.value.trim();
@@ -2087,7 +2218,6 @@ function renderCustomPlans() {
   }).join('');
 }
 
-// INTERAKTYWNY SZKIELET MIĘŚNIOWY
 function openMuscleModal(planId) {
   activeBuilderPlanId = planId;
   selectedMuscle = 'all';
@@ -2218,9 +2348,6 @@ function addManualExercise() {
   showToast('Dodano: ' + name);
 }
 
-// =========================================================================
-// HISTORIA ZAPISANYCH DNI (Z PODSUMOWANIEM SERII, 1RM I TONAŻEM) + EKSPORT
-// =========================================================================
 function openDayFromHistory(dateStr) {
   currentDate = dateStr;
   document.getElementById('datePicker').value = currentDate;
@@ -2363,7 +2490,6 @@ function importJSON(e) {
   reader.readAsText(file);
 }
 
-// Start aplikacji + pilnowanie zmiany dnia i strefy czasowej
 document.getElementById('datePicker').value = currentDate;
 checkTimezoneAndDayRollover();
 setInterval(checkTimezoneAndDayRollover, 30000);
