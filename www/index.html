@@ -13,6 +13,7 @@
     --gold: #f5c518;
     --gold-dark: #c99e08;
     --green: #2ecc71;
+    --blue: #3498db;
     --orange: #f39c12;
     --red: #e74c3c;
     --text: #f3f5f8;
@@ -24,7 +25,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding-bottom: 40px;
+    padding-bottom: 92px;
   }
   header {
     background: linear-gradient(135deg, #181c22, #101216);
@@ -285,6 +286,112 @@
     cursor: pointer;
   }
 
+  /* Pasek timera przerw na dole ekranu */
+  .rest-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: rgba(17, 19, 23, 0.96);
+    backdrop-filter: blur(8px);
+    border-top: 2px solid var(--border);
+    padding: 8px 12px;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .rest-dock.running {
+    border-top-color: var(--gold);
+  }
+  .rest-dock.alarm {
+    background: #3d1212;
+    border-top-color: var(--red);
+    animation: pulseAlarm 0.85s infinite alternate;
+  }
+  @keyframes pulseAlarm {
+    from { background: #3d1212; }
+    to { background: #691919; }
+  }
+  .rest-dock-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .rest-time-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rest-clock {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--gold);
+    background: #0d0f12;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 8px;
+    min-width: 76px;
+    text-align: center;
+  }
+  .rest-dock.alarm .rest-clock {
+    color: #fff;
+    border-color: var(--red);
+    background: var(--red);
+  }
+  .rest-presets {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .rest-preset-btn {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .rest-preset-btn.active {
+    background: var(--gold);
+    color: #111;
+    border-color: var(--gold);
+  }
+  .rest-stop-btn {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(231, 76, 60, 0.5);
+  }
+
+  /* Toast powiadomienia */
+  .toast-banner {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e242e;
+    border: 1px solid var(--gold);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 60;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    display: none;
+  }
+
   /* Notatki + Szybkie akcje dnia */
   .notes-header {
     display: flex;
@@ -363,6 +470,86 @@
     color: var(--muted);
   }
   .guide-col li { margin-bottom: 4px; }
+
+  /* Wykres Postępu Siły (Historia i Progres) */
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .chart-controls-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .range-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .range-pill {
+    background: #14171d;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .range-pill.active {
+    background: var(--gold);
+    color: #111;
+    border-color: var(--gold);
+  }
+  .chart-box {
+    background: #101318;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .chart-legend {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .history-day-card {
+    background: #14171d;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .history-ex-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    padding: 4px 0;
+    border-top: 1px dashed rgba(47, 54, 68, 0.7);
+  }
 
   /* Muscle Map SVG */
   .muscle-wrap {
@@ -458,11 +645,13 @@
 </head>
 <body>
 
+<div id="toastBanner" class="toast-banner"></div>
+
 <header>
   <div class="brand">
     <div>
       <h1>Dziennik <span>Treningowy</span></h1>
-      <div class="subtitle">Plan A/B • Własne Plany • Lokalna Baza Offline</div>
+      <div class="subtitle" id="tzSubtitle">Plan A/B • Własne Plany • Lokalna Baza Offline</div>
     </div>
     <div id="rotationBadge" style="font-size:11px;font-weight:700;color:var(--gold);background:#252112;padding:5px 9px;border-radius:8px;border:1px solid var(--gold-dark);">
       A – B – A
@@ -471,7 +660,7 @@
   <div class="tabs">
     <button class="tab-btn active" id="navWorkoutBtn" onclick="switchTab('workout', this)">Dziennik</button>
     <button class="tab-btn" id="navBuilderBtn" onclick="switchTab('builder', this)">+ Własne Plany</button>
-    <button class="tab-btn" id="navHistoryBtn" onclick="switchTab('history', this)">Historia / JSON</button>
+    <button class="tab-btn" id="navHistoryBtn" onclick="switchTab('history', this)">Historia i Progres</button>
   </div>
 </header>
 
@@ -525,7 +714,7 @@
         oninput="updateDayNotes(this.value)"
       ></textarea>
       <div style="font-size:11px;color:var(--muted);margin-top:5px;">
-        Notatki starsze niż 30 dni są automatycznie czyszczone przy zapisie, natomiast ciężary i serie zostają na stałe w historii.
+        Notatki starsze niż 30 dni są automatycznie czyszczone, a serie, ciężary i historia siły zostają na stałe.
       </div>
       <div class="day-actions-row">
         <button class="btn-secondary" onclick="fillFromLastWorkout()">📋 Wypełnij ciężarami z ostatniego treningu</button>
@@ -562,7 +751,7 @@
     </div>
   </div>
 
-  <!-- SEKCJA 2: KREATOR WŁASNYCH PLANÓW (MUSCLEWIKI + MASZYNY + WOLNE CIĘŻARY) -->
+  <!-- SEKCJA 2: KREATOR WŁASNYCH PLANÓW -->
   <div id="tab-builder" class="section">
     <div class="card">
       <h3 style="margin:0 0 6px 0;color:var(--gold);">Kreator Własnych Planów</h3>
@@ -578,27 +767,106 @@
     <div id="customPlansContainer"></div>
   </div>
 
-  <!-- SEKCJA 3: HISTORIA I EKSPORT JSON -->
+  <!-- SEKCJA 3: HISTORIA I PROGRES (WYKRES POSTĘPU SIŁY + WZÓR EPLEYA + FULL + EKSPORT) -->
   <div id="tab-history" class="section">
+    <!-- KARTA 1: WYKRES POSTĘPU SIŁY -->
     <div class="card">
-      <h3 style="margin:0 0 8px 0;color:var(--gold);">Kopia zapasowa i analiza AI</h3>
-      <p style="margin:0 0 12px 0;font-size:12px;color:var(--muted);">
-        Plik JSON zawiera pełną historię ciężarów, serii, powtórzeń oraz notatki z poszczególnych dni treningowych. Możesz go wkleić do Gemini, aby przeanalizować postępy, lub wgrać po aktualizacji aplikacji.
-      </p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-primary" style="flex:1;" onclick="exportJSON()">Pobierz JSON (z notatkami)</button>
-        <button class="btn-secondary" style="flex:1;" onclick="exportCSV()">Pobierz CSV</button>
-        <label class="btn-secondary" style="flex:1;text-align:center;cursor:pointer;">
-          Importuj JSON
-          <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
-        </label>
+      <div class="chart-header">
+        <div>
+          <h3 style="margin:0;font-size:16px;color:#fff;">Wykres postępu siły</h3>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+            Maksymalny ciężar roboczy oraz szacowane 1RM (wzór Epleya)
+          </div>
+        </div>
+        <div style="min-width:210px;flex:1;max-width:280px;">
+          <select id="progressExerciseSelect" onchange="renderProgressChart()"></select>
+        </div>
+      </div>
+
+      <div class="chart-controls-row">
+        <div class="range-pills">
+          <button class="range-pill" data-range="7" onclick="setChartRange(7, this)">7 dni</button>
+          <button class="range-pill" data-range="30" onclick="setChartRange(30, this)">1 mies.</button>
+          <button class="range-pill" data-range="365" onclick="setChartRange(365, this)">1 rok</button>
+          <button class="range-pill" data-range="730" onclick="setChartRange(730, this)">2 lata</button>
+          <button class="range-pill" data-range="1825" onclick="setChartRange(1825, this)">5 lat</button>
+          <button class="range-pill active" data-range="all" onclick="setChartRange('all', this)">Cały okres</button>
+        </div>
+        <div class="range-pills">
+          <button class="range-pill active" id="chartStyleLineBtn" onclick="setChartStyle('line')">Liniowy</button>
+          <button class="range-pill" id="chartStyleBarBtn" onclick="setChartStyle('bar')">Słupkowy</button>
+        </div>
+      </div>
+
+      <!-- Szybkie statystyki wybranego widoku -->
+      <div id="chartSummaryBar" class="stats-grid" style="margin-bottom:10px;display:none;">
+        <div class="stat-box"><div class="stat-val" id="chartStatStart">-</div><div class="stat-lbl">Początek</div></div>
+        <div class="stat-box"><div class="stat-val" id="chartStatBest">-</div><div class="stat-lbl">Rekord (Max / 1RM)</div></div>
+        <div class="stat-box"><div class="stat-val" id="chartStatDiff">-</div><div class="stat-lbl">Zmiana siły</div></div>
+      </div>
+
+      <div class="chart-box" id="progressChartContainer"></div>
+
+      <div class="chart-legend" id="chartLegend">
+        <span><span class="legend-dot" style="background:var(--gold);"></span>Max ciężar w serii (kg)</span>
+        <span><span class="legend-dot" style="background:var(--green);"></span>Szacowane 1RM (kg)</span>
       </div>
     </div>
 
+    <!-- KARTA 2: KOPIA ZAPASOWA I EKSPORT DANYCH -->
     <div class="card">
-      <h4 style="margin:0 0 10px 0;">Zapisane sesje treningowe</h4>
-      <div id="historyList" style="font-size:13px;color:var(--muted);">Brak zapisanych treningów.</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:200px;">
+          <h3 style="margin:0 0 4px 0;font-size:15px;color:#fff;">Kopia zapasowa i eksport danych</h3>
+          <div style="font-size:12px;color:var(--muted);">
+            Pobierz wszystkie treningi do pliku JSON (z notatkami) lub arkusza CSV (Excel / Google Sheets).
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-secondary" onclick="exportJSON()">Eksport JSON</button>
+          <button class="btn-secondary" onclick="exportCSV()">Eksport CSV</button>
+          <label class="btn-secondary" style="border-color:var(--gold-dark);color:var(--gold);cursor:pointer;">
+            Import JSON
+            <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+          </label>
+        </div>
+      </div>
     </div>
+
+    <!-- KARTA 3: HISTORIA ZAPISANYCH DNI -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:15px;color:#fff;">Historia zapisanych dni</h3>
+        <span id="historyCountBadge" style="font-size:12px;color:var(--muted);font-weight:700;">0 wpisów</span>
+      </div>
+      <div id="historyList" style="font-size:13px;color:var(--muted);">
+        Brak zapisanych sesji treningowych z wykonanymi seriami. Uzupełnij swój pierwszy trening w zakładce „Dziennik”.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STAŁY PASEK TIMERA PRZERW NA DOLE EKRANU -->
+<div id="restDock" class="rest-dock">
+  <div class="rest-dock-inner">
+    <div class="rest-time-box">
+      <span style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;">Pauza:</span>
+      <div class="rest-clock" id="restClockDisplay">01:30</div>
+      <button class="rest-preset-btn" id="restToggleBtn" onclick="toggleRestTimer()">▶ Start</button>
+      <button class="rest-preset-btn" onclick="resetRestTimer()">↺</button>
+    </div>
+
+    <div class="rest-presets" id="restPresetsWrap">
+      <button class="rest-preset-btn" onclick="startRestTimer(60)">1:00</button>
+      <button class="rest-preset-btn active" onclick="startRestTimer(90)">1:30</button>
+      <button class="rest-preset-btn" onclick="startRestTimer(120)">2:00</button>
+      <button class="rest-preset-btn" onclick="startRestTimer(180)">3:00</button>
+      <button class="rest-preset-btn" id="autoRestBtn" onclick="toggleAutoRest()" title="Automatycznie włącza stoper po odhaczeniu serii ✓">Auto ✓: WŁ</button>
+    </div>
+
+    <button class="rest-stop-btn" id="restStopAlarmBtn" style="display:none;" onclick="stopRestAlarm()">
+      🔕 WYŁĄCZ WIBRACJĘ / ALARM
+    </button>
   </div>
 </div>
 
@@ -693,23 +961,19 @@ const ICONS = {
   dips: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="32" x2="20" y2="56" stroke="#9aa3b2"/><line x1="44" y1="32" x2="44" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="16" r="4" fill="#fff"/><path d="M32 21 L32 37 L28 50 M32 37 L36 50 M32 23 L20 32 M32 23 L44 32"/></svg>`,
   abs: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="30" r="4" fill="#fff"/><path d="M23 33 L34 46 L44 36 L52 48"/><line x1="10" y1="49" x2="56" y2="49" stroke="#9aa3b2"/></svg>`,
 
-  // Maszyny Klatka / Barki / Wyciskania
+  // Maszyny
   machine_chest: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><path d="M24 44 L24 24 L30 24" stroke="#9aa3b2"/><circle cx="29" cy="18" r="3.8" fill="#fff"/><path d="M28 22 L26 38 L36 38 L36 55 M28 27 L46 27" stroke="#f5c518"/></svg>`,
   machine_incline: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><path d="M22 45 L30 22" stroke="#9aa3b2"/><circle cx="33" cy="17" r="3.8" fill="#fff"/><path d="M31 21 L26 37 L38 37 L38 55 M30 26 L48 16" stroke="#f5c518"/></svg>`,
   pec_deck: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="8" x2="32" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L26 55 M32 39 L38 55 M16 26 L26 30 L32 25 L38 30 L48 26" stroke="#f5c518"/></svg>`,
   reverse_pec_deck: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="8" x2="32" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L26 55 M32 39 L38 55 M14 20 L25 28 L32 25 L39 28 L50 20" stroke="#f5c518"/></svg>`,
   machine_shoulder: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><circle cx="32" cy="21" r="3.8" fill="#fff"/><path d="M32 25 L32 41 L26 55 M32 41 L38 55 M22 14 L25 27 L32 27 L39 27 L42 14" stroke="#f5c518"/></svg>`,
   machine_lateral: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="16" r="3.8" fill="#fff"/><path d="M32 20 L32 39 L26 55 M32 39 L38 55 M12 22 L24 26 L32 23 L40 26 L52 22" stroke="#f5c518"/></svg>`,
-
-  // Maszyny Plecy / Wyciągi / T-Bar / Assisted / Back Extension
   lat_pulldown: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="8" x2="48" y2="8" stroke="#9aa3b2"/><line x1="32" y1="8" x2="32" y2="23" stroke="#f5c518"/><line x1="18" y1="23" x2="46" y2="23" stroke="#f5c518"/><circle cx="32" cy="26" r="3.5" fill="#fff"/><path d="M20 23 L25 30 L32 31 L39 30 L44 23 M32 31 L32 44 L26 55 M32 44 L38 55"/></svg>`,
   seated_cable_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="52" y1="10" x2="52" y2="54" stroke="#9aa3b2"/><line x1="34" y1="32" x2="52" y2="32" stroke="#f5c518"/><circle cx="25" cy="19" r="3.8" fill="#fff"/><path d="M25 23 L27 40 L42 40 L42 54 M27 28 L35 32"/></svg>`,
   chest_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M38 22 L38 42" stroke="#9aa3b2" stroke-width="3.5"/><circle cx="29" cy="18" r="3.8" fill="#fff"/><path d="M31 22 L35 39 L28 55 M35 39 L40 55 M32 27 L46 27" stroke="#f5c518"/></svg>`,
   tbar_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="52" x2="48" y2="26" stroke="#f5c518"/><circle cx="48" cy="26" r="4.5" fill="#f5c518"/><circle cx="34" cy="21" r="3.8" fill="#fff"/><path d="M33 25 L24 37 L20 55 M24 37 L32 55 M31 28 L38 32"/></svg>`,
   assisted_pullup: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="14" y1="10" x2="46" y2="10" stroke="#9aa3b2"/><line x1="22" y1="47" x2="42" y2="47" stroke="#f5c518"/><circle cx="32" cy="22" r="3.8" fill="#fff"/><path d="M22 10 L26 24 L32 26 L38 24 L42 10 M32 26 L32 38 L26 47 M32 38 L38 47"/></svg>`,
   back_ext: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M26 42 L26 24" stroke="#9aa3b2"/><circle cx="22" cy="18" r="3.8" fill="#fff"/><path d="M23 22 L28 39 L38 39 L38 55 M26 28 L34 28" stroke="#f5c518"/></svg>`,
-
-  // Maszyny Nogi / Pośladki / Łydki
   leg_press: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="46" y1="14" x2="54" y2="34" stroke="#f5c518" stroke-width="3.5"/><path d="M12 44 L28 44 L22 30" stroke="#9aa3b2"/><circle cx="20" cy="25" r="3.8" fill="#fff"/><path d="M22 29 L28 42 L48 25"/></svg>`,
   hack_squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="42" y1="10" x2="24" y2="54" stroke="#9aa3b2"/><circle cx="33" cy="21" r="3.8" fill="#fff"/><path d="M31 25 L26 38 L34 46 L34 55" stroke="#f5c518"/></svg>`,
   pendulum_squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12 Q42 18 48 48" stroke="#f5c518" fill="none"/><circle cx="31" cy="22" r="3.8" fill="#fff"/><path d="M30 26 L26 39 L35 47 L35 55"/></svg>`,
@@ -722,18 +986,13 @@ const ICONS = {
   glute_kickback: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="16" r="3.8" fill="#fff"/><path d="M29 20 L31 38 L28 55 M31 38 L48 34" stroke="#f5c518"/></svg>`,
   calf_standing: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="22" x2="42" y2="22" stroke="#f5c518"/><circle cx="32" cy="14" r="3.8" fill="#fff"/><path d="M32 18 L32 38 L28 50 L26 55 M32 38 L36 50 L38 55"/></svg>`,
   calf_seated: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24 L16 42 L32 42" stroke="#9aa3b2"/><line x1="28" y1="34" x2="36" y2="34" stroke="#f5c518"/><circle cx="19" cy="20" r="3.8" fill="#fff"/><path d="M20 24 L30 40 L30 53"/></svg>`,
-
-  // Maszyny Ramiona / Brzuch
   machine_bicep: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="34" x2="44" y2="26" stroke="#9aa3b2" stroke-width="3"/><circle cx="26" cy="16" r="3.8" fill="#fff"/><path d="M27 20 L29 39 L24 55 M29 39 L35 55 M28 25 L34 34 L42 24" stroke="#f5c518"/></svg>`,
   machine_tricep: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="17" r="3.8" fill="#fff"/><path d="M28 21 L28 39 L23 55 M28 39 L34 55 M28 25 L36 30 L42 42" stroke="#f5c518"/></svg>`,
   machine_ab: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 24 L18 44 L34 44" stroke="#9aa3b2"/><circle cx="28" cy="24" r="3.8" fill="#fff"/><path d="M26 28 L22 42 L34 42 L34 55 M25 31 L36 35" stroke="#f5c518"/></svg>`,
-
-  // Maszyny wielofunkcyjne: Brama / Wyciągi / Suwnica Smitha
   cable: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="11" y1="9" x2="11" y2="56" stroke="#9aa3b2"/><line x1="53" y1="9" x2="53" y2="56" stroke="#9aa3b2"/><line x1="11" y1="22" x2="26" y2="31" stroke="#f5c518"/><line x1="53" y1="22" x2="38" y2="31" stroke="#f5c518"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L27 55 M32 39 L37 55 M26 31 L32 26 L38 31"/></svg>`,
   smith: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="9" x2="16" y2="56" stroke="#9aa3b2"/><line x1="48" y1="9" x2="48" y2="56" stroke="#9aa3b2"/><line x1="10" y1="24" x2="54" y2="24" stroke="#f5c518"/><circle cx="32" cy="16" r="3.8" fill="#fff"/><path d="M32 20 L32 36 L22 45 L24 55 M32 36 L42 45 L40 55 M22 24 L32 27 L42 24"/></svg>`
 };
 
-// Rozbudowany katalog ćwiczeń — wszystkie maszyny z listy + Brama / Smith + wolne ciężary
 const EXERCISE_CATALOG = [
   // KLATKA PIERSIOWA
   { id: 'c_m1', muscle: 'klatka', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wyciskania na klatkę siedząc (Seated Chest Press)', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Ruch poziomy)', icon: 'machine_chest' },
@@ -781,7 +1040,7 @@ const EXERCISE_CATALOG = [
   { id: 'b_w1', muscle: 'barki', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'OHP – Wyciskanie żołnierskie stojąc', scheme: '3x8', sets: 3, reps: 8, rec: '3×8 (Siła barków)', icon: 'ohp' },
   { id: 'b_w2', muscle: 'barki', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Unoszenie hantli bokiem (wznosy)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Boczny akton)', icon: 'lateral' },
 
-  // RAMIONA: BICEPS & TRICEPS
+  // RAMIONA
   { id: 'bi_m1', muscle: 'biceps', type: 'maszyna', eqLabel: 'Maszyna', name: 'Modlitewnik na maszynie (Bicep Curl Machine)', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Izolacja bicepsa)', icon: 'machine_bicep' },
   { id: 'bi_multi1', muscle: 'biceps', type: 'multi', eqLabel: 'Brama / Cable', name: 'Brama – Uginanie ramion na wyciągu dolnym', scheme: '3x10-15', sets: 3, reps: 12, rec: '3×10–15 (Wyciąg / brama)', icon: 'cable' },
   { id: 'bi_w1', muscle: 'biceps', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Uginanie ramion ze sztangą / hantlami', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Masa bicepsa)', icon: 'biceps' },
@@ -819,28 +1078,250 @@ const BASE_PLANS = {
   ]
 };
 
+// =========================================================================
+// LOKALNY CZAS I STREFA CZASOWA UŻYTKOWNIKA (BEZ PRZESUNIĘĆ UTC)
+// =========================================================================
+function getLocalDateStr(dateObj = new Date()) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function parseLocalDate(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(y, m - 1, d, 12, 0, 0);
+}
+
+function getISOWeekNumber(dateObj) {
+  const tmp = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+  tmp.setDate(tmp.getDate() + 4 - (tmp.getDay() || 7));
+  const yearStart = new Date(tmp.getFullYear(), 0, 1);
+  return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+}
+
 const STORAGE_KEY = 'dziennik_treningowy_v2';
 let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
   logs: {},
-  customPlans: []
+  customPlans: [],
+  settings: {
+    restDefaultSec: 90,
+    autoRestOnCheck: true
+  }
 };
+if (!state.settings) {
+  state.settings = { restDefaultSec: 90, autoRestOnCheck: true };
+}
 
-let currentDate = new Date().toISOString().slice(0, 10);
+let currentDate = getLocalDateStr();
+let lastKnownTodayStr = currentDate;
 let currentDuration = 90;
 let activeBuilderPlanId = null;
 let selectedMuscle = 'all';
 let selectedEquipment = 'all';
 
+// Ustawienia wykresu postępu siły
+let chartRange = 'all'; // '7', '30', '365', '730', '1825', 'all'
+let chartStyle = 'line'; // 'line' lub 'bar'
+
+// Toast powiadomień
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toastBanner');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.style.display = 'none';
+  }, 2600);
+}
+
+// =========================================================================
+// TIMER PRZERWY + WIBRACJA + DŹWIĘK + ŁATWE WYŁĄCZANIE
+// =========================================================================
+let restDurationSec = state.settings.restDefaultSec || 90;
+let restRemainingSec = restDurationSec;
+let restEndTimestamp = null;
+let restIntervalId = null;
+let alarmLoopId = null;
+let audioCtx = null;
+
+function formatSecondsMMSS(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function updateRestUI() {
+  const dock = document.getElementById('restDock');
+  const clockEl = document.getElementById('restClockDisplay');
+  const toggleBtn = document.getElementById('restToggleBtn');
+  const stopAlarmBtn = document.getElementById('restStopAlarmBtn');
+  const autoBtn = document.getElementById('autoRestBtn');
+
+  clockEl.textContent = formatSecondsMMSS(restRemainingSec);
+  toggleBtn.textContent = restIntervalId ? '⏸ Pauza' : '▶ Start';
+  dock.classList.toggle('running', Boolean(restIntervalId));
+  dock.classList.toggle('alarm', Boolean(alarmLoopId));
+  stopAlarmBtn.style.display = alarmLoopId ? 'inline-block' : 'none';
+  autoBtn.textContent = state.settings.autoRestOnCheck ? 'Auto ✓: WŁ' : 'Auto ✓: WYŁ';
+  autoBtn.classList.toggle('active', Boolean(state.settings.autoRestOnCheck));
+}
+
+function playBeepTone() {
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    if (!audioCtx) audioCtx = new AudioContext();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.32);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.34);
+  } catch (e) {}
+}
+
+function triggerRestAlarm() {
+  stopRestAlarm();
+  restRemainingSec = 0;
+
+  const pulseFeedback = () => {
+    if (navigator.vibrate) {
+      navigator.vibrate([450, 200, 450]);
+    }
+    playBeepTone();
+  };
+
+  pulseFeedback();
+  alarmLoopId = setInterval(pulseFeedback, 1300);
+  updateRestUI();
+}
+
+function stopRestAlarm() {
+  if (alarmLoopId) {
+    clearInterval(alarmLoopId);
+    alarmLoopId = null;
+  }
+  if (navigator.vibrate) {
+    navigator.vibrate(0);
+  }
+  if (restRemainingSec <= 0) {
+    restRemainingSec = restDurationSec;
+  }
+  updateRestUI();
+}
+
+function startRestTimer(seconds) {
+  stopRestAlarm();
+  if (typeof seconds === 'number' && seconds > 0) {
+    restDurationSec = seconds;
+    restRemainingSec = seconds;
+    state.settings.restDefaultSec = seconds;
+    saveState(false);
+  } else if (restRemainingSec <= 0) {
+    restRemainingSec = restDurationSec;
+  }
+
+  document.querySelectorAll('#restPresetsWrap .rest-preset-btn').forEach(b => {
+    if (b.id !== 'autoRestBtn') {
+      b.classList.toggle('active', b.textContent === `${Math.floor(restDurationSec/60)}:${String(restDurationSec%60).padStart(2,'0')}`);
+    }
+  });
+
+  clearInterval(restIntervalId);
+  restEndTimestamp = Date.now() + restRemainingSec * 1000;
+
+  restIntervalId = setInterval(() => {
+    const leftMs = restEndTimestamp - Date.now();
+    if (leftMs <= 0) {
+      clearInterval(restIntervalId);
+      restIntervalId = null;
+      triggerRestAlarm();
+    } else {
+      restRemainingSec = Math.ceil(leftMs / 1000);
+      updateRestUI();
+    }
+  }, 250);
+
+  updateRestUI();
+}
+
+function toggleRestTimer() {
+  if (alarmLoopId) {
+    stopRestAlarm();
+    return;
+  }
+  if (restIntervalId) {
+    clearInterval(restIntervalId);
+    restIntervalId = null;
+    updateRestUI();
+  } else {
+    startRestTimer();
+  }
+}
+
+function resetRestTimer() {
+  stopRestAlarm();
+  clearInterval(restIntervalId);
+  restIntervalId = null;
+  restRemainingSec = restDurationSec;
+  updateRestUI();
+}
+
+function toggleAutoRest() {
+  state.settings.autoRestOnCheck = !state.settings.autoRestOnCheck;
+  saveState(false);
+  updateRestUI();
+  showToast(state.settings.autoRestOnCheck
+    ? 'Auto-pauza włączona: odhaczenie ✓ uruchomi stoper'
+    : 'Auto-pauza wyłączona');
+}
+
+// =========================================================================
+// AUTOMATYCZNE PRZESUWANIE DNIA WZGLĘDEM LOKALNEJ STREFY CZASOWEJ
+// =========================================================================
+function checkTimezoneAndDayRollover() {
+  const nowToday = getLocalDateStr();
+  const tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Lokalny czas';
+  const subEl = document.getElementById('tzSubtitle');
+  if (subEl) {
+    subEl.textContent = `Plan A/B • Własne Plany • Strefa: ${tzName}`;
+  }
+
+  if (nowToday !== lastKnownTodayStr) {
+    const wasOnPreviousToday = (currentDate === lastKnownTodayStr);
+    lastKnownTodayStr = nowToday;
+    if (wasOnPreviousToday) {
+      currentDate = nowToday;
+      const picker = document.getElementById('datePicker');
+      if (picker) picker.value = currentDate;
+      loadDay();
+      showToast(`Nowy dzień (${nowToday}) — dziennik przełączony automatycznie`);
+    }
+  }
+}
+
+// =========================================================================
+// ZAPIS, CZYSZCZENIE NOTATEK > 30 DNI I ROTACJA A-B-A
+// =========================================================================
 function formatTimeNow() {
   const now = new Date();
   return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
 }
 
-// Automatyczne czyszczenie notatek starszych niż 30 dni (ciężary i serie pozostają nietknięte)
 function pruneOldNotes() {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 30);
-  const cutoffStr = cutoff.toISOString().slice(0, 10);
+  const cutoffStr = getLocalDateStr(cutoff);
   Object.keys(state.logs).forEach(dateKey => {
     if (dateKey < cutoffStr && state.logs[dateKey].notes) {
       delete state.logs[dateKey].notes;
@@ -871,16 +1352,27 @@ function getDayLog(dateStr) {
   return state.logs[dateStr];
 }
 
+function updateRotationBadge() {
+  const dObj = parseLocalDate(currentDate);
+  const weekNum = getISOWeekNumber(dObj);
+  const pattern = (weekNum % 2 === 1) ? 'A – B – A' : 'B – A – B';
+  const badge = document.getElementById('rotationBadge');
+  if (badge) {
+    badge.textContent = `Tydz. ${weekNum}: ${pattern}`;
+  }
+}
+
 function setToday() {
-  currentDate = new Date().toISOString().slice(0, 10);
+  currentDate = getLocalDateStr();
+  lastKnownTodayStr = currentDate;
   document.getElementById('datePicker').value = currentDate;
   loadDay();
 }
 
 function shiftDate(delta) {
-  const d = new Date(currentDate);
+  const d = parseLocalDate(currentDate);
   d.setDate(d.getDate() + delta);
-  currentDate = d.toISOString().slice(0, 10);
+  currentDate = getLocalDateStr(d);
   document.getElementById('datePicker').value = currentDate;
   loadDay();
 }
@@ -891,7 +1383,11 @@ function switchTab(tab, btn) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.getElementById('tab-' + tab).classList.add('active');
   if (tab === 'builder') renderCustomPlans();
-  if (tab === 'history') renderHistory();
+  if (tab === 'history') {
+    populateProgressExerciseSelect();
+    renderProgressChart();
+    renderHistory();
+  }
   if (tab === 'workout') loadDay();
 }
 
@@ -948,6 +1444,7 @@ function getLastWeightLabel(exerciseName) {
 
 function loadDay() {
   currentDate = document.getElementById('datePicker').value || currentDate;
+  updateRotationBadge();
   const log = getDayLog(currentDate);
 
   const selectorRow = document.getElementById('planSelectorRow');
@@ -1004,9 +1501,21 @@ function loadDay() {
     const entryKey = ex.id + '_' + displayName;
 
     if (!log.entries[entryKey]) {
+      const prevData = getLastRowsForExercise(displayName);
+      const startWeight = (prevData && prevData.rows.length)
+        ? (Number(prevData.rows[0].w) || 20)
+        : 20;
+
       log.entries[entryKey] = {
         _name: displayName,
-        rows: Array.from({ length: ex.sets || 3 }, () => ({ w: 20, r: ex.targetReps || 8, done: false }))
+        rows: Array.from({ length: ex.sets || 3 }, (_, idx) => {
+          const prevRow = prevData && prevData.rows[idx];
+          return {
+            w: prevRow ? (Number(prevRow.w) || startWeight) : startWeight,
+            r: ex.targetReps || 8,
+            done: false
+          };
+        })
       };
     }
     const rows = log.entries[entryKey].rows;
@@ -1118,9 +1627,15 @@ function setVal(key, idx, field, val) {
 
 function toggleDone(key, idx) {
   const log = getDayLog(currentDate);
-  log.entries[key].rows[idx].done = !log.entries[key].rows[idx].done;
+  const nowDone = !log.entries[key].rows[idx].done;
+  log.entries[key].rows[idx].done = nowDone;
   saveState(true);
   loadDay();
+
+  // Jeśli seria została oznaczona jako wykonana (✓) i Auto-pauza jest włączona, wystartuj timer przerwy
+  if (nowDone && state.settings.autoRestOnCheck) {
+    startRestTimer(restDurationSec);
+  }
 }
 
 function updateDayNotes(text) {
@@ -1149,11 +1664,12 @@ function fillFromLastWorkout() {
   });
 
   if (filledCount === 0) {
-    alert('Brak wcześniejszych zapisanych ciężarów dla ćwiczeń z tego planu.');
+    showToast('Brak wcześniejszych zapisanych ciężarów dla tego planu.');
     return;
   }
   saveState(true);
   loadDay();
+  showToast(`Uzupełniono ciężary dla ${filledCount} ćwiczeń!`);
 }
 
 function clearCurrentDay() {
@@ -1167,13 +1683,335 @@ function clearCurrentDay() {
   };
   saveState(true);
   loadDay();
+  showToast('Wyczyszczono dzień ' + currentDate);
 }
 
+// =========================================================================
+// HISTORIA I PROGRES: WYKRES POSTĘPU SIŁY (EPLEY 1RM + TRYB FULL + CAŁA HISTORIA)
+// =========================================================================
+function calcEpley1RM(weight, reps) {
+  const w = Number(weight) || 0;
+  const r = Number(reps) || 0;
+  if (w <= 0 || r <= 0) return 0;
+  if (r === 1) return Math.round(w * 10) / 10;
+  return Math.round((w * (1 + r / 30)) * 10) / 10;
+}
+
+function populateProgressExerciseSelect() {
+  const sel = document.getElementById('progressExerciseSelect');
+  const prevVal = sel.value;
+
+  const baseNames = [
+    'Przysiad',
+    'Martwy ciąg',
+    'Wyciskanie leżąc',
+    'Podciąganie / ściąganie drążka nachwytem',
+    'OHP',
+    'Wyciskanie hantli na skosie dodatnim',
+    'Wiosłowanie / T-bar',
+    'Dipy / rozpiętki',
+    'Unoszenie hantli bokiem',
+    'Biceps',
+    'Triceps'
+  ];
+
+  const extraNames = new Set();
+  state.customPlans.forEach(cp => {
+    (cp.exercises || []).forEach(e => {
+      if (e.name && !baseNames.includes(e.name)) extraNames.add(e.name);
+    });
+  });
+  Object.values(state.logs).forEach(log => {
+    Object.values(log.entries || {}).forEach(ent => {
+      if (ent && ent._name && !baseNames.includes(ent._name)) {
+        const hasDone = (ent.rows || []).some(r => r.done && Number(r.w) > 0);
+        if (hasDone) extraNames.add(ent._name);
+      }
+    });
+  });
+
+  let html = `<option value="FULL">⚡ FULL — Cały trening (Suma 1RM / Tonaż)</option>`;
+  html += `<optgroup label="Plan A / Plan B">`;
+  baseNames.forEach(n => {
+    html += `<option value="${n}">${n}</option>`;
+  });
+  html += `</optgroup>`;
+
+  if (extraNames.size > 0) {
+    html += `<optgroup label="Własne plany / Maszyny">`;
+    extraNames.forEach(n => {
+      html += `<option value="${n}">${n}</option>`;
+    });
+    html += `</optgroup>`;
+  }
+
+  sel.innerHTML = html;
+  if (prevVal && [...sel.options].some(o => o.value === prevVal)) {
+    sel.value = prevVal;
+  } else {
+    sel.value = 'Przysiad';
+  }
+}
+
+function setChartRange(range, btn) {
+  chartRange = range;
+  document.querySelectorAll('[data-range]').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderProgressChart();
+}
+
+function setChartStyle(style) {
+  chartStyle = style;
+  document.getElementById('chartStyleLineBtn').classList.toggle('active', style === 'line');
+  document.getElementById('chartStyleBarBtn').classList.toggle('active', style === 'bar');
+  renderProgressChart();
+}
+
+function getFilteredDatesForRange() {
+  const allDates = Object.keys(state.logs).sort();
+  if (chartRange === 'all') return allDates;
+  const days = Number(chartRange);
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - days);
+  const cutoffStr = getLocalDateStr(cutoff);
+  return allDates.filter(d => d >= cutoffStr);
+}
+
+function renderProgressChart() {
+  const selectedEx = document.getElementById('progressExerciseSelect').value || 'Przysiad';
+  const container = document.getElementById('progressChartContainer');
+  const legendEl = document.getElementById('chartLegend');
+  const summaryEl = document.getElementById('chartSummaryBar');
+
+  const dates = getFilteredDatesForRange();
+  const points = [];
+
+  dates.forEach(d => {
+    const log = state.logs[d];
+    const entries = Object.values(log.entries || {});
+
+    if (selectedEx === 'FULL') {
+      let dayTotal1RM = 0;
+      let dayVolume = 0;
+      let hasData = false;
+      entries.forEach(ent => {
+        const doneRows = (ent.rows || []).filter(r => r.done && Number(r.w) > 0);
+        if (doneRows.length) {
+          hasData = true;
+          let best1RM = 0;
+          doneRows.forEach(r => {
+            const w = Number(r.w) || 0;
+            const reps = Number(r.r) || 0;
+            dayVolume += w * reps;
+            const e1rm = calcEpley1RM(w, reps);
+            if (e1rm > best1RM) best1RM = e1rm;
+          });
+          dayTotal1RM += best1RM;
+        }
+      });
+      if (hasData) {
+        points.push({
+          date: d,
+          val1: Math.round(dayTotal1RM * 10) / 10,
+          val2: Math.round(dayVolume),
+          detail: `Suma 1RM: ${Math.round(dayTotal1RM)} kg • Tonaż: ${Math.round(dayVolume)} kg`
+        });
+      }
+    } else {
+      let bestWeight = 0;
+      let best1RM = 0;
+      let bestReps = 0;
+      let setsBreakdown = [];
+      entries.forEach(ent => {
+        if (ent && ent._name === selectedEx) {
+          (ent.rows || []).forEach(r => {
+            if (r.done && Number(r.w) > 0) {
+              const w = Number(r.w) || 0;
+              const reps = Number(r.r) || 0;
+              setsBreakdown.push(`${w}×${reps}`);
+              if (w > bestWeight) {
+                bestWeight = w;
+                bestReps = reps;
+              }
+              const e1rm = calcEpley1RM(w, reps);
+              if (e1rm > best1RM) best1RM = e1rm;
+            }
+          });
+        }
+      });
+      if (bestWeight > 0) {
+        points.push({
+          date: d,
+          val1: bestWeight,
+          val2: best1RM,
+          setsText: setsBreakdown.join(', '),
+          detail: `${bestWeight} kg × ${bestReps} (1RM: ${best1RM} kg)`
+        });
+      }
+    }
+  });
+
+  if (selectedEx === 'FULL') {
+    legendEl.innerHTML = `
+      <span><span class="legend-dot" style="background:var(--gold);"></span>Suma szacowanego 1RM dnia (kg)</span>
+      <span><span class="legend-dot" style="background:var(--blue);"></span>Łączny tonaż sesji (kg)</span>
+    `;
+  } else {
+    legendEl.innerHTML = `
+      <span><span class="legend-dot" style="background:var(--gold);"></span>Max ciężar w serii (kg)</span>
+      <span><span class="legend-dot" style="background:var(--green);"></span>Szacowane 1RM (kg)</span>
+    `;
+  }
+
+  if (!points.length) {
+    summaryEl.style.display = 'none';
+    container.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:12px;padding:30px 10px;">
+      Brak zapisanych wyników dla wybranego ćwiczenia w tym przedziale czasu. Wpisz ciężar i powtórzenia oraz zaznacz ✓ w zakładce Dziennik, aby zobaczyć wykres.
+    </div>`;
+    return;
+  }
+
+  // Statystyki nad wykresem
+  summaryEl.style.display = 'grid';
+  const firstPt = points[0];
+  const lastPt = points[points.length - 1];
+  const maxVal1 = Math.max(...points.map(p => p.val1));
+  const maxVal2 = Math.max(...points.map(p => p.val2));
+  const diff = Math.round((lastPt.val1 - firstPt.val1) * 10) / 10;
+  const diffSign = diff > 0 ? `+${diff}` : `${diff}`;
+  const diffColor = diff > 0 ? 'var(--green)' : (diff < 0 ? 'var(--red)' : 'var(--gold)');
+
+  document.getElementById('chartStatStart').textContent = `${firstPt.val1} kg`;
+  document.getElementById('chartStatBest').textContent = selectedEx === 'FULL'
+    ? `${maxVal1} kg`
+    : `${maxVal1} / ${maxVal2} kg`;
+  const diffEl = document.getElementById('chartStatDiff');
+  diffEl.textContent = `${diffSign} kg`;
+  diffEl.style.color = diffColor;
+
+  // Rysowanie responsywnego wykresu SVG
+  const W = 640;
+  const H = 210;
+  const padL = 44;
+  const padR = 20;
+  const padT = 22;
+  const padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const allVals = selectedEx === 'FULL'
+    ? points.map(p => p.val1)
+    : points.flatMap(p => [p.val1, p.val2]);
+  const rawMin = Math.min(...allVals);
+  const rawMax = Math.max(...allVals);
+  const minVal = Math.max(0, Math.floor((rawMin * 0.9) / 5) * 5);
+  const maxVal = Math.ceil((rawMax * 1.08) / 5) * 5 || 10;
+  const span = Math.max(5, maxVal - minVal);
+
+  const getX = idx => points.length === 1
+    ? padL + plotW / 2
+    : padL + (idx / (points.length - 1)) * plotW;
+  const getY = val => padT + plotH - ((val - minVal) / span) * plotH;
+
+  let gridSvg = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = Math.round(minVal + (span * i) / 4);
+    const y = getY(v);
+    gridSvg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#262c38" stroke-width="1" />`;
+    gridSvg += `<text x="${padL - 6}" y="${y + 4}" fill="#9aa3b2" font-size="10" text-anchor="end">${v}</text>`;
+  }
+
+  let dataSvg = '';
+  if (chartStyle === 'bar') {
+    const groupW = Math.min(44, (plotW / Math.max(1, points.length)) * 0.72);
+    const barW = selectedEx === 'FULL' ? groupW * 0.7 : groupW * 0.44;
+
+    points.forEach((pt, idx) => {
+      const cx = getX(idx);
+      const y1 = getY(pt.val1);
+      const h1 = padT + plotH - y1;
+      if (selectedEx === 'FULL') {
+        dataSvg += `<rect x="${cx - barW / 2}" y="${y1}" width="${barW}" height="${Math.max(2, h1)}" rx="3" fill="#f5c518"><title>${pt.date}: ${pt.detail}</title></rect>`;
+        dataSvg += `<text x="${cx}" y="${y1 - 5}" fill="#f5c518" font-size="10" font-weight="bold" text-anchor="middle">${pt.val1}</text>`;
+      } else {
+        const y2 = getY(pt.val2);
+        const h2 = padT + plotH - y2;
+        dataSvg += `<rect x="${cx - barW - 1}" y="${y1}" width="${barW}" height="${Math.max(2, h1)}" rx="3" fill="#f5c518"><title>${pt.date} Max: ${pt.val1} kg</title></rect>`;
+        dataSvg += `<rect x="${cx + 1}" y="${y2}" width="${barW}" height="${Math.max(2, h2)}" rx="3" fill="#2ecc71"><title>${pt.date} 1RM: ${pt.val2} kg</title></rect>`;
+        dataSvg += `<text x="${cx}" y="${Math.min(y1, y2) - 5}" fill="#f3f5f8" font-size="9" font-weight="bold" text-anchor="middle">${pt.val1} (${pt.val2})</text>`;
+      }
+    });
+  } else {
+    if (points.length > 1) {
+      const pts1 = points.map((p, i) => `${getX(i)},${getY(p.val1)}`).join(' ');
+      dataSvg += `<polyline fill="none" stroke="#f5c518" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="${pts1}" />`;
+
+      if (selectedEx !== 'FULL') {
+        const pts2 = points.map((p, i) => `${getX(i)},${getY(p.val2)}`).join(' ');
+        dataSvg += `<polyline fill="none" stroke="#2ecc71" stroke-width="2.4" stroke-dasharray="4,3" stroke-linecap="round" stroke-linejoin="round" points="${pts2}" />`;
+      }
+    }
+
+    points.forEach((pt, idx) => {
+      const cx = getX(idx);
+      const cy1 = getY(pt.val1);
+      if (selectedEx !== 'FULL') {
+        const cy2 = getY(pt.val2);
+        dataSvg += `<circle cx="${cx}" cy="${cy2}" r="4.2" fill="#2ecc71" stroke="#101318" stroke-width="1.5"><title>${pt.date} — Szacowane 1RM: ${pt.val2} kg</title></circle>`;
+        dataSvg += `<text x="${cx}" y="${cy2 - 7}" fill="#2ecc71" font-size="9.5" font-weight="bold" text-anchor="middle">${pt.val2}</text>`;
+      }
+      dataSvg += `<circle cx="${cx}" cy="${cy1}" r="4.8" fill="#f5c518" stroke="#101318" stroke-width="1.5"><title>${pt.date}: ${pt.detail}</title></circle>`;
+      dataSvg += `<text x="${cx}" y="${cy1 + 14}" fill="#f5c518" font-size="9.5" font-weight="bold" text-anchor="middle">${pt.val1}</text>`;
+    });
+  }
+
+  let xLabelsSvg = '';
+  const step = Math.max(1, Math.ceil(points.length / 6));
+  points.forEach((pt, idx) => {
+    if (idx % step === 0 || idx === points.length - 1) {
+      const cx = getX(idx);
+      const shortDate = pt.date.slice(5);
+      xLabelsSvg += `<text x="${cx}" y="${H - 8}" fill="#9aa3b2" font-size="10" text-anchor="middle">${shortDate}</text>`;
+    }
+  });
+
+  // Pełna lista wszystkich zapisów dla wybranego ćwiczenia / FULL w danym zakresie (z możliwością rozwinięcia całej historii)
+  const allReversePoints = points.slice().reverse();
+  const fullHistoryRowsHtml = allReversePoints.map(pt => `
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:6px 0;border-top:1px solid #1e232d;gap:8px;">
+      <div>
+        <strong style="color:var(--gold);">${pt.date}</strong>
+        ${pt.setsText ? `<span style="color:var(--muted);margin-left:6px;">[${pt.setsText}]</span>` : ''}
+      </div>
+      <div style="text-align:right;white-space:nowrap;">
+        <strong style="color:var(--text);">${pt.detail}</strong>
+        <button class="btn-secondary" style="padding:2px 6px;font-size:10px;margin-left:6px;" onclick="openDayFromHistory('${pt.date}')">→</button>
+      </div>
+    </div>
+  `).join('');
+
+  container.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="210" style="overflow:visible;">
+      ${gridSvg}
+      ${dataSvg}
+      ${xLabelsSvg}
+    </svg>
+    <div style="margin-top:8px;max-height:220px;overflow-y:auto;padding-right:4px;">
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:700;margin-bottom:4px;">
+        Pełna lista sesji dla wybranego widoku (${allReversePoints.length} wpisów):
+      </div>
+      ${fullHistoryRowsHtml}
+    </div>
+  `;
+}
+
+// =========================================================================
 // KREATOR WŁASNYCH PLANÓW
+// =========================================================================
 function createCustomPlan() {
   const input = document.getElementById('newPlanName');
   const name = input.value.trim();
-  if (!name) return alert('Wpisz nazwę własnego planu.');
+  if (!name) return showToast('Wpisz nazwę własnego planu.');
   const newId = 'cp_' + Date.now();
   state.customPlans.push({
     id: newId,
@@ -1249,7 +2087,7 @@ function renderCustomPlans() {
   }).join('');
 }
 
-// INTERAKTYWNY SZKIELET MIĘŚNIOWY + FILTR MASZYN / BRAMY / SMITHA / WOLNYCH CIĘŻARÓW
+// INTERAKTYWNY SZKIELET MIĘŚNIOWY
 function openMuscleModal(planId) {
   activeBuilderPlanId = planId;
   selectedMuscle = 'all';
@@ -1361,7 +2199,7 @@ function addManualExercise() {
   const plan = state.customPlans.find(p => p.id === activeBuilderPlanId);
   const name = document.getElementById('manualExName').value.trim();
   const scheme = document.getElementById('manualExScheme').value.trim() || '3x10';
-  if (!plan || !name) return alert('Wpisz nazwę ćwiczenia.');
+  if (!plan || !name) return showToast('Wpisz nazwę ćwiczenia.');
 
   const match = scheme.match(/(\d+)\s*[x×]\s*(\d+)/i);
   const sets = match ? parseInt(match[1], 10) : 3;
@@ -1377,28 +2215,93 @@ function addManualExercise() {
   });
   document.getElementById('manualExName').value = '';
   saveState(true);
-  alert('Dodano: ' + name);
+  showToast('Dodano: ' + name);
 }
 
-// HISTORIA I EKSPORT
+// =========================================================================
+// HISTORIA ZAPISANYCH DNI (Z PODSUMOWANIEM SERII, 1RM I TONAŻEM) + EKSPORT
+// =========================================================================
+function openDayFromHistory(dateStr) {
+  currentDate = dateStr;
+  document.getElementById('datePicker').value = currentDate;
+  switchTab('workout', document.getElementById('navWorkoutBtn'));
+}
+
 function renderHistory() {
   const dates = Object.keys(state.logs).sort().reverse();
   const el = document.getElementById('historyList');
-  if (!dates.length) {
-    el.innerHTML = 'Brak zapisanych sesji.';
+  const countBadge = document.getElementById('historyCountBadge');
+
+  const validDays = dates.filter(d => {
+    const entries = Object.values(state.logs[d].entries || {});
+    return entries.some(ent => (ent.rows || []).some(r => r.done));
+  });
+
+  countBadge.textContent = `${validDays.length} ${validDays.length === 1 ? 'wpis' : (validDays.length >= 2 && validDays.length <= 4 ? 'wpisy' : 'wpisów')}`;
+
+  if (!validDays.length) {
+    el.innerHTML = `<div style="border:1px dashed var(--border);border-radius:10px;padding:18px;text-align:center;color:var(--muted);">
+      Brak zapisanych sesji treningowych z wykonanymi seriami. Uzupełnij swój pierwszy trening w zakładce „Dziennik”.
+    </div>`;
     return;
   }
-  el.innerHTML = dates.map(d => {
+
+  el.innerHTML = validDays.map(d => {
     const l = state.logs[d];
     const cp = state.customPlans.find(p => p.id === l.planId);
     const planLabel = (l.planId === 'A' || l.planId === 'B') ? 'Trening ' + l.planId : (cp ? cp.name : 'Własny');
-    const notePreview = l.notes ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">📝 ${l.notes}</div>` : '';
-    return `<div style="padding:8px 0;border-bottom:1px solid var(--border);">
-      <div style="display:flex;justify-content:space-between;">
-        <strong>${d}</strong><span style="color:var(--gold);">${planLabel}</span>
+
+    let dayVol = 0;
+    let exRowsHtml = '';
+
+    Object.values(l.entries || {}).forEach(ent => {
+      const doneRows = (ent.rows || []).filter(r => r.done);
+      if (!doneRows.length) return;
+
+      let maxW = 0;
+      let max1RM = 0;
+      const setsText = doneRows.map(r => {
+        const w = Number(r.w) || 0;
+        const reps = Number(r.r) || 0;
+        dayVol += w * reps;
+        if (w > maxW) maxW = w;
+        const e1rm = calcEpley1RM(w, reps);
+        if (e1rm > max1RM) max1RM = e1rm;
+        return `${w}×${reps}`;
+      }).join(', ');
+
+      exRowsHtml += `
+        <div class="history-ex-row">
+          <div>
+            <strong style="color:var(--text);">${ent._name}</strong>
+            <div style="font-size:11px;color:var(--muted);">${setsText}</div>
+          </div>
+          <div style="text-align:right;white-space:nowrap;">
+            <span style="color:var(--gold);font-weight:700;">${maxW} kg</span>
+            <span style="color:var(--green);font-size:11px;"> (1RM: ${max1RM} kg)</span>
+          </div>
+        </div>
+      `;
+    });
+
+    const notePreview = l.notes
+      ? `<div style="font-size:11px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">📝 ${l.notes}</div>`
+      : '';
+
+    return `
+      <div class="history-day-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;">
+          <div>
+            <strong style="color:#fff;font-size:14px;">${d}</strong>
+            <span class="badge badge-req">${planLabel}</span>
+            <span style="font-size:11px;color:var(--muted);margin-left:6px;">Tonaż: ${Math.round(dayVol)} kg</span>
+          </div>
+          <button class="btn-secondary" style="padding:4px 9px;font-size:11px;" onclick="openDayFromHistory('${d}')">Otwórz dzień →</button>
+        </div>
+        ${exRowsHtml}
+        ${notePreview}
       </div>
-      ${notePreview}
-    </div>`;
+    `;
   }).join('');
 }
 
@@ -1416,19 +2319,18 @@ function exportJSON() {
 }
 
 function exportCSV() {
-  let rows = ['Data;Plan;Cwiczenie;Seria;Ciezar_kg;Powtorzenia;Zaliczona;Notatka_dnia'];
+  let rows = ['Data;Plan;Cwiczenie;Seria;Ciezar_kg;Powtorzenia;Szacowane_1RM_Epley;Zaliczona;Notatka_dnia'];
   Object.keys(state.logs).sort().forEach(d => {
     const l = state.logs[d];
-    const cleanNote = (l.notes || '').replace(/[
-;]+/g, ' ');
+    const cleanNote = (l.notes || '').replace(/[\r\n;]+/g, ' ');
     Object.values(l.entries || {}).forEach(ent => {
       (ent.rows || []).forEach((r, i) => {
-        rows.push(`${d};${l.planId};${ent._name};${i + 1};${r.w};${r.r};${r.done ? 'TAK' : 'NIE'};${cleanNote}`);
+        const e1rm = calcEpley1RM(r.w, r.r);
+        rows.push(`${d};${l.planId};${ent._name};${i + 1};${r.w};${r.r};${e1rm};${r.done ? 'TAK' : 'NIE'};${cleanNote}`);
       });
     });
   });
-  const blob = new Blob([rows.join('
-')], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'dziennik-treningowy-' + currentDate + '.csv';
@@ -1449,18 +2351,26 @@ function importJSON(e) {
         }
         saveState(true);
         loadDay();
+        populateProgressExerciseSelect();
+        renderProgressChart();
         renderHistory();
-        alert('Dane oraz notatki zaimportowane pomyślnie!');
+        showToast('Dane oraz notatki zaimportowane pomyślnie!');
       }
     } catch {
-      alert('Nieprawidłowy plik JSON.');
+      showToast('Nieprawidłowy plik JSON.');
     }
   };
   reader.readAsText(file);
 }
 
-// Start
+// Start aplikacji + pilnowanie zmiany dnia i strefy czasowej
 document.getElementById('datePicker').value = currentDate;
+checkTimezoneAndDayRollover();
+setInterval(checkTimezoneAndDayRollover, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkTimezoneAndDayRollover();
+});
+updateRestUI();
 loadDay();
 </script>
 </body>
