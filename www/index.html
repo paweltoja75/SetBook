@@ -24,7 +24,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding-bottom: 84px;
+    padding-bottom: 40px;
   }
   header {
     background: linear-gradient(135deg, #181c22, #101216);
@@ -144,8 +144,8 @@
     margin-bottom: 10px;
   }
   .stickman-box {
-    width: 54px;
-    height: 54px;
+    width: 56px;
+    height: 56px;
     background: #0d0f12;
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -167,6 +167,7 @@
   }
   .badge-req { background: rgba(46, 204, 113, 0.2); color: var(--green); }
   .badge-opt { background: rgba(243, 156, 18, 0.2); color: var(--orange); }
+  .badge-prog { background: rgba(46, 204, 113, 0.25); color: var(--green); border: 1px solid rgba(46, 204, 113, 0.5); }
 
   .set-row {
     display: grid;
@@ -224,6 +225,15 @@
     border-color: var(--green);
   }
 
+  .ex-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(47, 54, 68, 0.6);
+  }
+
   .btn-primary {
     background: var(--gold);
     color: #111;
@@ -245,16 +255,114 @@
     font-size: 12px;
     cursor: pointer;
   }
+  .btn-add-set {
+    background: rgba(245, 197, 24, 0.14);
+    color: var(--gold);
+    border: 1px solid rgba(245, 197, 24, 0.45);
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn-del-set {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 6px 9px;
+    border-radius: 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
   .btn-danger {
     background: rgba(231, 76, 60, 0.18);
     color: var(--red);
     border: 1px solid rgba(231, 76, 60, 0.4);
-    padding: 6px 10px;
+    padding: 8px 12px;
     border-radius: 8px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
   }
+
+  /* Notatki + Szybkie akcje dnia */
+  .notes-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .save-indicator {
+    color: var(--green);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    text-transform: none;
+  }
+  .dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+  }
+  textarea.notes-box {
+    width: 100%;
+    min-height: 78px;
+    background: #12151b;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+  }
+  textarea.notes-box:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+  .day-actions-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  /* Stopka: Jak wykonywać / Zasady progresji / Priorytety */
+  .guide-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  @media (min-width: 600px) {
+    .guide-grid {
+      grid-template-columns: 1fr 1.2fr 1.2fr;
+    }
+  }
+  .guide-col h4 {
+    margin: 0 0 6px 0;
+    font-size: 13px;
+    color: #fff;
+  }
+  .guide-col ul {
+    margin: 0;
+    padding-left: 16px;
+    color: var(--muted);
+  }
+  .guide-col li { margin-bottom: 4px; }
 
   /* Muscle Map SVG */
   .muscle-wrap {
@@ -289,6 +397,21 @@
     padding: 10px;
     margin-bottom: 8px;
   }
+  .cat-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #181c24;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    margin-left: 4px;
+  }
+  .cat-tag-multi {
+    background: rgba(245, 197, 24, 0.14);
+    color: var(--gold);
+    border-color: rgba(245, 197, 24, 0.35);
+  }
   input[type="text"], select {
     background: var(--card2);
     border: 1px solid var(--border);
@@ -301,7 +424,7 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.82);
+    background: rgba(0,0,0,0.85);
     z-index: 50;
     display: none;
     overflow-y: auto;
@@ -346,9 +469,9 @@
     </div>
   </div>
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('workout', this)">Dziennik</button>
-    <button class="tab-btn" onclick="switchTab('builder', this)">+ Własne Plany</button>
-    <button class="tab-btn" onclick="switchTab('history', this)">Historia / JSON</button>
+    <button class="tab-btn active" id="navWorkoutBtn" onclick="switchTab('workout', this)">Dziennik</button>
+    <button class="tab-btn" id="navBuilderBtn" onclick="switchTab('builder', this)">+ Własne Plany</button>
+    <button class="tab-btn" id="navHistoryBtn" onclick="switchTab('history', this)">Historia / JSON</button>
   </div>
 </header>
 
@@ -383,22 +506,71 @@
       <div class="stats-grid">
         <div class="stat-box"><div class="stat-val" id="statSets">0</div><div class="stat-lbl">Zaliczone serie</div></div>
         <div class="stat-box"><div class="stat-val" id="statVolume">0 kg</div><div class="stat-lbl">Tonaż dnia</div></div>
-        <div class="stat-box"><div class="stat-val" id="statStatus">W toku</div><div class="stat-lbl">Status</div></div>
+        <div class="stat-box"><div class="stat-val" id="statStatus">Gotowy</div><div class="stat-lbl">Progresja / Status</div></div>
       </div>
     </div>
 
     <div id="exerciseList"></div>
+
+    <!-- NOTATKI Z TRENINGU + PRZYCISKI DNIA -->
+    <div class="card">
+      <div class="notes-header">
+        <span>NOTATKI Z TRENINGU (SAMOPOCZUCIE, TECHNIKA, CZAS)</span>
+        <span class="save-indicator" id="saveTimestamp"><span class="dot-live"></span> Zapisano</span>
+      </div>
+      <textarea
+        id="dayNotesInput"
+        class="notes-box"
+        placeholder="Np. Dobra energia, zapas 2 powtórzeń w przysiadzie, następnym razem +2.5 kg..."
+        oninput="updateDayNotes(this.value)"
+      ></textarea>
+      <div style="font-size:11px;color:var(--muted);margin-top:5px;">
+        Notatki starsze niż 30 dni są automatycznie czyszczone przy zapisie, natomiast ciężary i serie zostają na stałe w historii.
+      </div>
+      <div class="day-actions-row">
+        <button class="btn-secondary" onclick="fillFromLastWorkout()">📋 Wypełnij ciężarami z ostatniego treningu</button>
+        <button class="btn-danger" onclick="clearCurrentDay()">Wyczyść ten dzień</button>
+      </div>
+    </div>
+
+    <!-- SEKCJA JAK WYKONYWAĆ / ZASADY PROGRESJI / PRIORYTETY -->
+    <div class="card">
+      <div class="guide-grid">
+        <div class="guide-col">
+          <h4>Jak wykonywać?</h4>
+          <div style="color:var(--muted);">
+            Tydzień 1: <strong style="color:var(--gold);">A – B – A</strong><br/>
+            Tydzień 2: <strong style="color:var(--gold);">B – A – B</strong><br/>
+            Tydzień 3: <strong style="color:var(--gold);">A – B – A</strong>
+          </div>
+        </div>
+        <div class="guide-col">
+          <h4>Zasady progresji</h4>
+          <ul>
+            <li>Dokładaj ciężar, gdy wykonasz wszystkie powtórzenia z zapasem <strong style="color:var(--green);">1–2 powt. (RIR 1–2)</strong>.</li>
+            <li>Nie trenuj do upadku mięśniowego.</li>
+          </ul>
+        </div>
+        <div class="guide-col">
+          <h4>Priorytety</h4>
+          <ul>
+            <li><strong style="color:var(--green);">Obowiązkowe</strong>: fundament siły i masy.</li>
+            <li><strong style="color:var(--orange);">Opcjonalne</strong>: dopasuj do czasu (60/75/90 min) i regeneracji.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- SEKCJA 2: KREATOR WŁASNYCH PLANÓW (STYL MUSCLEWIKI + STICKMANY) -->
+  <!-- SEKCJA 2: KREATOR WŁASNYCH PLANÓW (MUSCLEWIKI + MASZYNY + WOLNE CIĘŻARY) -->
   <div id="tab-builder" class="section">
     <div class="card">
       <h3 style="margin:0 0 6px 0;color:var(--gold);">Kreator Własnych Planów</h3>
       <p style="margin:0 0 12px 0;font-size:12px;color:var(--muted);">
-        Stwórz dowolny plan (np. Góra/Dół, Barki i Ramiona, Pompa), kliknij mięsień na sylwetce i dodaj ćwiczenia z ikonami ruchu.
+        Utwórz własny trening, wybierz partię mięśniową na sylwetce, dodaj ćwiczenia na maszynach lub wolnych ciężarach, a na dole kliknij zakończenie planu, aby od razu przejść do notowania serii.
       </p>
       <div style="display:flex;gap:8px;">
-        <input type="text" id="newPlanName" placeholder="Nazwa planu (np. Barki + Łapy)" />
+        <input type="text" id="newPlanName" placeholder="Nazwa planu (np. Góra / Maszyny / Barki)" />
         <button class="btn-primary" style="width:auto;white-space:nowrap;" onclick="createCustomPlan()">+ Utwórz plan</button>
       </div>
     </div>
@@ -411,10 +583,10 @@
     <div class="card">
       <h3 style="margin:0 0 8px 0;color:var(--gold);">Kopia zapasowa i analiza AI</h3>
       <p style="margin:0 0 12px 0;font-size:12px;color:var(--muted);">
-        Wszystkie treningi zapisują się automatycznie w pamięci aplikacji na telefonie. Wyeksportuj plik JSON, aby przeanalizować progres w Gemini lub przenieść dane.
+        Plik JSON zawiera pełną historię ciężarów, serii, powtórzeń oraz notatki z poszczególnych dni treningowych. Możesz go wkleić do Gemini, aby przeanalizować postępy, lub wgrać po aktualizacji aplikacji.
       </p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-primary" style="flex:1;" onclick="exportJSON()">Pobierz JSON</button>
+        <button class="btn-primary" style="flex:1;" onclick="exportJSON()">Pobierz JSON (z notatkami)</button>
         <button class="btn-secondary" style="flex:1;" onclick="exportCSV()">Pobierz CSV</button>
         <label class="btn-secondary" style="flex:1;text-align:center;cursor:pointer;">
           Importuj JSON
@@ -430,7 +602,7 @@
   </div>
 </div>
 
-<!-- MODAL: INTERAKTYWNA MAPA MIĘŚNI (MUSCLEWIKI STYLE) -->
+<!-- MODAL: INTERAKTYWNA MAPA MIĘŚNI -->
 <div id="muscleModal" class="modal-backdrop">
   <div class="modal-box">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -438,50 +610,45 @@
       <button class="btn-secondary" onclick="closeMuscleModal()">Zamknij ✕</button>
     </div>
 
-    <div style="display:flex;gap:6px;margin-bottom:10px;">
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
       <button class="pill active" id="viewFrontBtn" onclick="setBodyView('front')">Przód sylwetki</button>
       <button class="pill" id="viewBackBtn" onclick="setBodyView('back')">Tył sylwetki</button>
-      <button class="pill" onclick="selectMuscle('all')">Wszystkie</button>
+      <button class="pill" onclick="selectMuscle('all')">Wszystkie partie</button>
+    </div>
+
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+      <button class="pill active" data-eq="all" onclick="setEquipmentFilter('all', this)">Wszystkie</button>
+      <button class="pill" data-eq="maszyna" onclick="setEquipmentFilter('maszyna', this)">Maszyny</button>
+      <button class="pill" data-eq="multi" onclick="setEquipmentFilter('multi', this)">Brama / Smith</button>
+      <button class="pill" data-eq="wolne" onclick="setEquipmentFilter('wolne', this)">Sztanga / Hantle</button>
     </div>
 
     <div class="muscle-wrap">
       <!-- Przód -->
-      <svg id="svgFront" viewBox="0 0 200 280" width="180" height="240">
-        <!-- Głowa -->
+      <svg id="svgFront" viewBox="0 0 200 280" width="170" height="225">
         <circle cx="100" cy="24" r="14" fill="#232834" stroke="#4c5870" stroke-width="1.5"/>
-        <!-- Barki (przód) -->
         <ellipse class="muscle-zone" data-muscle="barki" cx="66" cy="54" rx="13" ry="11" onclick="selectMuscle('barki')"/>
         <ellipse class="muscle-zone" data-muscle="barki" cx="134" cy="54" rx="13" ry="11" onclick="selectMuscle('barki')"/>
-        <!-- Klatka -->
         <path class="muscle-zone" data-muscle="klatka" d="M76,48 L124,48 L120,76 L80,76 Z" onclick="selectMuscle('klatka')"/>
-        <!-- Biceps -->
         <rect class="muscle-zone" data-muscle="biceps" x="52" y="66" width="14" height="34" rx="6" onclick="selectMuscle('biceps')"/>
         <rect class="muscle-zone" data-muscle="biceps" x="134" y="66" width="14" height="34" rx="6" onclick="selectMuscle('biceps')"/>
-        <!-- Brzuch -->
         <rect class="muscle-zone" data-muscle="brzuch" x="82" y="80" width="36" height="52" rx="6" onclick="selectMuscle('brzuch')"/>
-        <!-- Przedramiona -->
         <rect x="48" y="104" width="12" height="34" rx="5" fill="#232834" stroke="#4c5870"/>
         <rect x="140" y="104" width="12" height="34" rx="5" fill="#232834" stroke="#4c5870"/>
-        <!-- Nogi (czworogłowe) -->
         <rect class="muscle-zone" data-muscle="nogi" x="76" y="138" width="20" height="64" rx="8" onclick="selectMuscle('nogi')"/>
         <rect class="muscle-zone" data-muscle="nogi" x="104" y="138" width="20" height="64" rx="8" onclick="selectMuscle('nogi')"/>
-        <!-- Łydki -->
         <rect class="muscle-zone" data-muscle="nogi" x="78" y="208" width="16" height="48" rx="6" onclick="selectMuscle('nogi')"/>
         <rect class="muscle-zone" data-muscle="nogi" x="106" y="208" width="16" height="48" rx="6" onclick="selectMuscle('nogi')"/>
       </svg>
 
       <!-- Tył -->
-      <svg id="svgBack" viewBox="0 0 200 280" width="180" height="240" style="display:none;">
+      <svg id="svgBack" viewBox="0 0 200 280" width="170" height="225" style="display:none;">
         <circle cx="100" cy="24" r="14" fill="#232834" stroke="#4c5870" stroke-width="1.5"/>
-        <!-- Barki tył -->
         <ellipse class="muscle-zone" data-muscle="barki" cx="66" cy="54" rx="13" ry="11" onclick="selectMuscle('barki')"/>
         <ellipse class="muscle-zone" data-muscle="barki" cx="134" cy="54" rx="13" ry="11" onclick="selectMuscle('barki')"/>
-        <!-- Plecy -->
         <path class="muscle-zone" data-muscle="plecy" d="M74,46 L126,46 L116,118 L84,118 Z" onclick="selectMuscle('plecy')"/>
-        <!-- Triceps -->
         <rect class="muscle-zone" data-muscle="triceps" x="52" y="66" width="14" height="34" rx="6" onclick="selectMuscle('triceps')"/>
         <rect class="muscle-zone" data-muscle="triceps" x="134" y="66" width="14" height="34" rx="6" onclick="selectMuscle('triceps')"/>
-        <!-- Pośladki / Dwugłowe -->
         <rect class="muscle-zone" data-muscle="nogi" x="76" y="124" width="48" height="24" rx="8" onclick="selectMuscle('nogi')"/>
         <rect class="muscle-zone" data-muscle="nogi" x="76" y="152" width="20" height="52" rx="8" onclick="selectMuscle('nogi')"/>
         <rect class="muscle-zone" data-muscle="nogi" x="104" y="152" width="20" height="52" rx="8" onclick="selectMuscle('nogi')"/>
@@ -499,48 +666,137 @@
     <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
       <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--muted);">Lub wpisz własne ćwiczenie ręcznie:</div>
       <div style="display:grid;grid-template-columns:1fr 90px;gap:6px;margin-bottom:6px;">
-        <input type="text" id="manualExName" placeholder="Nazwa ćwiczenia" />
+        <input type="text" id="manualExName" placeholder="Nazwa ćwiczenia / maszyny" />
         <input type="text" id="manualExScheme" value="3x10" placeholder="np. 5x5" />
       </div>
       <button class="btn-secondary" style="width:100%;" onclick="addManualExercise()">+ Dodaj wpisane ćwiczenie</button>
+    </div>
+
+    <div style="margin-top:12px;">
+      <button class="btn-primary" onclick="finishPlanFromModal()">✓ Zakończ wybieranie i przejdź do treningu</button>
     </div>
   </div>
 </div>
 
 <script>
-// Wektorowe ikony Stickman SVG (bardzo lekkie, działają 100% offline)
+// Ikony wektorowe Stickman SVG — dedykowane ikony ruchów na maszynach, wyciągach, bramie, Smithie i wolnych ciężarach
 const ICONS = {
-  squat: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="10" y1="22" x2="54" y2="22" stroke="#f5c518"/><circle cx="32" cy="15" r="4" fill="#fff"/><path d="M32 20 L32 35 L20 44 L22 56 M32 35 L44 44 L42 56 M22 22 L32 26 L42 22"/></svg>`,
-  deadlift: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="8" y1="52" x2="56" y2="52" stroke="#f5c518"/><circle cx="12" cy="52" r="5" fill="#f5c518"/><circle cx="52" cy="52" r="5" fill="#f5c518"/><circle cx="36" cy="20" r="4" fill="#fff"/><path d="M34 24 L26 38 L22 56 M26 38 L38 44 L40 56 M32 28 L32 52"/></svg>`,
-  bench: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="12" y1="42" x2="50" y2="42" stroke="#9aa3b2"/><line x1="18" y1="42" x2="18" y2="54" stroke="#9aa3b2"/><line x1="44" y1="42" x2="44" y2="54" stroke="#9aa3b2"/><line x1="18" y1="20" x2="42" y2="20" stroke="#f5c518"/><circle cx="16" cy="36" r="4" fill="#fff"/><path d="M20 38 L44 38 L52 52 M28 38 L28 20"/></svg>`,
-  pullup: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="12" y1="10" x2="52" y2="10" stroke="#f5c518"/><circle cx="32" cy="22" r="4" fill="#fff"/><path d="M22 10 L26 24 L32 27 L38 24 L42 10 M32 27 L32 43 L27 56 M32 43 L37 56"/></svg>`,
-  ohp: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="14" y1="12" x2="50" y2="12" stroke="#f5c518"/><circle cx="32" cy="23" r="4" fill="#fff"/><path d="M22 12 L24 27 L32 28 L40 27 L42 12 M32 28 L32 43 L26 56 M32 43 L38 56"/></svg>`,
-  row: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="42" cy="24" r="4" fill="#fff"/><path d="M39 27 L24 35 L20 54 M24 35 L32 54 M36 29 L38 44"/><line x1="28" y1="44" x2="48" y2="44" stroke="#f5c518"/></svg>`,
-  biceps: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="30" cy="15" r="4" fill="#fff"/><path d="M30 20 L30 39 L25 56 M30 39 L35 56 M30 23 L36 33 L42 25"/><circle cx="43" cy="24" r="3" fill="#f5c518"/></svg>`,
-  triceps: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="44" y1="8" x2="44" y2="34" stroke="#9aa3b2"/><line x1="38" y1="34" x2="48" y2="34" stroke="#f5c518"/><circle cx="28" cy="15" r="4" fill="#fff"/><path d="M28 20 L28 39 L24 56 M28 39 L33 56 M28 23 L36 28 L43 34"/></svg>`,
-  lateral: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="32" cy="15" r="4" fill="#fff"/><path d="M12 24 L32 24 L52 24 M32 24 L32 41 L26 56 M32 41 L38 56"/><circle cx="11" cy="24" r="3" fill="#f5c518"/><circle cx="53" cy="24" r="3" fill="#f5c518"/></svg>`,
-  dips: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="20" y1="32" x2="20" y2="56" stroke="#9aa3b2"/><line x1="44" y1="32" x2="44" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="16" r="4" fill="#fff"/><path d="M32 21 L32 37 L28 50 M32 37 L36 50 M32 23 L20 32 M32 23 L44 32"/></svg>`,
-  abs: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="20" cy="30" r="4" fill="#fff"/><path d="M23 33 L34 46 L44 36 L52 48"/><line x1="10" y1="49" x2="56" y2="49" stroke="#9aa3b2"/></svg>`
+  squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="22" x2="54" y2="22" stroke="#f5c518"/><circle cx="32" cy="14" r="4" fill="#fff"/><path d="M32 19 L32 35 L20 44 L22 56 M32 35 L44 44 L42 56 M22 22 L32 26 L42 22"/></svg>`,
+  deadlift: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="52" x2="56" y2="52" stroke="#f5c518"/><circle cx="12" cy="52" r="4.5" fill="#f5c518"/><circle cx="52" cy="52" r="4.5" fill="#f5c518"/><circle cx="36" cy="20" r="4" fill="#fff"/><path d="M34 24 L26 38 L22 56 M26 38 L38 44 L40 56 M32 28 L32 52"/></svg>`,
+  bench: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="42" x2="50" y2="42" stroke="#9aa3b2"/><line x1="18" y1="42" x2="18" y2="55" stroke="#9aa3b2"/><line x1="44" y1="42" x2="44" y2="55" stroke="#9aa3b2"/><line x1="18" y1="20" x2="42" y2="20" stroke="#f5c518"/><circle cx="16" cy="36" r="4" fill="#fff"/><path d="M20 38 L44 38 L52 52 M28 38 L28 20"/></svg>`,
+  pullup: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="10" x2="52" y2="10" stroke="#f5c518"/><circle cx="32" cy="22" r="4" fill="#fff"/><path d="M22 10 L26 24 L32 27 L38 24 L42 10 M32 27 L32 43 L27 56 M32 43 L37 56"/></svg>`,
+  ohp: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="14" y1="12" x2="50" y2="12" stroke="#f5c518"/><circle cx="32" cy="23" r="4" fill="#fff"/><path d="M22 12 L24 27 L32 28 L40 27 L42 12 M32 28 L32 43 L26 56 M32 43 L38 56"/></svg>`,
+  row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="42" cy="24" r="4" fill="#fff"/><path d="M39 27 L24 35 L20 54 M24 35 L32 54 M36 29 L38 44"/><line x1="28" y1="44" x2="48" y2="44" stroke="#f5c518"/></svg>`,
+  biceps: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="15" r="4" fill="#fff"/><path d="M30 20 L30 39 L25 56 M30 39 L35 56 M30 23 L36 33 L42 25"/><circle cx="43" cy="24" r="3" fill="#f5c518"/></svg>`,
+  triceps: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="44" y1="8" x2="44" y2="34" stroke="#9aa3b2"/><line x1="38" y1="34" x2="48" y2="34" stroke="#f5c518"/><circle cx="28" cy="15" r="4" fill="#fff"/><path d="M28 20 L28 39 L24 56 M28 39 L33 56 M28 23 L36 28 L43 34"/></svg>`,
+  lateral: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="15" r="4" fill="#fff"/><path d="M12 24 L32 24 L52 24 M32 24 L32 41 L26 56 M32 41 L38 56"/><circle cx="11" cy="24" r="3" fill="#f5c518"/><circle cx="53" cy="24" r="3" fill="#f5c518"/></svg>`,
+  dips: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="32" x2="20" y2="56" stroke="#9aa3b2"/><line x1="44" y1="32" x2="44" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="16" r="4" fill="#fff"/><path d="M32 21 L32 37 L28 50 M32 37 L36 50 M32 23 L20 32 M32 23 L44 32"/></svg>`,
+  abs: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="30" r="4" fill="#fff"/><path d="M23 33 L34 46 L44 36 L52 48"/><line x1="10" y1="49" x2="56" y2="49" stroke="#9aa3b2"/></svg>`,
+
+  // Maszyny Klatka / Barki / Wyciskania
+  machine_chest: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><path d="M24 44 L24 24 L30 24" stroke="#9aa3b2"/><circle cx="29" cy="18" r="3.8" fill="#fff"/><path d="M28 22 L26 38 L36 38 L36 55 M28 27 L46 27" stroke="#f5c518"/></svg>`,
+  machine_incline: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><path d="M22 45 L30 22" stroke="#9aa3b2"/><circle cx="33" cy="17" r="3.8" fill="#fff"/><path d="M31 21 L26 37 L38 37 L38 55 M30 26 L48 16" stroke="#f5c518"/></svg>`,
+  pec_deck: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="8" x2="32" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L26 55 M32 39 L38 55 M16 26 L26 30 L32 25 L38 30 L48 26" stroke="#f5c518"/></svg>`,
+  reverse_pec_deck: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="8" x2="32" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L26 55 M32 39 L38 55 M14 20 L25 28 L32 25 L39 28 L50 20" stroke="#f5c518"/></svg>`,
+  machine_shoulder: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><circle cx="32" cy="21" r="3.8" fill="#fff"/><path d="M32 25 L32 41 L26 55 M32 41 L38 55 M22 14 L25 27 L32 27 L39 27 L42 14" stroke="#f5c518"/></svg>`,
+  machine_lateral: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="16" r="3.8" fill="#fff"/><path d="M32 20 L32 39 L26 55 M32 39 L38 55 M12 22 L24 26 L32 23 L40 26 L52 22" stroke="#f5c518"/></svg>`,
+
+  // Maszyny Plecy / Wyciągi / T-Bar / Assisted / Back Extension
+  lat_pulldown: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="8" x2="48" y2="8" stroke="#9aa3b2"/><line x1="32" y1="8" x2="32" y2="23" stroke="#f5c518"/><line x1="18" y1="23" x2="46" y2="23" stroke="#f5c518"/><circle cx="32" cy="26" r="3.5" fill="#fff"/><path d="M20 23 L25 30 L32 31 L39 30 L44 23 M32 31 L32 44 L26 55 M32 44 L38 55"/></svg>`,
+  seated_cable_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="52" y1="10" x2="52" y2="54" stroke="#9aa3b2"/><line x1="34" y1="32" x2="52" y2="32" stroke="#f5c518"/><circle cx="25" cy="19" r="3.8" fill="#fff"/><path d="M25 23 L27 40 L42 40 L42 54 M27 28 L35 32"/></svg>`,
+  chest_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M38 22 L38 42" stroke="#9aa3b2" stroke-width="3.5"/><circle cx="29" cy="18" r="3.8" fill="#fff"/><path d="M31 22 L35 39 L28 55 M35 39 L40 55 M32 27 L46 27" stroke="#f5c518"/></svg>`,
+  tbar_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="52" x2="48" y2="26" stroke="#f5c518"/><circle cx="48" cy="26" r="4.5" fill="#f5c518"/><circle cx="34" cy="21" r="3.8" fill="#fff"/><path d="M33 25 L24 37 L20 55 M24 37 L32 55 M31 28 L38 32"/></svg>`,
+  assisted_pullup: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="14" y1="10" x2="46" y2="10" stroke="#9aa3b2"/><line x1="22" y1="47" x2="42" y2="47" stroke="#f5c518"/><circle cx="32" cy="22" r="3.8" fill="#fff"/><path d="M22 10 L26 24 L32 26 L38 24 L42 10 M32 26 L32 38 L26 47 M32 38 L38 47"/></svg>`,
+  back_ext: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M26 42 L26 24" stroke="#9aa3b2"/><circle cx="22" cy="18" r="3.8" fill="#fff"/><path d="M23 22 L28 39 L38 39 L38 55 M26 28 L34 28" stroke="#f5c518"/></svg>`,
+
+  // Maszyny Nogi / Pośladki / Łydki
+  leg_press: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="46" y1="14" x2="54" y2="34" stroke="#f5c518" stroke-width="3.5"/><path d="M12 44 L28 44 L22 30" stroke="#9aa3b2"/><circle cx="20" cy="25" r="3.8" fill="#fff"/><path d="M22 29 L28 42 L48 25"/></svg>`,
+  hack_squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="42" y1="10" x2="24" y2="54" stroke="#9aa3b2"/><circle cx="33" cy="21" r="3.8" fill="#fff"/><path d="M31 25 L26 38 L34 46 L34 55" stroke="#f5c518"/></svg>`,
+  pendulum_squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12 Q42 18 48 48" stroke="#f5c518" fill="none"/><circle cx="31" cy="22" r="3.8" fill="#fff"/><path d="M30 26 L26 39 L35 47 L35 55"/></svg>`,
+  leg_ext: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24 L16 42 L32 42" stroke="#9aa3b2"/><circle cx="19" cy="20" r="3.8" fill="#fff"/><path d="M20 24 L30 40 L48 34" stroke="#f5c518"/></svg>`,
+  leg_curl_lying: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="36" x2="48" y2="36" stroke="#9aa3b2"/><circle cx="16" cy="30" r="3.8" fill="#fff"/><path d="M20 33 L38 33 L46 22" stroke="#f5c518"/></svg>`,
+  leg_curl_seated: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24 L16 42 L32 42" stroke="#9aa3b2"/><circle cx="19" cy="20" r="3.8" fill="#fff"/><path d="M20 24 L30 40 L26 52" stroke="#f5c518"/></svg>`,
+  hip_abductor: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="15" r="3.8" fill="#fff"/><path d="M32 19 L32 36 M32 36 L18 48 M32 36 L46 48" stroke="#f5c518"/></svg>`,
+  hip_adductor: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="15" r="3.8" fill="#fff"/><path d="M32 19 L32 36 M22 46 L31 38 M42 46 L33 38" stroke="#f5c518"/></svg>`,
+  hip_thrust_machine: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="46" x2="26" y2="46" stroke="#9aa3b2"/><circle cx="15" cy="40" r="3.8" fill="#fff"/><path d="M18 42 L34 34 L38 54 M34 34 L46 40 L46 54" stroke="#f5c518"/></svg>`,
+  glute_kickback: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="16" r="3.8" fill="#fff"/><path d="M29 20 L31 38 L28 55 M31 38 L48 34" stroke="#f5c518"/></svg>`,
+  calf_standing: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="22" x2="42" y2="22" stroke="#f5c518"/><circle cx="32" cy="14" r="3.8" fill="#fff"/><path d="M32 18 L32 38 L28 50 L26 55 M32 38 L36 50 L38 55"/></svg>`,
+  calf_seated: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24 L16 42 L32 42" stroke="#9aa3b2"/><line x1="28" y1="34" x2="36" y2="34" stroke="#f5c518"/><circle cx="19" cy="20" r="3.8" fill="#fff"/><path d="M20 24 L30 40 L30 53"/></svg>`,
+
+  // Maszyny Ramiona / Brzuch
+  machine_bicep: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="34" x2="44" y2="26" stroke="#9aa3b2" stroke-width="3"/><circle cx="26" cy="16" r="3.8" fill="#fff"/><path d="M27 20 L29 39 L24 55 M29 39 L35 55 M28 25 L34 34 L42 24" stroke="#f5c518"/></svg>`,
+  machine_tricep: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="17" r="3.8" fill="#fff"/><path d="M28 21 L28 39 L23 55 M28 39 L34 55 M28 25 L36 30 L42 42" stroke="#f5c518"/></svg>`,
+  machine_ab: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 24 L18 44 L34 44" stroke="#9aa3b2"/><circle cx="28" cy="24" r="3.8" fill="#fff"/><path d="M26 28 L22 42 L34 42 L34 55 M25 31 L36 35" stroke="#f5c518"/></svg>`,
+
+  // Maszyny wielofunkcyjne: Brama / Wyciągi / Suwnica Smitha
+  cable: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="11" y1="9" x2="11" y2="56" stroke="#9aa3b2"/><line x1="53" y1="9" x2="53" y2="56" stroke="#9aa3b2"/><line x1="11" y1="22" x2="26" y2="31" stroke="#f5c518"/><line x1="53" y1="22" x2="38" y2="31" stroke="#f5c518"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L27 55 M32 39 L37 55 M26 31 L32 26 L38 31"/></svg>`,
+  smith: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="9" x2="16" y2="56" stroke="#9aa3b2"/><line x1="48" y1="9" x2="48" y2="56" stroke="#9aa3b2"/><line x1="10" y1="24" x2="54" y2="24" stroke="#f5c518"/><circle cx="32" cy="16" r="3.8" fill="#fff"/><path d="M32 20 L32 36 L22 45 L24 55 M32 36 L42 45 L40 55 M22 24 L32 27 L42 24"/></svg>`
 };
 
-// Katalog ćwiczeń (styl MuscleWiki + zalecane zakresy serii/powtórzeń)
+// Rozbudowany katalog ćwiczeń — wszystkie maszyny z listy + Brama / Smith + wolne ciężary
 const EXERCISE_CATALOG = [
-  { id: 'c1', muscle: 'klatka', name: 'Wyciskanie sztangi na ławce płaskiej', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Siła / baza)', icon: 'bench' },
-  { id: 'c2', muscle: 'klatka', name: 'Wyciskanie hantli na skosie dodatnim', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Hipertrofia)', icon: 'bench' },
-  { id: 'c3', muscle: 'klatka', name: 'Dipy na poręczach / Rozpiętki', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Pompa / dół klatki)', icon: 'dips' },
-  { id: 'c4', muscle: 'plecy', name: 'Podciąganie / Ściąganie drążka wyciągu', scheme: '4x5-8', sets: 4, reps: 8, rec: '4×5–8 (Szerokość pleców)', icon: 'pullup' },
-  { id: 'c5', muscle: 'plecy', name: 'Wiosłowanie sztangą / T-bar', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Grubość pleców)', icon: 'row' },
-  { id: 'c6', muscle: 'plecy', name: 'Martwy ciąg klasyczny', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Siła całego łańcucha)', icon: 'deadlift' },
-  { id: 'c7', muscle: 'barki', name: 'OHP – Wyciskanie żołnierskie stojąc', scheme: '3x8', sets: 3, reps: 8, rec: '3×8 (Siła barków)', icon: 'ohp' },
-  { id: 'c8', muscle: 'barki', name: 'Unoszenie hantli bokiem (wznosy)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Boczny akton)', icon: 'lateral' },
-  { id: 'c9', muscle: 'biceps', name: 'Uginanie ramion ze sztangą / hantlami', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Masa bicepsa)', icon: 'biceps' },
-  { id: 'c10', muscle: 'triceps', name: 'Prostowanie ramion na wyciągu górnym', scheme: '3x10-12', sets: 3, reps: 12, rec: '3×10–12 (Izolacja tricepsa)', icon: 'triceps' },
-  { id: 'c11', muscle: 'nogi', name: 'Przysiad ze sztangą na plecach', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Podstawa nóg i siły)', icon: 'squat' },
-  { id: 'c12', muscle: 'nogi', name: 'Wykroki z hantlami / Wypychanie na suwnicy', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Hipertrofia ud)', icon: 'squat' },
-  { id: 'c13', muscle: 'brzuch', name: 'Allahy / Unoszenie nóg w zwisie', scheme: '3x12-15', sets: 3, reps: 15, rec: '3×12–15 (Stabilizacja core)', icon: 'abs' }
+  // KLATKA PIERSIOWA
+  { id: 'c_m1', muscle: 'klatka', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wyciskania na klatkę siedząc (Seated Chest Press)', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Ruch poziomy)', icon: 'machine_chest' },
+  { id: 'c_m2', muscle: 'klatka', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wyciskania na klatkę skos górny (Incline Chest Press)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Skos górny)', icon: 'machine_incline' },
+  { id: 'c_m3', muscle: 'klatka', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do rozpiętek / Butterfly (Pec Deck Fly)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Izolacja klatki)', icon: 'pec_deck' },
+  { id: 'c_multi1', muscle: 'klatka', type: 'multi', eqLabel: 'Brama / Cable', name: 'Brama – Krzyżowanie linek na klatkę (Cable Crossover)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Wyciąg / brama)', icon: 'cable' },
+  { id: 'c_multi2', muscle: 'klatka', type: 'multi', eqLabel: 'Smith Machine', name: 'Suwnica Smitha – Wyciskanie na ławce płaskiej / skosie', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Prowadnice Smitha)', icon: 'smith' },
+  { id: 'c_w1', muscle: 'klatka', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Wyciskanie sztangi na ławce płaskiej', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Siła / baza)', icon: 'bench' },
+  { id: 'c_w2', muscle: 'klatka', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Wyciskanie hantli na skosie dodatnim', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Hipertrofia)', icon: 'bench' },
+  { id: 'c_w3', muscle: 'klatka', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Dipy na poręczach', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Dół klatki)', icon: 'dips' },
+
+  // PLECY
+  { id: 'p_m1', muscle: 'plecy', type: 'maszyna', eqLabel: 'Maszyna / Wyciąg', name: 'Wyciąg górny (Lat Pulldown)', scheme: '4x8-12', sets: 4, reps: 10, rec: '4×8–12 (Szerokość pleców)', icon: 'lat_pulldown' },
+  { id: 'p_m2', muscle: 'plecy', type: 'maszyna', eqLabel: 'Maszyna / Wyciąg', name: 'Wyciąg dolny / Wioślarz siedząc (Seated Cable Row)', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Środek pleców)', icon: 'seated_cable_row' },
+  { id: 'p_m3', muscle: 'plecy', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do przyciągania w oparciu o klatkę (Chest-Supported Row)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Podparcie klatki)', icon: 'chest_row' },
+  { id: 'p_m4', muscle: 'plecy', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wiosłowania półsztangą (T-Bar Row Machine)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Grubość pleców)', icon: 'tbar_row' },
+  { id: 'p_m5', muscle: 'plecy', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do podciągania ze wspomaganiem (Assisted Pull-Up)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Odciążenie)', icon: 'assisted_pullup' },
+  { id: 'p_m6', muscle: 'plecy', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna na prostowniki grzbietu (Back Extension Machine)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Prostowniki grzbietu)', icon: 'back_ext' },
+  { id: 'p_multi1', muscle: 'plecy', type: 'multi', eqLabel: 'Smith Machine', name: 'Suwnica Smitha – Wiosłowanie w opadzie tułowia', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Prowadnice Smitha)', icon: 'smith' },
+  { id: 'p_w1', muscle: 'plecy', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Martwy ciąg klasyczny', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Siła całego łańcucha)', icon: 'deadlift' },
+  { id: 'p_w2', muscle: 'plecy', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Wiosłowanie sztangą / T-bar', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Grubość pleców)', icon: 'row' },
+
+  // NOGI I POŚLADKI
+  { id: 'n_m1', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Suwnica skośna (Leg Press 45°)', scheme: '4x10-12', sets: 4, reps: 10, rec: '4×10–12 (Kąt 45°)', icon: 'leg_press' },
+  { id: 'n_m2', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Suwnica pozioma (Seated Leg Press)', scheme: '3x10-15', sets: 3, reps: 12, rec: '3×10–15 (Stos poziomy)', icon: 'leg_press' },
+  { id: 'n_m3', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Hack-maszyna (Hack Squat)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Prowadnice pod kątem)', icon: 'hack_squat' },
+  { id: 'n_m4', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do przysiadów wahadłowych (Pendulum Squat)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Ramię wahadłowe)', icon: 'pendulum_squat' },
+  { id: 'n_m5', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wyprostów nóg siedząc (Leg Extension)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Przód uda)', icon: 'leg_ext' },
+  { id: 'n_m6', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do uginania nóg leżąc (Lying Leg Curl)', scheme: '3x10-15', sets: 3, reps: 12, rec: '3×10–15 (Tył uda – leżąc)', icon: 'leg_curl_lying' },
+  { id: 'n_m7', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do uginania nóg siedząc (Seated Leg Curl)', scheme: '3x10-15', sets: 3, reps: 12, rec: '3×10–15 (Tył uda – siedząc)', icon: 'leg_curl_seated' },
+  { id: 'n_m8', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do odwodzenia nóg (Hip Abductor)', scheme: '3x12-20', sets: 3, reps: 15, rec: '3×12–20 (Pośladki bok)', icon: 'hip_abductor' },
+  { id: 'n_m9', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do przywodzenia nóg (Hip Adductor)', scheme: '3x12-20', sets: 3, reps: 15, rec: '3×12–20 (Przywodziciele)', icon: 'hip_adductor' },
+  { id: 'n_m10', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wypychania bioder (Hip Thrust / Glute Bridge Machine)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Pośladki)', icon: 'hip_thrust_machine' },
+  { id: 'n_m11', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wypychania nogą w tył (Glute Kickback Machine)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Pośladki izolacja)', icon: 'glute_kickback' },
+  { id: 'n_m12', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna na łydki stojąc (Standing Calf Raise)', scheme: '4x10-15', sets: 4, reps: 12, rec: '4×10–15 (Łydki stojąc)', icon: 'calf_standing' },
+  { id: 'n_m13', muscle: 'nogi', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna na łydki siedząc (Seated Calf Raise)', scheme: '4x12-20', sets: 4, reps: 15, rec: '4×12–20 (Łydki siedząc)', icon: 'calf_seated' },
+  { id: 'n_multi1', muscle: 'nogi', type: 'multi', eqLabel: 'Smith Machine', name: 'Suwnica Smitha – Przysiady / Hip Thrust', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Prowadnice Smitha)', icon: 'smith' },
+  { id: 'n_w1', muscle: 'nogi', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Przysiad ze sztangą na plecach', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Podstawa nóg i siły)', icon: 'squat' },
+
+  // BARKI
+  { id: 'b_m1', muscle: 'barki', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wyciskania nad głowę (Shoulder Press Machine)', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Wyciskanie pionowe)', icon: 'machine_shoulder' },
+  { id: 'b_m2', muscle: 'barki', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do wznosów ramion bokiem (Lateral Raise Machine)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Bok barków)', icon: 'machine_lateral' },
+  { id: 'b_m3', muscle: 'barki', type: 'maszyna', eqLabel: 'Maszyna', name: 'Odwrotny Butterfly (Reverse Pec Deck / Rear Delt Fly)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Tył barków)', icon: 'reverse_pec_deck' },
+  { id: 'b_multi1', muscle: 'barki', type: 'multi', eqLabel: 'Brama / Cable', name: 'Brama – Face Pull / Wznosy bokiem na wyciągu', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Brama wyciągowa)', icon: 'cable' },
+  { id: 'b_w1', muscle: 'barki', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'OHP – Wyciskanie żołnierskie stojąc', scheme: '3x8', sets: 3, reps: 8, rec: '3×8 (Siła barków)', icon: 'ohp' },
+  { id: 'b_w2', muscle: 'barki', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Unoszenie hantli bokiem (wznosy)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Boczny akton)', icon: 'lateral' },
+
+  // RAMIONA: BICEPS & TRICEPS
+  { id: 'bi_m1', muscle: 'biceps', type: 'maszyna', eqLabel: 'Maszyna', name: 'Modlitewnik na maszynie (Bicep Curl Machine)', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Izolacja bicepsa)', icon: 'machine_bicep' },
+  { id: 'bi_multi1', muscle: 'biceps', type: 'multi', eqLabel: 'Brama / Cable', name: 'Brama – Uginanie ramion na wyciągu dolnym', scheme: '3x10-15', sets: 3, reps: 12, rec: '3×10–15 (Wyciąg / brama)', icon: 'cable' },
+  { id: 'bi_w1', muscle: 'biceps', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Uginanie ramion ze sztangą / hantlami', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Masa bicepsa)', icon: 'biceps' },
+
+  { id: 'tr_m1', muscle: 'triceps', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do prostowania ramion / Dipów (Tricep / Seated Dip Machine)', scheme: '3x10-15', sets: 3, reps: 12, rec: '3×10–15 (Maszyna triceps)', icon: 'machine_tricep' },
+  { id: 'tr_multi1', muscle: 'triceps', type: 'multi', eqLabel: 'Brama / Cable', name: 'Brama – Prostowanie ramion na wyciągu górnym (drążek / sznur)', scheme: '3x10-15', sets: 3, reps: 12, rec: '3×10–15 (Wyciąg / brama)', icon: 'cable' },
+  { id: 'tr_w1', muscle: 'triceps', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Prostowanie ramion / Dipy', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Triceps)', icon: 'triceps' },
+
+  // BRZUCH
+  { id: 'br_m1', muscle: 'brzuch', type: 'maszyna', eqLabel: 'Maszyna', name: 'Maszyna do spięć brzucha (Ab Crunch Machine)', scheme: '3x12-15', sets: 3, reps: 15, rec: '3×12–15 (Brzuch stos)', icon: 'machine_ab' },
+  { id: 'br_multi1', muscle: 'brzuch', type: 'multi', eqLabel: 'Brama / Cable', name: 'Brama – Allahy / Skłony tułowia na wyciągu górnym', scheme: '3x12-15', sets: 3, reps: 15, rec: '3×12–15 (Wyciąg / brama)', icon: 'cable' },
+  { id: 'br_w1', muscle: 'brzuch', type: 'wolne', eqLabel: 'Sztanga / Hantle', name: 'Unoszenie nóg w zwisie / na poręczach', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Dolny brzuch)', icon: 'abs' }
 ];
 
-// Domyślne plany A i B z Twojej grafiki
+// Domyślne plany A i B
 const BASE_PLANS = {
   A: [
     { id: 'a1', name: 'Przysiad', altName: 'Martwy ciąg', isMain: true, scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'squat' },
@@ -573,9 +829,34 @@ let currentDate = new Date().toISOString().slice(0, 10);
 let currentDuration = 90;
 let activeBuilderPlanId = null;
 let selectedMuscle = 'all';
+let selectedEquipment = 'all';
 
-function saveState() {
+function formatTimeNow() {
+  const now = new Date();
+  return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+}
+
+// Automatyczne czyszczenie notatek starszych niż 30 dni (ciężary i serie pozostają nietknięte)
+function pruneOldNotes() {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 30);
+  const cutoffStr = cutoff.toISOString().slice(0, 10);
+  Object.keys(state.logs).forEach(dateKey => {
+    if (dateKey < cutoffStr && state.logs[dateKey].notes) {
+      delete state.logs[dateKey].notes;
+    }
+  });
+}
+
+function saveState(updateTime = true) {
+  pruneOldNotes();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (updateTime) {
+    const el = document.getElementById('saveTimestamp');
+    if (el) {
+      el.innerHTML = `<span class="dot-live"></span> Zapisano (${formatTimeNow()})`;
+    }
+  }
 }
 
 function getDayLog(dateStr) {
@@ -583,6 +864,7 @@ function getDayLog(dateStr) {
     state.logs[dateStr] = {
       planId: 'A',
       mainLift: 'Przysiad',
+      notes: '',
       entries: {}
     };
   }
@@ -605,7 +887,7 @@ function shiftDate(delta) {
 
 function switchTab(tab, btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.getElementById('tab-' + tab).classList.add('active');
   if (tab === 'builder') renderCustomPlans();
@@ -616,6 +898,11 @@ function switchTab(tab, btn) {
 function selectDayPlan(planId) {
   const log = getDayLog(currentDate);
   log.planId = planId;
+  if (planId === 'B' && !log._mainLiftTouched) {
+    log.mainLift = 'Martwy ciąg';
+  } else if (planId === 'A' && !log._mainLiftTouched) {
+    log.mainLift = 'Przysiad';
+  }
   saveState();
   loadDay();
 }
@@ -623,6 +910,7 @@ function selectDayPlan(planId) {
 function toggleMainLift() {
   const log = getDayLog(currentDate);
   log.mainLift = log.mainLift === 'Przysiad' ? 'Martwy ciąg' : 'Przysiad';
+  log._mainLiftTouched = true;
   saveState();
   loadDay();
 }
@@ -634,26 +922,34 @@ function setDuration(mins, btn) {
   loadDay();
 }
 
-function getLastWeight(exerciseName) {
+function getLastRowsForExercise(exerciseName) {
   const dates = Object.keys(state.logs).filter(d => d < currentDate).sort().reverse();
   for (const d of dates) {
     const entries = state.logs[d].entries || {};
     for (const key of Object.keys(entries)) {
-      const sets = entries[key];
-      if (sets && sets._name === exerciseName && sets.rows && sets.rows.length) {
-        const maxW = Math.max(...sets.rows.map(r => Number(r.w) || 0));
-        if (maxW > 0) return maxW + ' kg (' + d + ')';
+      const ent = entries[key];
+      if (ent && ent._name === exerciseName && ent.rows && ent.rows.length) {
+        const hasAnyWeight = ent.rows.some(r => Number(r.w) > 0);
+        if (hasAnyWeight) {
+          return { date: d, rows: ent.rows };
+        }
       }
     }
   }
-  return 'brak';
+  return null;
+}
+
+function getLastWeightLabel(exerciseName) {
+  const found = getLastRowsForExercise(exerciseName);
+  if (!found) return 'brak';
+  const maxW = Math.max(...found.rows.map(r => Number(r.w) || 0));
+  return maxW + ' kg (' + found.date + ')';
 }
 
 function loadDay() {
   currentDate = document.getElementById('datePicker').value || currentDate;
   const log = getDayLog(currentDate);
 
-  // Przyciski wyboru planu: A, B oraz wszystkie własne
   const selectorRow = document.getElementById('planSelectorRow');
   let pillsHtml = `
     <button class="pill ${log.planId === 'A' ? 'active' : ''}" onclick="selectDayPlan('A')">Trening A</button>
@@ -669,6 +965,8 @@ function loadDay() {
   if (isAB) {
     document.getElementById('mainLiftToggle').textContent = log.mainLift + ' (zmień)';
   }
+
+  document.getElementById('dayNotesInput').value = log.notes || '';
 
   let exercises = [];
   if (isAB) {
@@ -691,12 +989,13 @@ function loadDay() {
   const listEl = document.getElementById('exerciseList');
   if (!exercises.length) {
     listEl.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">Ten plan nie ma jeszcze ćwiczeń. Przejdź do zakładki <strong>+ Własne Plany</strong>, aby je dodać.</div>`;
-    updateStats(0, 0);
+    updateStats(0, 0, 0);
     return;
   }
 
   let totalDoneSets = 0;
   let totalVolume = 0;
+  let readyToProgressCount = 0;
   let html = '';
 
   exercises.forEach(ex => {
@@ -711,7 +1010,11 @@ function loadDay() {
       };
     }
     const rows = log.entries[entryKey].rows;
-    const lastInfo = getLastWeight(displayName);
+    const lastInfo = getLastWeightLabel(displayName);
+    const targetR = ex.targetReps || 8;
+
+    const allDone = rows.length > 0 && rows.every(r => r.done && Number(r.r) >= targetR);
+    if (allDone) readyToProgressCount++;
 
     let rowsHtml = '';
     rows.forEach((row, idx) => {
@@ -741,12 +1044,14 @@ function loadDay() {
       ? (ex.priority === 'req' ? '<span class="badge badge-req">Obowiązkowe</span>' : '<span class="badge badge-opt">Opcjonalne</span>')
       : '<span class="badge badge-req">Własne</span>';
 
+    const progBadge = allDone ? '<span class="badge badge-prog">Gotowe do +2.5 kg</span>' : '';
+
     html += `
       <div class="ex-card">
         <div class="ex-head">
           <div class="stickman-box">${ICONS[iconKey] || ICONS.squat}</div>
           <div>
-            <div class="ex-title">${displayName} ${badge}</div>
+            <div class="ex-title">${displayName} ${badge} ${progBadge}</div>
             <div class="ex-meta">Cel: <strong>${ex.scheme}</strong> • Ostatnio: ${lastInfo}</div>
           </div>
         </div>
@@ -754,40 +1059,113 @@ function loadDay() {
           <div>Seria</div><div>Ciężar (kg)</div><div>Powtórzenia</div><div>OK</div>
         </div>
         ${rowsHtml}
+        <div class="ex-footer">
+          <div>
+            ${rows.length > 1 ? `<button class="btn-del-set" onclick="removeSet('${entryKey}')">− Usuń serię</button>` : ''}
+          </div>
+          <button class="btn-add-set" onclick="addSet('${entryKey}', ${targetR})">+ Dodaj serię</button>
+        </div>
       </div>
     `;
   });
 
   listEl.innerHTML = html;
-  updateStats(totalDoneSets, totalVolume);
-  saveState();
+  updateStats(totalDoneSets, totalVolume, readyToProgressCount);
+  saveState(false);
 }
 
-function updateStats(sets, vol) {
+function updateStats(sets, vol, progCount) {
   document.getElementById('statSets').textContent = sets;
   document.getElementById('statVolume').textContent = Math.round(vol) + ' kg';
-  document.getElementById('statStatus').textContent = sets > 0 ? 'Zapisano' : 'Gotowy';
+  document.getElementById('statStatus').textContent = progCount > 0
+    ? `${progCount} do progresji`
+    : (sets > 0 ? 'Zapisano' : 'Gotowy');
+}
+
+function addSet(entryKey, defaultReps) {
+  const log = getDayLog(currentDate);
+  const rows = log.entries[entryKey].rows;
+  const lastRow = rows[rows.length - 1] || { w: 20, r: defaultReps || 8 };
+  rows.push({ w: lastRow.w, r: lastRow.r, done: false });
+  saveState(true);
+  loadDay();
+}
+
+function removeSet(entryKey) {
+  const log = getDayLog(currentDate);
+  const rows = log.entries[entryKey].rows;
+  if (rows.length > 1) {
+    rows.pop();
+    saveState(true);
+    loadDay();
+  }
 }
 
 function stepVal(key, idx, field, delta) {
   const log = getDayLog(currentDate);
   const row = log.entries[key].rows[idx];
   row[field] = Math.max(0, (Number(row[field]) || 0) + delta);
-  saveState();
+  saveState(true);
   loadDay();
 }
 
 function setVal(key, idx, field, val) {
   const log = getDayLog(currentDate);
   log.entries[key].rows[idx][field] = Math.max(0, Number(val) || 0);
-  saveState();
+  saveState(true);
   loadDay();
 }
 
 function toggleDone(key, idx) {
   const log = getDayLog(currentDate);
   log.entries[key].rows[idx].done = !log.entries[key].rows[idx].done;
-  saveState();
+  saveState(true);
+  loadDay();
+}
+
+function updateDayNotes(text) {
+  const log = getDayLog(currentDate);
+  log.notes = text;
+  saveState(true);
+}
+
+function fillFromLastWorkout() {
+  const log = getDayLog(currentDate);
+  let filledCount = 0;
+
+  Object.keys(log.entries).forEach(entryKey => {
+    const ent = log.entries[entryKey];
+    const lastData = getLastRowsForExercise(ent._name);
+    if (lastData && lastData.rows.length) {
+      ent.rows.forEach((row, idx) => {
+        const srcRow = lastData.rows[idx] || lastData.rows[lastData.rows.length - 1];
+        if (srcRow && Number(srcRow.w) > 0) {
+          row.w = Number(srcRow.w);
+          row.r = Number(srcRow.r) || row.r;
+        }
+      });
+      filledCount++;
+    }
+  });
+
+  if (filledCount === 0) {
+    alert('Brak wcześniejszych zapisanych ciężarów dla ćwiczeń z tego planu.');
+    return;
+  }
+  saveState(true);
+  loadDay();
+}
+
+function clearCurrentDay() {
+  if (!confirm('Wyczyścić wszystkie serie, ciężary i notatki z dnia ' + currentDate + '?')) return;
+  const currentPlanId = getDayLog(currentDate).planId;
+  state.logs[currentDate] = {
+    planId: currentPlanId,
+    mainLift: currentPlanId === 'B' ? 'Martwy ciąg' : 'Przysiad',
+    notes: '',
+    entries: {}
+  };
+  saveState(true);
   loadDay();
 }
 
@@ -796,20 +1174,22 @@ function createCustomPlan() {
   const input = document.getElementById('newPlanName');
   const name = input.value.trim();
   if (!name) return alert('Wpisz nazwę własnego planu.');
+  const newId = 'cp_' + Date.now();
   state.customPlans.push({
-    id: 'cp_' + Date.now(),
+    id: newId,
     name,
     exercises: []
   });
   input.value = '';
-  saveState();
+  saveState(true);
   renderCustomPlans();
+  openMuscleModal(newId);
 }
 
 function deleteCustomPlan(id) {
   if (!confirm('Usunąć ten plan?')) return;
   state.customPlans = state.customPlans.filter(p => p.id !== id);
-  saveState();
+  saveState(true);
   renderCustomPlans();
 }
 
@@ -817,8 +1197,15 @@ function removeExFromCustom(planId, exIdx) {
   const plan = state.customPlans.find(p => p.id === planId);
   if (!plan) return;
   plan.exercises.splice(exIdx, 1);
-  saveState();
+  saveState(true);
   renderCustomPlans();
+}
+
+function startCustomPlanInDiary(planId) {
+  const log = getDayLog(currentDate);
+  log.planId = planId;
+  saveState(true);
+  switchTab('workout', document.getElementById('navWorkoutBtn'));
 }
 
 function renderCustomPlans() {
@@ -832,41 +1219,57 @@ function renderCustomPlans() {
     const exList = plan.exercises.map((ex, i) => `
       <div class="catalog-item">
         <div style="display:flex;align-items:center;gap:10px;">
-          <div class="stickman-box" style="width:44px;height:44px;">${ICONS[ex.icon] || ICONS.squat}</div>
+          <div class="stickman-box" style="width:46px;height:46px;">${ICONS[ex.icon] || ICONS.squat}</div>
           <div>
             <div style="font-weight:700;font-size:13px;">${ex.name}</div>
             <div style="font-size:11px;color:var(--gold);">${ex.scheme}</div>
           </div>
         </div>
-        <button class="btn-danger" onclick="removeExFromCustom('${plan.id}', ${i})">Usuń</button>
+        <button class="btn-danger" style="padding:6px 10px;" onclick="removeExFromCustom('${plan.id}', ${i})">Usuń</button>
       </div>
     `).join('');
 
     return `
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px;flex-wrap:wrap;">
           <strong style="font-size:16px;color:var(--gold);">${plan.name}</strong>
           <div style="display:flex;gap:6px;">
-            <button class="btn-primary" style="padding:7px 11px;font-size:12px;" onclick="openMuscleModal('${plan.id}')">+ Dodaj ćwiczenie</button>
-            <button class="btn-danger" onclick="deleteCustomPlan('${plan.id}')">Usuń plan</button>
+            <button class="btn-secondary" style="border-color:var(--gold);color:var(--gold);" onclick="openMuscleModal('${plan.id}')">+ Dodaj ćwiczenie</button>
+            <button class="btn-danger" style="padding:7px 10px;" onclick="deleteCustomPlan('${plan.id}')">Usuń plan</button>
           </div>
         </div>
-        ${exList || '<div style="font-size:12px;color:var(--muted);">Brak ćwiczeń. Kliknij <strong>+ Dodaj ćwiczenie</strong>, aby otworzyć szkielet mięśniowy.</div>'}
+        ${exList || '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Brak ćwiczeń. Kliknij <strong>+ Dodaj ćwiczenie</strong>, aby wybrać partie i maszyny.</div>'}
+        <div style="margin-top:12px;">
+          <button class="btn-primary" onclick="startCustomPlanInDiary('${plan.id}')">
+            ✓ Zakończ wybieranie i otwórz trening w Dzienniku
+          </button>
+        </div>
       </div>
     `;
   }).join('');
 }
 
-// INTERAKTYWNY SZKIELET MIĘŚNIOWY
+// INTERAKTYWNY SZKIELET MIĘŚNIOWY + FILTR MASZYN / BRAMY / SMITHA / WOLNYCH CIĘŻARÓW
 function openMuscleModal(planId) {
   activeBuilderPlanId = planId;
   selectedMuscle = 'all';
+  selectedEquipment = 'all';
+  document.querySelectorAll('[data-eq]').forEach(b => b.classList.toggle('active', b.dataset.eq === 'all'));
   document.getElementById('muscleModal').classList.add('open');
   renderCatalog();
 }
 
 function closeMuscleModal() {
   document.getElementById('muscleModal').classList.remove('open');
+  renderCustomPlans();
+}
+
+function finishPlanFromModal() {
+  const planId = activeBuilderPlanId;
+  document.getElementById('muscleModal').classList.remove('open');
+  if (planId) {
+    startCustomPlanInDiary(planId);
+  }
 }
 
 function setBodyView(view) {
@@ -874,6 +1277,13 @@ function setBodyView(view) {
   document.getElementById('svgBack').style.display = view === 'back' ? 'block' : 'none';
   document.getElementById('viewFrontBtn').classList.toggle('active', view === 'front');
   document.getElementById('viewBackBtn').classList.toggle('active', view === 'back');
+}
+
+function setEquipmentFilter(eq, btn) {
+  selectedEquipment = eq;
+  document.querySelectorAll('[data-eq]').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderCatalog();
 }
 
 function selectMuscle(muscle) {
@@ -884,11 +1294,11 @@ function selectMuscle(muscle) {
   const names = {
     all: 'Wszystkie partie',
     klatka: 'Klatka piersiowa',
-    barki: 'Barki (naramienne)',
+    barki: 'Barki',
     plecy: 'Plecy',
     biceps: 'Biceps',
     triceps: 'Triceps',
-    brzuch: 'Brzuch / Core',
+    brzuch: 'Brzuch',
     nogi: 'Nogi i pośladki'
   };
   document.getElementById('selectedMuscleLabel').textContent = 'Wybrano: ' + (names[muscle] || muscle);
@@ -896,25 +1306,33 @@ function selectMuscle(muscle) {
 }
 
 function renderCatalog() {
-  const items = selectedMuscle === 'all'
-    ? EXERCISE_CATALOG
-    : EXERCISE_CATALOG.filter(e => e.muscle === selectedMuscle);
+  const items = EXERCISE_CATALOG.filter(e => {
+    const mOk = selectedMuscle === 'all' || e.muscle === selectedMuscle;
+    const eqOk = selectedEquipment === 'all' || e.type === selectedEquipment;
+    return mOk && eqOk;
+  });
 
-  document.getElementById('catalogContainer').innerHTML = items.map(item => `
-    <div class="catalog-item">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <div class="stickman-box" style="width:46px;height:46px;">${ICONS[item.icon] || ICONS.squat}</div>
-        <div>
-          <div style="font-weight:700;font-size:13px;">${item.name}</div>
-          <div style="font-size:11px;color:var(--gold);">Zalecane: ${item.rec}</div>
+  document.getElementById('catalogContainer').innerHTML = items.map(item => {
+    const tagClass = item.type === 'multi' ? 'cat-tag cat-tag-multi' : 'cat-tag';
+    return `
+      <div class="catalog-item">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="stickman-box" style="width:48px;height:48px;">${ICONS[item.icon] || ICONS.squat}</div>
+          <div>
+            <div style="font-weight:700;font-size:13px;">
+              ${item.name}
+              <span class="${tagClass}">${item.eqLabel}</span>
+            </div>
+            <div style="font-size:11px;color:var(--gold);">Zalecane: ${item.rec}</div>
+          </div>
         </div>
+        <button class="btn-primary" style="width:auto;padding:8px 12px;" onclick="addCatalogExercise('${item.id}', this)">+ Dodaj</button>
       </div>
-      <button class="btn-primary" style="width:auto;padding:8px 12px;" onclick="addCatalogExercise('${item.id}')">+ Dodaj</button>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
-function addCatalogExercise(catId) {
+function addCatalogExercise(catId, btn) {
   const plan = state.customPlans.find(p => p.id === activeBuilderPlanId);
   const item = EXERCISE_CATALOG.find(c => c.id === catId);
   if (!plan || !item) return;
@@ -927,9 +1345,16 @@ function addCatalogExercise(catId) {
     targetReps: item.reps,
     icon: item.icon
   });
-  saveState();
-  closeMuscleModal();
-  renderCustomPlans();
+  saveState(true);
+  if (btn) {
+    const oldText = btn.textContent;
+    btn.textContent = 'Dodano ✓';
+    btn.style.background = 'var(--green)';
+    setTimeout(() => {
+      btn.textContent = oldText;
+      btn.style.background = 'var(--gold)';
+    }, 650);
+  }
 }
 
 function addManualExercise() {
@@ -948,12 +1373,11 @@ function addManualExercise() {
     scheme,
     sets,
     targetReps,
-    icon: 'squat'
+    icon: 'machine_chest'
   });
   document.getElementById('manualExName').value = '';
-  saveState();
-  closeMuscleModal();
-  renderCustomPlans();
+  saveState(true);
+  alert('Dodano: ' + name);
 }
 
 // HISTORIA I EKSPORT
@@ -968,14 +1392,23 @@ function renderHistory() {
     const l = state.logs[d];
     const cp = state.customPlans.find(p => p.id === l.planId);
     const planLabel = (l.planId === 'A' || l.planId === 'B') ? 'Trening ' + l.planId : (cp ? cp.name : 'Własny');
-    return `<div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;">
-      <strong>${d}</strong><span>${planLabel}</span>
+    const notePreview = l.notes ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">📝 ${l.notes}</div>` : '';
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;">
+        <strong>${d}</strong><span style="color:var(--gold);">${planLabel}</span>
+      </div>
+      ${notePreview}
     </div>`;
   }).join('');
 }
 
 function exportJSON() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    app: 'Dziennik Treningowy A/B + Własne Plany',
+    ...state
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'dziennik-treningowy-' + currentDate + '.json';
@@ -983,16 +1416,19 @@ function exportJSON() {
 }
 
 function exportCSV() {
-  let rows = ['Data;Plan;Cwiczenie;Seria;Ciezar_kg;Powtorzenia;Zaliczona'];
+  let rows = ['Data;Plan;Cwiczenie;Seria;Ciezar_kg;Powtorzenia;Zaliczona;Notatka_dnia'];
   Object.keys(state.logs).sort().forEach(d => {
     const l = state.logs[d];
+    const cleanNote = (l.notes || '').replace(/[
+;]+/g, ' ');
     Object.values(l.entries || {}).forEach(ent => {
       (ent.rows || []).forEach((r, i) => {
-        rows.push(`${d};${l.planId};${ent._name};${i + 1};${r.w};${r.r};${r.done ? 'TAK' : 'NIE'}`);
+        rows.push(`${d};${l.planId};${ent._name};${i + 1};${r.w};${r.r};${r.done ? 'TAK' : 'NIE'};${cleanNote}`);
       });
     });
   });
-  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([rows.join('
+')], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'dziennik-treningowy-' + currentDate + '.csv';
@@ -1007,11 +1443,14 @@ function importJSON(e) {
     try {
       const parsed = JSON.parse(ev.target.result);
       if (parsed && parsed.logs) {
-        state = parsed;
-        saveState();
+        state.logs = parsed.logs;
+        if (Array.isArray(parsed.customPlans)) {
+          state.customPlans = parsed.customPlans;
+        }
+        saveState(true);
         loadDay();
         renderHistory();
-        alert('Dane zaimportowane pomyślnie!');
+        alert('Dane oraz notatki zaimportowane pomyślnie!');
       }
     } catch {
       alert('Nieprawidłowy plik JSON.');
