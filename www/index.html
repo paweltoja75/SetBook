@@ -39,6 +39,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
   }
   .brand h1 {
     margin: 0;
@@ -48,6 +49,27 @@
   }
   .brand h1 span { color: var(--gold); }
   .subtitle { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .profile-btn {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .profile-btn.active-profile {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
 
   .tabs {
     display: flex;
@@ -132,6 +154,7 @@
   }
 
   .ex-card {
+    position: relative;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -140,9 +163,43 @@
   }
   .ex-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
     margin-bottom: 10px;
+  }
+  .ex-head-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .ex-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .recovery-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    border: 1px solid rgba(245, 197, 24, 0.28);
+    background: rgba(245, 197, 24, 0.08);
+    color: var(--gold);
+  }
+  .recovery-chip.ready {
+    border-color: rgba(46, 204, 113, 0.3);
+    background: rgba(46, 204, 113, 0.08);
+    color: var(--green);
+  }
+  .recovery-chip.rest {
+    border-color: rgba(243, 156, 18, 0.35);
+    background: rgba(243, 156, 18, 0.1);
+    color: var(--orange);
   }
   .stickman-box {
     width: 56px;
@@ -163,12 +220,13 @@
     border-radius: 6px;
     font-size: 10px;
     font-weight: 700;
-    margin-left: 6px;
+    margin-left: 4px;
     text-transform: uppercase;
   }
   .badge-req { background: rgba(46, 204, 113, 0.2); color: var(--green); }
   .badge-opt { background: rgba(243, 156, 18, 0.2); color: var(--orange); }
   .badge-prog { background: rgba(46, 204, 113, 0.25); color: var(--green); border: 1px solid rgba(46, 204, 113, 0.5); }
+  .badge-pr { background: rgba(245, 197, 24, 0.2); color: var(--gold); border: 1px solid rgba(245, 197, 24, 0.5); }
 
   .set-row {
     display: grid;
@@ -421,7 +479,6 @@
     box-shadow: 0 0 12px rgba(231, 76, 60, 0.5);
   }
 
-  /* Toast powiadomienia */
   .toast-banner {
     position: fixed;
     top: 72px;
@@ -439,7 +496,6 @@
     display: none;
   }
 
-  /* Notatki + Szybkie akcje dnia */
   .notes-header {
     display: flex;
     justify-content: space-between;
@@ -493,7 +549,6 @@
     flex-wrap: wrap;
   }
 
-  /* Stopka: Jak wykonywać / Zasady progresji / Priorytety */
   .guide-grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -518,7 +573,6 @@
   }
   .guide-col li { margin-bottom: 4px; }
 
-  /* Wykres Postępu Siły */
   .chart-header {
     display: flex;
     justify-content: space-between;
@@ -598,7 +652,6 @@
     border-top: 1px dashed rgba(47, 54, 68, 0.7);
   }
 
-  /* Muscle Map SVG */
   .muscle-wrap {
     display: flex;
     flex-direction: column;
@@ -646,7 +699,7 @@
     color: var(--gold);
     border-color: rgba(245, 197, 24, 0.35);
   }
-  input[type="text"], select {
+  input[type="text"], input[type="number"], select {
     background: var(--card2);
     border: 1px solid var(--border);
     color: var(--text);
@@ -688,6 +741,33 @@
   }
   .stat-val { font-size: 16px; font-weight: 800; color: var(--gold); }
   .stat-lbl { font-size: 11px; color: var(--muted); }
+
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  @media (max-width: 480px) {
+    .profile-grid { grid-template-columns: 1fr; }
+  }
+  .field-lbl {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .profile-note {
+    background: #12151b;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
 
   /* Modal dysku czasu treningu (0–300 min = maks. 5h) */
   .wt-modal-backdrop {
@@ -795,8 +875,11 @@
       <h1>Dziennik <span>Treningowy</span></h1>
       <div class="subtitle" id="tzSubtitle">Plan A/B • Własne Plany • Lokalna Baza Offline</div>
     </div>
-    <div id="rotationBadge" style="font-size:11px;font-weight:700;color:var(--gold);background:#252112;padding:5px 9px;border-radius:8px;border:1px solid var(--gold-dark);">
-      A – B – A
+    <div class="header-right">
+      <button type="button" class="profile-btn" id="profileOpenBtn" onclick="openProfileModal()">👤 Profil</button>
+      <div id="rotationBadge" style="font-size:11px;font-weight:700;color:var(--gold);background:#252112;padding:5px 9px;border-radius:8px;border:1px solid var(--gold-dark);">
+        A – B – A
+      </div>
     </div>
   </div>
   <div class="tabs">
@@ -917,7 +1000,7 @@
         <div>
           <h3 style="margin:0;font-size:16px;color:#fff;">Wykres postępu siły</h3>
           <div style="font-size:11px;color:var(--muted);margin-top:2px;">
-            Maksymalny ciężar roboczy oraz szacowane 1RM (wzór Epleya)
+            Maksymalny ciężar roboczy, szacowane 1RM (wzór Epleya) oraz rekordy życiowe (PR)
           </div>
         </div>
         <div style="min-width:210px;flex:1;max-width:280px;">
@@ -942,7 +1025,7 @@
 
       <div id="chartSummaryBar" class="stats-grid" style="margin-bottom:10px;display:none;">
         <div class="stat-box"><div class="stat-val" id="chartStatStart">-</div><div class="stat-lbl">Początek</div></div>
-        <div class="stat-box"><div class="stat-val" id="chartStatBest">-</div><div class="stat-lbl">Rekord (Max / 1RM)</div></div>
+        <div class="stat-box"><div class="stat-val" id="chartStatBest">-</div><div class="stat-lbl">Rekord PR (Max / 1RM)</div></div>
         <div class="stat-box"><div class="stat-val" id="chartStatDiff">-</div><div class="stat-lbl">Zmiana siły</div></div>
       </div>
 
@@ -959,7 +1042,7 @@
         <div style="flex:1;min-width:200px;">
           <h3 style="margin:0 0 4px 0;font-size:15px;color:#fff;">Kopia zapasowa i eksport danych</h3>
           <div style="font-size:12px;color:var(--muted);">
-            Pobierz wszystkie treningi do pliku JSON (z notatkami) lub arkusza CSV (Excel / Google Sheets).
+            Pobierz wszystkie treningi do pliku JSON (z notatkami i profilem) lub arkusza CSV (Excel / Google Sheets).
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -982,6 +1065,53 @@
         Brak zapisanych sesji treningowych z wykonanymi seriami. Uzupełnij swój pierwszy trening w zakładce „Dziennik”.
       </div>
     </div>
+  </div>
+</div>
+
+<!-- MODAL: PROFIL I TRYB PRACY -->
+<div id="profileModal" class="modal-backdrop" onclick="if(event.target===this)closeProfileModal()">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="color:var(--gold);font-size:15px;">👤 Profil i tryb aktywności</strong>
+      <button class="btn-secondary" onclick="closeProfileModal()">Zamknij ✕</button>
+    </div>
+
+    <div class="profile-grid">
+      <div>
+        <label class="field-lbl" for="profSex">Płeć</label>
+        <select id="profSex" onchange="updateProfileBmiPreview()">
+          <option value="m">Mężczyzna</option>
+          <option value="f">Kobieta</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-lbl" for="profAge">Wiek (lata)</label>
+        <input type="number" id="profAge" min="12" max="100" placeholder="np. 26" oninput="updateProfileBmiPreview()" />
+      </div>
+      <div>
+        <label class="field-lbl" for="profWeight">Waga (kg)</label>
+        <input type="number" id="profWeight" min="30" max="250" step="0.5" placeholder="np. 82" oninput="updateProfileBmiPreview()" />
+      </div>
+      <div>
+        <label class="field-lbl" for="profHeight">Wzrost (cm)</label>
+        <input type="number" id="profHeight" min="120" max="230" placeholder="np. 180" oninput="updateProfileBmiPreview()" />
+      </div>
+    </div>
+
+    <div style="margin-bottom:10px;">
+      <label class="field-lbl" for="profActivity">Tryb pracy / codzienna aktywność</label>
+      <select id="profActivity" onchange="updateProfileBmiPreview()">
+        <option value="sedentary">Praca siedząca / mało ruchu na co dzień</option>
+        <option value="moderate">Tryb mieszany (trochę siedzenia, trochę chodzenia)</option>
+        <option value="physical">Praca fizyczna / cały dzień na nogach i dźwiganie</option>
+      </select>
+    </div>
+
+    <div id="profBmiPreview" class="profile-note">
+      BMI: — (uzupełnij wagę i wzrost). Znaczniki w prawym górnym rogu kafelków podpowiadają orientacyjnie czas do kolejnego mocnego bodźca dla danej partii — nic nie blokują i możesz trenować według własnego uznania.
+    </div>
+
+    <button class="btn-primary" onclick="saveProfileFromModal()">Zapisz profil</button>
   </div>
 </div>
 
@@ -1241,23 +1371,23 @@ const EXERCISE_CATALOG = [
 
 const BASE_PLANS = {
   A: [
-    { id: 'a1', name: 'Przysiad', altName: 'Martwy ciąg', isMain: true, scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'squat' },
-    { id: 'a2', name: 'Wyciskanie leżąc', scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'bench' },
-    { id: 'a3', name: 'Podciąganie / ściąganie drążka nachwytem', scheme: '4×5–8', sets: 4, targetReps: 6, priority: 'req', icon: 'pullup' },
-    { id: 'a4', name: 'OHP', scheme: '3×8', sets: 3, targetReps: 8, priority: 'req', icon: 'ohp' },
-    { id: 'a5', name: 'Wiosłowanie / T-bar', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'opt', icon: 'row' },
-    { id: 'a6', name: 'Biceps', scheme: '3×8–10', sets: 3, targetReps: 10, priority: 'opt', icon: 'biceps' },
-    { id: 'a7', name: 'Triceps', scheme: '2–3×10–12', sets: 3, targetReps: 10, priority: 'opt', icon: 'triceps' }
+    { id: 'a1', name: 'Przysiad', altName: 'Martwy ciąg', isMain: true, scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'squat', muscle: 'nogi' },
+    { id: 'a2', name: 'Wyciskanie leżąc', scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'bench', muscle: 'klatka' },
+    { id: 'a3', name: 'Podciąganie / ściąganie drążka nachwytem', scheme: '4×5–8', sets: 4, targetReps: 6, priority: 'req', icon: 'pullup', muscle: 'plecy' },
+    { id: 'a4', name: 'OHP', scheme: '3×8', sets: 3, targetReps: 8, priority: 'req', icon: 'ohp', muscle: 'barki' },
+    { id: 'a5', name: 'Wiosłowanie / T-bar', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'opt', icon: 'row', muscle: 'plecy' },
+    { id: 'a6', name: 'Biceps', scheme: '3×8–10', sets: 3, targetReps: 10, priority: 'opt', icon: 'biceps', muscle: 'biceps' },
+    { id: 'a7', name: 'Triceps', scheme: '2–3×10–12', sets: 3, targetReps: 10, priority: 'opt', icon: 'triceps', muscle: 'triceps' }
   ],
   B: [
-    { id: 'b1', name: 'Przysiad', altName: 'Martwy ciąg', isMain: true, scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'squat' },
-    { id: 'b2', name: 'Podciąganie / ściąganie drążka nachwytem', scheme: '4×5–8', sets: 4, targetReps: 6, priority: 'req', icon: 'pullup' },
-    { id: 'b3', name: 'Wyciskanie hantli na skosie dodatnim', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'req', icon: 'bench' },
-    { id: 'b4', name: 'Wiosłowanie / T-bar', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'opt', icon: 'row' },
-    { id: 'b5', name: 'Dipy / rozpiętki', scheme: '3×8–12', sets: 3, targetReps: 10, priority: 'opt', icon: 'dips' },
-    { id: 'b6', name: 'Unoszenie hantli bokiem', scheme: '3×12–15', sets: 3, targetReps: 12, priority: 'opt', icon: 'lateral' },
-    { id: 'b7', name: 'Biceps', scheme: '3×10', sets: 3, targetReps: 10, priority: 'opt', icon: 'biceps' },
-    { id: 'b8', name: 'Triceps', scheme: '2–3×10–12', sets: 3, targetReps: 10, priority: 'opt', icon: 'triceps' }
+    { id: 'b1', name: 'Przysiad', altName: 'Martwy ciąg', isMain: true, scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'squat', muscle: 'nogi' },
+    { id: 'b2', name: 'Podciąganie / ściąganie drążka nachwytem', scheme: '4×5–8', sets: 4, targetReps: 6, priority: 'req', icon: 'pullup', muscle: 'plecy' },
+    { id: 'b3', name: 'Wyciskanie hantli na skosie dodatnim', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'req', icon: 'bench', muscle: 'klatka' },
+    { id: 'b4', name: 'Wiosłowanie / T-bar', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'opt', icon: 'row', muscle: 'plecy' },
+    { id: 'b5', name: 'Dipy / rozpiętki', scheme: '3×8–12', sets: 3, targetReps: 10, priority: 'opt', icon: 'dips', muscle: 'klatka' },
+    { id: 'b6', name: 'Unoszenie hantli bokiem', scheme: '3×12–15', sets: 3, targetReps: 12, priority: 'opt', icon: 'lateral', muscle: 'barki' },
+    { id: 'b7', name: 'Biceps', scheme: '3×10', sets: 3, targetReps: 10, priority: 'opt', icon: 'biceps', muscle: 'biceps' },
+    { id: 'b8', name: 'Triceps', scheme: '2–3×10–12', sets: 3, targetReps: 10, priority: 'opt', icon: 'triceps', muscle: 'triceps' }
   ]
 };
 
@@ -1284,6 +1414,13 @@ const STORAGE_KEY = 'dziennik_treningowy_v2';
 let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
   logs: {},
   customPlans: [],
+  profile: {
+    sex: 'm',
+    age: '',
+    weight: '',
+    height: '',
+    activity: 'moderate'
+  },
   settings: {
     restDefaultSec: 90,
     autoRestOnCheck: true
@@ -1291,6 +1428,9 @@ let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
 };
 if (!state.settings) {
   state.settings = { restDefaultSec: 90, autoRestOnCheck: true };
+}
+if (!state.profile) {
+  state.profile = { sex: 'm', age: '', weight: '', height: '', activity: 'moderate' };
 }
 
 let currentDate = getLocalDateStr();
@@ -1312,6 +1452,170 @@ function showToast(msg) {
   toastTimer = setTimeout(() => {
     el.style.display = 'none';
   }, 2600);
+}
+
+// =========================================================================
+// PROFIL UŻYTKOWNIKA + ORIENTACYJNA SUGESTIA ODPOCZYNKU PARTII
+// =========================================================================
+function inferMuscleGroup(name, explicitMuscle) {
+  if (explicitMuscle) return explicitMuscle;
+  const n = String(name || '').toLowerCase();
+  if (n.includes('przysiad') || n.includes('martwy') || n.includes('nog') || n.includes('squat') || n.includes('leg') || n.includes('łydk') || n.includes('bioder') || n.includes('thrust')) return 'nogi';
+  if (n.includes('klatk') || n.includes('leżąc') || n.includes('skos') || n.includes('dip') || n.includes('rozpięt') || n.includes('chest') || n.includes('pec')) return 'klatka';
+  if (n.includes('plec') || n.includes('podciąg') || n.includes('wiosł') || n.includes('wyciąg') || n.includes('row') || n.includes('pulldown') || n.includes('grzbiet')) return 'plecy';
+  if (n.includes('bark') || n.includes('ohp') || n.includes('bokiem') || n.includes('shoulder') || n.includes('lateral')) return 'barki';
+  if (n.includes('bicep') || n.includes('modlitewnik')) return 'biceps';
+  if (n.includes('tricep')) return 'triceps';
+  if (n.includes('brzuch') || n.includes('ab ') || n.includes('allah')) return 'brzuch';
+  return 'ogolne';
+}
+
+function getBmiValue() {
+  const w = Number(state.profile.weight);
+  const hCm = Number(state.profile.height);
+  if (!w || !hCm || w <= 0 || hCm <= 0) return null;
+  const hM = hCm / 100;
+  return Math.round((w / (hM * hM)) * 10) / 10;
+}
+
+function updateProfileBmiPreview() {
+  const w = Number(document.getElementById('profWeight').value);
+  const hCm = Number(document.getElementById('profHeight').value);
+  const act = document.getElementById('profActivity').value;
+  const box = document.getElementById('profBmiPreview');
+  if (!box) return;
+
+  let bmiPart = 'BMI: — (wpisz wagę i wzrost)';
+  if (w > 0 && hCm > 0) {
+    const bmi = Math.round((w / Math.pow(hCm / 100, 2)) * 10) / 10;
+    bmiPart = `BMI: ${bmi} (orientacyjnie)`;
+  }
+
+  const actDesc = {
+    sedentary: 'Praca siedząca: więcej ruchu na co dzień wskazane, partie posturalne (plecy, barki, nogi) łatwo sztywnieją.',
+    moderate: 'Tryb mieszany: zrównoważona baza regeneracji.',
+    physical: 'Praca fizyczna: ciągły ruch i obciążenie w ciągu dnia — sugerowana przerwa dla partii jest nieco ostrożniejsza.'
+  }[act] || '';
+
+  box.textContent = `${bmiPart} • ${actDesc} Podpowiedzi w prawym górnym rogu ćwiczeń są wyłącznie delikatną sugestią.`;
+}
+
+function openProfileModal() {
+  const p = state.profile || {};
+  document.getElementById('profSex').value = p.sex || 'm';
+  document.getElementById('profAge').value = p.age || '';
+  document.getElementById('profWeight').value = p.weight || '';
+  document.getElementById('profHeight').value = p.height || '';
+  document.getElementById('profActivity').value = p.activity || 'moderate';
+  updateProfileBmiPreview();
+  document.getElementById('profileModal').classList.add('open');
+}
+
+function closeProfileModal() {
+  document.getElementById('profileModal').classList.remove('open');
+}
+
+function saveProfileFromModal() {
+  state.profile = {
+    sex: document.getElementById('profSex').value || 'm',
+    age: document.getElementById('profAge').value ? Number(document.getElementById('profAge').value) : '',
+    weight: document.getElementById('profWeight').value ? Number(document.getElementById('profWeight').value) : '',
+    height: document.getElementById('profHeight').value ? Number(document.getElementById('profHeight').value) : '',
+    activity: document.getElementById('profActivity').value || 'moderate'
+  };
+  saveState(true);
+  updateProfileBadge();
+  closeProfileModal();
+  loadDay();
+  showToast('Zapisano profil i tryb aktywności');
+}
+
+function updateProfileBadge() {
+  const btn = document.getElementById('profileOpenBtn');
+  if (!btn) return;
+  const act = state.profile && state.profile.activity;
+  const shortMap = {
+    sedentary: '👤 Siedzący',
+    moderate: '👤 Mieszany',
+    physical: '👤 Fizyczny'
+  };
+  const hasAny = Boolean(act || (state.profile && (state.profile.weight || state.profile.height)));
+  btn.textContent = shortMap[act] || '👤 Profil';
+  btn.classList.toggle('active-profile', hasAny);
+}
+
+// Zwraca delikatną sugestię w prawym górnym rogu kafelka ćwiczenia: { text, mode }
+function getExerciseRecoveryBadge(exerciseName, explicitMuscle) {
+  const muscle = inferMuscleGroup(exerciseName, explicitMuscle);
+  const act = (state.profile && state.profile.activity) || 'moderate';
+  const age = Number(state.profile && state.profile.age) || 0;
+
+  // Znajdź ostatni dzień <= currentDate z zaliczoną serią na tę samą partię
+  const sortedDates = Object.keys(state.logs).filter(d => d <= currentDate).sort().reverse();
+  let lastSessionDate = null;
+  let lastDoneSets = 0;
+  let lastVolume = 0;
+
+  for (const d of sortedDates) {
+    const entries = Object.values((state.logs[d] && state.logs[d].entries) || {});
+    let dayMuscleSets = 0;
+    let dayMuscleVol = 0;
+    entries.forEach(ent => {
+      if (!ent) return;
+      const mGroup = inferMuscleGroup(ent._name);
+      if (mGroup === muscle) {
+        (ent.rows || []).forEach(r => {
+          if (r.done) {
+            dayMuscleSets++;
+            dayMuscleVol += (Number(r.w) || 0) * (Number(r.r) || 0);
+          }
+        });
+      }
+    });
+    if (dayMuscleSets > 0) {
+      lastSessionDate = d;
+      lastDoneSets = dayMuscleSets;
+      lastVolume = dayMuscleVol;
+      break;
+    }
+  }
+
+  // Bazowe godziny odpoczynku (np. 12h, 15h, 20h, 24h, 28h, 36h, 48h)
+  let baseHours = (muscle === 'nogi' || muscle === 'plecy') ? 28 : 20;
+  if (lastDoneSets >= 6 || lastVolume >= 3500) baseHours += 12;
+  else if (lastDoneSets >= 4 || lastVolume >= 1500) baseHours += 6;
+  else if (lastDoneSets <= 2) baseHours -= 4;
+
+  if (act === 'physical') {
+    baseHours += (muscle === 'nogi' || muscle === 'plecy') ? 8 : 4;
+  } else if (act === 'sedentary') {
+    baseHours -= 2;
+  }
+
+  if (age >= 40) baseHours += 4;
+
+  // Dopasuj do naturalnych progów godzinowych
+  const buckets = [12, 15, 20, 24, 28, 36, 48];
+  let suggestedH = buckets[0];
+  for (const b of buckets) {
+    suggestedH = b;
+    if (b >= baseHours) break;
+  }
+
+  if (!lastSessionDate) {
+    if (act === 'sedentary' && (muscle === 'plecy' || muscle === 'barki' || muscle === 'nogi')) {
+      return { text: '★ ruch / partia', mode: 'ready' };
+    }
+    return { text: `~${suggestedH}h baza`, mode: 'neutral' };
+  }
+
+  const hoursElapsed = Math.max(0, (parseLocalDate(currentDate) - parseLocalDate(lastSessionDate)) / 3600000);
+  if (hoursElapsed >= suggestedH) {
+    return { text: `✓ gotowe (${suggestedH}h)`, mode: 'ready' };
+  }
+
+  const leftH = Math.max(1, Math.round(suggestedH - hoursElapsed));
+  return { text: `⏳ ~${leftH}h luzu`, mode: 'rest' };
 }
 
 // =========================================================================
@@ -1844,6 +2148,7 @@ function getLastWeightLabel(exerciseName) {
 function loadDay() {
   currentDate = document.getElementById('datePicker').value || currentDate;
   updateRotationBadge();
+  updateProfileBadge();
   const log = getDayLog(currentDate);
 
   const selectorRow = document.getElementById('planSelectorRow');
@@ -1915,6 +2220,8 @@ function loadDay() {
     const allDone = rows.length > 0 && rows.every(r => r.done && Number(r.r) >= targetR);
     if (allDone) readyToProgressCount++;
 
+    const recBadge = getExerciseRecoveryBadge(displayName, ex.muscle);
+
     let rowsHtml = '';
     rows.forEach((row, idx) => {
       if (row.done) {
@@ -1949,8 +2256,11 @@ function loadDay() {
       <div class="ex-card">
         <div class="ex-head">
           <div class="stickman-box">${ICONS[iconKey] || ICONS.squat}</div>
-          <div>
-            <div class="ex-title">${displayName} ${badge} ${progBadge}</div>
+          <div class="ex-head-main">
+            <div class="ex-top-row">
+              <div class="ex-title">${displayName} ${badge} ${progBadge}</div>
+              <span class="recovery-chip ${recBadge.mode}">${recBadge.text}</span>
+            </div>
             <div class="ex-meta">Cel: <strong>${ex.scheme}</strong> • Ostatnio: ${lastInfo}</div>
           </div>
         </div>
@@ -2257,6 +2567,17 @@ function renderProgressChart() {
     return;
   }
 
+  // Wyznaczanie rekordów życiowych (PR) w chronologicznym porządku
+  let runningBest1 = -Infinity;
+  let runningBest2 = -Infinity;
+  points.forEach(pt => {
+    const isPr1 = pt.val1 > runningBest1;
+    const isPr2 = (selectedEx !== 'FULL') && (pt.val2 > runningBest2);
+    if (pt.val1 > runningBest1) runningBest1 = pt.val1;
+    if (pt.val2 > runningBest2) runningBest2 = pt.val2;
+    pt.isPR = isPr1 || isPr2;
+  });
+
   summaryEl.style.display = 'grid';
   const firstPt = points[0];
   const lastPt = points[points.length - 1];
@@ -2268,8 +2589,8 @@ function renderProgressChart() {
 
   document.getElementById('chartStatStart').textContent = `${firstPt.val1} kg`;
   document.getElementById('chartStatBest').textContent = selectedEx === 'FULL'
-    ? `${maxVal1} kg`
-    : `${maxVal1} / ${maxVal2} kg`;
+    ? `🏆 ${maxVal1} kg`
+    : `🏆 ${maxVal1} / ${maxVal2}`;
   const diffEl = document.getElementById('chartStatDiff');
   diffEl.textContent = `${diffSign} kg`;
   diffEl.style.color = diffColor;
@@ -2316,13 +2637,13 @@ function renderProgressChart() {
       const h1 = padT + plotH - y1;
       if (selectedEx === 'FULL') {
         dataSvg += `<rect x="${cx - barW / 2}" y="${y1}" width="${barW}" height="${Math.max(2, h1)}" rx="3" fill="#f5c518"><title>${pt.date}: ${pt.detail}</title></rect>`;
-        dataSvg += `<text x="${cx}" y="${y1 - 5}" fill="#f5c518" font-size="10" font-weight="bold" text-anchor="middle">${pt.val1}</text>`;
+        dataSvg += `<text x="${cx}" y="${y1 - 5}" fill="#f5c518" font-size="10" font-weight="bold" text-anchor="middle">${pt.val1}${pt.isPR ? '★' : ''}</text>`;
       } else {
         const y2 = getY(pt.val2);
         const h2 = padT + plotH - y2;
         dataSvg += `<rect x="${cx - barW - 1}" y="${y1}" width="${barW}" height="${Math.max(2, h1)}" rx="3" fill="#f5c518"><title>${pt.date} Max: ${pt.val1} kg</title></rect>`;
         dataSvg += `<rect x="${cx + 1}" y="${y2}" width="${barW}" height="${Math.max(2, h2)}" rx="3" fill="#2ecc71"><title>${pt.date} 1RM: ${pt.val2} kg</title></rect>`;
-        dataSvg += `<text x="${cx}" y="${Math.min(y1, y2) - 5}" fill="#f3f5f8" font-size="9" font-weight="bold" text-anchor="middle">${pt.val1} (${pt.val2})</text>`;
+        dataSvg += `<text x="${cx}" y="${Math.min(y1, y2) - 5}" fill="#f3f5f8" font-size="9" font-weight="bold" text-anchor="middle">${pt.val1} (${pt.val2})${pt.isPR ? '★' : ''}</text>`;
       }
     });
   } else {
@@ -2344,8 +2665,8 @@ function renderProgressChart() {
         dataSvg += `<circle cx="${cx}" cy="${cy2}" r="4.2" fill="#2ecc71" stroke="#101318" stroke-width="1.5"><title>${pt.date} — Szacowane 1RM: ${pt.val2} kg</title></circle>`;
         dataSvg += `<text x="${cx}" y="${cy2 - 7}" fill="#2ecc71" font-size="9.5" font-weight="bold" text-anchor="middle">${pt.val2}</text>`;
       }
-      dataSvg += `<circle cx="${cx}" cy="${cy1}" r="4.8" fill="#f5c518" stroke="#101318" stroke-width="1.5"><title>${pt.date}: ${pt.detail}</title></circle>`;
-      dataSvg += `<text x="${cx}" y="${cy1 + 14}" fill="#f5c518" font-size="9.5" font-weight="bold" text-anchor="middle">${pt.val1}</text>`;
+      dataSvg += `<circle cx="${cx}" cy="${cy1}" r="${pt.isPR ? 6 : 4.8}" fill="#f5c518" stroke="${pt.isPR ? '#fff' : '#101318'}" stroke-width="1.6"><title>${pt.date}: ${pt.detail}</title></circle>`;
+      dataSvg += `<text x="${cx}" y="${cy1 + 14}" fill="#f5c518" font-size="9.5" font-weight="bold" text-anchor="middle">${pt.val1}${pt.isPR ? ' PR' : ''}</text>`;
     });
   }
 
@@ -2364,6 +2685,7 @@ function renderProgressChart() {
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:6px 0;border-top:1px solid #1e232d;gap:8px;">
       <div>
         <strong style="color:var(--gold);">${pt.date}</strong>
+        ${pt.isPR ? `<span class="badge badge-pr">🏆 PR</span>` : ''}
         ${pt.setsText ? `<span style="color:var(--muted);margin-left:6px;">[${pt.setsText}]</span>` : ''}
       </div>
       <div style="text-align:right;white-space:nowrap;">
@@ -2560,7 +2882,8 @@ function addCatalogExercise(catId, btn) {
     scheme: item.scheme,
     sets: item.sets,
     targetReps: item.reps,
-    icon: item.icon
+    icon: item.icon,
+    muscle: item.muscle
   });
   saveState(true);
   if (btn) {
@@ -2590,7 +2913,8 @@ function addManualExercise() {
     scheme,
     sets,
     targetReps,
-    icon: 'machine_chest'
+    icon: 'machine_chest',
+    muscle: inferMuscleGroup(name)
   });
   document.getElementById('manualExName').value = '';
   saveState(true);
@@ -2604,11 +2928,41 @@ function openDayFromHistory(dateStr) {
 }
 
 function renderHistory() {
-  const dates = Object.keys(state.logs).sort().reverse();
+  const datesAsc = Object.keys(state.logs).sort();
   const el = document.getElementById('historyList');
   const countBadge = document.getElementById('historyCountBadge');
 
-  const validDays = dates.filter(d => {
+  // Wyznaczanie rekordów życiowych (PR) w historii ćwiczeń
+  const best1RMByEx = {};
+  const bestWeightByEx = {};
+  const prMap = {}; // `${date}_${exName}` -> bool
+
+  datesAsc.forEach(d => {
+    const entries = Object.values((state.logs[d] && state.logs[d].entries) || {});
+    entries.forEach(ent => {
+      if (!ent || !ent._name) return;
+      const doneRows = (ent.rows || []).filter(r => r.done && Number(r.w) > 0);
+      if (!doneRows.length) return;
+      let dayMaxW = 0;
+      let dayMax1RM = 0;
+      doneRows.forEach(r => {
+        const w = Number(r.w) || 0;
+        const reps = Number(r.r) || 0;
+        if (w > dayMaxW) dayMaxW = w;
+        const e1 = calcEpley1RM(w, reps);
+        if (e1 > dayMax1RM) dayMax1RM = e1;
+      });
+      const prevW = bestWeightByEx[ent._name] ?? -Infinity;
+      const prev1 = best1RMByEx[ent._name] ?? -Infinity;
+      if (dayMaxW > prevW || dayMax1RM > prev1) {
+        prMap[`${d}__${ent._name}`] = true;
+      }
+      if (dayMaxW > prevW) bestWeightByEx[ent._name] = dayMaxW;
+      if (dayMax1RM > prev1) best1RMByEx[ent._name] = dayMax1RM;
+    });
+  });
+
+  const validDays = datesAsc.slice().reverse().filter(d => {
     const entries = Object.values(state.logs[d].entries || {});
     return entries.some(ent => (ent.rows || []).some(r => r.done));
   });
@@ -2649,10 +3003,13 @@ function renderHistory() {
         return `${w}×${reps}`;
       }).join(', ');
 
+      const isPr = Boolean(prMap[`${d}__${ent._name}`]);
+
       exRowsHtml += `
         <div class="history-ex-row">
           <div>
             <strong style="color:var(--text);">${ent._name}</strong>
+            ${isPr ? `<span class="badge badge-pr">🏆 PR</span>` : ''}
             <div style="font-size:11px;color:var(--muted);">${setsText}</div>
           </div>
           <div style="text-align:right;white-space:nowrap;">
@@ -2730,12 +3087,16 @@ function importJSON(e) {
         if (Array.isArray(parsed.customPlans)) {
           state.customPlans = parsed.customPlans;
         }
+        if (parsed.profile && typeof parsed.profile === 'object') {
+          state.profile = { ...state.profile, ...parsed.profile };
+        }
         saveState(true);
+        updateProfileBadge();
         loadDay();
         populateProgressExerciseSelect();
         renderProgressChart();
         renderHistory();
-        showToast('Dane oraz notatki zaimportowane pomyślnie!');
+        showToast('Dane, profil oraz notatki zaimportowane pomyślnie!');
       }
     } catch {
       showToast('Nieprawidłowy plik JSON.');
@@ -2750,6 +3111,7 @@ setInterval(checkTimezoneAndDayRollover, 30000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) checkTimezoneAndDayRollover();
 });
+updateProfileBadge();
 updateRestUI();
 loadDay();
 </script>
