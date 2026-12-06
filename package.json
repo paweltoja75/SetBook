@@ -1,0 +1,11 @@
+{
+  "name": "dziennik-treningowy",
+  "version": "1.0.0",
+  "description": "Dziennik Treningowy A/B oraz Własne Plany z mapą mięśni",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}

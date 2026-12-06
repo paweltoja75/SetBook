@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Dziennik Treningowy A/B + Kreator Planów</title>
+<style>
+  :root {
+    --bg: #111317;
+    --card: #1b1f26;
+    --card2: #242933;
+    --border: #2f3644;
+    --gold: #f5c518;
+    --gold-dark: #c99e08;
+    --green: #2ecc71;
+    --orange: #f39c12;
+    --red: #e74c3c;
+    --text: #f3f5f8;
+    --muted: #9aa3b2;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+  }
+  header {
+    background: linear-gradient(135deg, #181c22, #101216);
+    border-bottom: 2px solid var(--gold);
+    padding: 14px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .brand h1 span { color: var(--gold); }
+  .subtitle { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .tab-btn {
+    flex: 1;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 6px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .tab-btn.active {
+    background: var(--gold);
+    color: #111;
+    border-color: var(--gold);
+  }
+
+  .container { padding: 14px; max-width: 720px; margin: 0 auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .date-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .date-bar button {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .date-bar input[type="date"] {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .pill {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill.active {
+    background: var(--gold);
+    color: #111;
+    border-color: var(--gold);
+  }
+
+  .ex-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .ex-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .stickman-box {
+    width: 54px;
+    height: 54px;
+    background: #0d0f12;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ex-title { font-weight: 700; font-size: 15px; }
+  .ex-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-left: 6px;
+    text-transform: uppercase;
+  }
+  .badge-req { background: rgba(46, 204, 113, 0.2); color: var(--green); }
+  .badge-opt { background: rgba(243, 156, 18, 0.2); color: var(--orange); }
+
+  .set-row {
+    display: grid;
+    grid-template-columns: 36px 1fr 1fr 34px;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .set-num {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+    text-align: center;
+  }
+  .stepper {
+    display: flex;
+    align-items: center;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .stepper button {
+    background: transparent;
+    border: none;
+    color: var(--gold);
+    font-size: 18px;
+    font-weight: 700;
+    width: 32px;
+    height: 36px;
+    cursor: pointer;
+  }
+  .stepper input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .check-btn {
+    width: 34px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: var(--muted);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .check-btn.done {
+    background: var(--green);
+    color: #111;
+    border-color: var(--green);
+  }
+
+  .btn-primary {
+    background: var(--gold);
+    color: #111;
+    border: none;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn-secondary {
+    background: var(--card2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn-danger {
+    background: rgba(231, 76, 60, 0.18);
+    color: var(--red);
+    border: 1px solid rgba(231, 76, 60, 0.4);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Muscle Map SVG */
+  .muscle-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #101318;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .muscle-zone {
+    fill: #2d3545;
+    stroke: #4c5870;
+    stroke-width: 1.5;
+    cursor: pointer;
+    transition: fill 0.15s;
+  }
+  .muscle-zone:hover, .muscle-zone.selected {
+    fill: var(--gold);
+    stroke: #fff;
+  }
+  .catalog-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  input[type="text"], select {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    width: 100%;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.82);
+    z-index: 50;
+    display: none;
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .modal-backdrop.open { display: block; }
+  .modal-box {
+    background: var(--card);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    max-width: 680px;
+    margin: 10px auto;
+    padding: 14px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .stat-box {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat-val { font-size: 16px; font-weight: 800; color: var(--gold); }
+  .stat-lbl { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div>
+      <h1>Dziennik <span>Treningowy</span></h1>
+      <div class="subtitle">Plan A/B • Własne Plany • Lokalna Baza Offline</div>
+    </div>
+    <div id="rotationBadge" style="font-size:11px;font-weight:700;color:var(--gold);background:#252112;padding:5px 9px;border-radius:8px;border:1px solid var(--gold-dark);">
+      A – B – A
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('workout', this)">Dziennik</button>
+    <button class="tab-btn" onclick="switchTab('builder', this)">+ Własne Plany</button>
+    <button class="tab-btn" onclick="switchTab('history', this)">Historia / JSON</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- SEKCJA 1: DZIENNIK TRENINGOWY -->
+  <div id="tab-workout" class="section active">
+    <div class="card">
+      <div class="date-bar">
+        <button onclick="shiftDate(-1)">◀</button>
+        <input type="date" id="datePicker" onchange="loadDay()" />
+        <button onclick="setToday()">Dziś</button>
+        <button onclick="shiftDate(1)">▶</button>
+      </div>
+
+      <div style="margin-top:12px;font-size:12px;color:var(--muted);font-weight:700;">WYBIERZ TRENING NA TEN DZIEŃ:</div>
+      <div class="pill-row" id="planSelectorRow"></div>
+
+      <div id="abControls" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <span style="font-size:11px;color:var(--muted);">Główny bój 5×5:</span>
+            <button class="btn-secondary" id="mainLiftToggle" onclick="toggleMainLift()" style="margin-left:4px;color:var(--gold);">Przysiad ↔ Martwy ciąg</button>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="pill active" data-time="90" onclick="setDuration(90, this)">90 min</button>
+            <button class="pill" data-time="75" onclick="setDuration(75, this)">75 min</button>
+            <button class="pill" data-time="60" onclick="setDuration(60, this)">60 min</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-val" id="statSets">0</div><div class="stat-lbl">Zaliczone serie</div></div>
+        <div class="stat-box"><div class="stat-val" id="statVolume">0 kg</div><div class="stat-lbl">Tonaż dnia</div></div>
+        <div class="stat-box"><div class="stat-val" id="statStatus">W toku</div><div class="stat-lbl">Status</div></div>
+      </div>
+    </div>
+
+    <div id="exerciseList"></div>
+  </div>
+
+  <!-- SEKCJA 2: KREATOR WŁASNYCH PLANÓW (STYL MUSCLEWIKI + STICKMANY) -->
+  <div id="tab-builder" class="section">
+    <div class="card">
+      <h3 style="margin:0 0 6px 0;color:var(--gold);">Kreator Własnych Planów</h3>
+      <p style="margin:0 0 12px 0;font-size:12px;color:var(--muted);">
+        Stwórz dowolny plan (np. Góra/Dół, Barki i Ramiona, Pompa), kliknij mięsień na sylwetce i dodaj ćwiczenia z ikonami ruchu.
+      </p>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="newPlanName" placeholder="Nazwa planu (np. Barki + Łapy)" />
+        <button class="btn-primary" style="width:auto;white-space:nowrap;" onclick="createCustomPlan()">+ Utwórz plan</button>
+      </div>
+    </div>
+
+    <div id="customPlansContainer"></div>
+  </div>
+
+  <!-- SEKCJA 3: HISTORIA I EKSPORT JSON -->
+  <div id="tab-history" class="section">
+    <div class="card">
+      <h3 style="margin:0 0 8px 0;color:var(--gold);">Kopia zapasowa i analiza AI</h3>
+      <p style="margin:0 0 12px 0;font-size:12px;color:var(--muted);">
+        Wszystkie treningi zapisują się automatycznie w pamięci aplikacji na telefonie. Wyeksportuj plik JSON, aby przeanalizować progres w Gemini lub przenieść dane.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-primary" style="flex:1;" onclick="exportJSON()">Pobierz JSON</button>
+        <button class="btn-secondary" style="flex:1;" onclick="exportCSV()">Pobierz CSV</button>
+        <label class="btn-secondary" style="flex:1;text-align:center;cursor:pointer;">
+          Importuj JSON
+          <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4 style="margin:0 0 10px 0;">Zapisane sesje treningowe</h4>
+      <div id="historyList" style="font-size:13px;color:var(--muted);">Brak zapisanych treningów.</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: INTERAKTYWNA MAPA MIĘŚNI (MUSCLEWIKI STYLE) -->
+<div id="muscleModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="color:var(--gold);font-size:15px;">Wybierz partię mięśniową</strong>
+      <button class="btn-secondary" onclick="closeMuscleModal()">Zamknij ✕</button>
+    </div>
+
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <button class="pill active" id="viewFrontBtn" onclick="setBodyView('front')">Przód sylwetki</button>
+      <button class="pill" id="viewBackBtn" onclick="setBodyView('back')">Tył sylwetki</button>
+      <button class="pill" onclick="selectMuscle('all')">Wszystkie</button>
+    </div>
+
+    <div class="muscle-wrap">
+      <!-- Przód -->
+      <svg id="svgFront" viewBox="0 0 200 280" width="180" height="240">
+        <!-- Głowa -->
+        <circle cx="100" cy="24" r="14" fill="#232834" stroke="#4c5870" stroke-width="1.5"/>
+        <!-- Barki (przód) -->
+        <ellipse class="muscle-zone" data-muscle="barki" cx="66" cy="54" rx="13" ry="11" onclick="selectMuscle('barki')"/>
+        <ellipse class="muscle-zone" data-muscle="barki" cx="134" cy="54" rx="13" ry="11" onclick="selectMuscle('barki')"/>
+        <!-- Klatka -->
+        <path class="muscle-zone" data-muscle="klatka" d="M76,48 L124,48 L120,76 L80,76 Z" onclick="selectMuscle('klatka')"/>
+        <!-- Biceps -->
+        <rect class="muscle-zone" data-muscle="biceps" x="52" y="66" width="14" height="34" rx="6" onclick="selectMuscle('biceps')"/>
+        <rect class="muscle-zone" data-muscle="biceps" x="134" y="66" width="14" height="34" rx="6" onclick="selectMuscle('biceps')"/>
+        <!-- Brzuch -->
+        <rect class="muscle-zone" data-muscle="brzuch" x="82" y="80" width="36" height="52" rx="6" onclick="selectMuscle('brzuch')"/>
+        <!-- Przedramiona -->
+        <rect x="48" y="104" width="12" height="34" rx="5" fill="#232834" stroke="#4c5870"/>
+        <rect x="140" y="104" width="12" height="34" rx="5" fill="#232834" stroke="#4c5870"/>
+        <!-- Nogi (czworogłowe) -->
+        <rect class="muscle-zone" data-muscle="nogi" x="76" y="138" width="20" height="64" rx="8" onclick="selectMuscle('nogi')"/>
+        <rect class="muscle-zone" data-muscle="nogi" x="104" y="138" width="20" height="64" rx="8" onclick="selectMuscle('nogi')"/>
+        <!-- Łydki -->
+        <rect class="muscle-zone" data-muscle="nogi" x="78" y="208" width="16" height="48" rx="6" onclick="selectMuscle('nogi')"/>
+        <rect class="muscle-zone" data-muscle="nogi" x="106" y="208" width="16" height="48" rx="6" onclick="selectMuscle('nogi')"/>
+      </svg>
+
+      <!-- Tył -->
+      <svg id="svgBack" viewBox="0 0 200 280" width="180" height="240" style="display:none;">
+        <circle cx="100" cy="24" r="14" fill="#232834" stroke="#4c5870" stroke-width="1.5"/>
+        <!-- Barki tył -->
+        <ellipse class="muscle-zone" data-muscle="barki" cx="66" cy="54" rx="13" ry="11" onclick="selectMuscle('barki')"/>
+        <ellipse class="muscle-zone" data-muscle="barki" cx="134" cy="54" rx="13" ry="11" onclick="selectMuscle('barki')"/>
+        <!-- Plecy -->
+        <path class="muscle-zone" data-muscle="plecy" d="M74,46 L126,46 L116,118 L84,118 Z" onclick="selectMuscle('plecy')"/>
+        <!-- Triceps -->
+        <rect class="muscle-zone" data-muscle="triceps" x="52" y="66" width="14" height="34" rx="6" onclick="selectMuscle('triceps')"/>
+        <rect class="muscle-zone" data-muscle="triceps" x="134" y="66" width="14" height="34" rx="6" onclick="selectMuscle('triceps')"/>
+        <!-- Pośladki / Dwugłowe -->
+        <rect class="muscle-zone" data-muscle="nogi" x="76" y="124" width="48" height="24" rx="8" onclick="selectMuscle('nogi')"/>
+        <rect class="muscle-zone" data-muscle="nogi" x="76" y="152" width="20" height="52" rx="8" onclick="selectMuscle('nogi')"/>
+        <rect class="muscle-zone" data-muscle="nogi" x="104" y="152" width="20" height="52" rx="8" onclick="selectMuscle('nogi')"/>
+        <rect class="muscle-zone" data-muscle="nogi" x="78" y="208" width="16" height="48" rx="6" onclick="selectMuscle('nogi')"/>
+        <rect class="muscle-zone" data-muscle="nogi" x="106" y="208" width="16" height="48" rx="6" onclick="selectMuscle('nogi')"/>
+      </svg>
+
+      <div id="selectedMuscleLabel" style="font-size:12px;color:var(--gold);font-weight:700;margin-top:6px;">
+        Wybrano: Wszystkie partie
+      </div>
+    </div>
+
+    <div id="catalogContainer"></div>
+
+    <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--muted);">Lub wpisz własne ćwiczenie ręcznie:</div>
+      <div style="display:grid;grid-template-columns:1fr 90px;gap:6px;margin-bottom:6px;">
+        <input type="text" id="manualExName" placeholder="Nazwa ćwiczenia" />
+        <input type="text" id="manualExScheme" value="3x10" placeholder="np. 5x5" />
+      </div>
+      <button class="btn-secondary" style="width:100%;" onclick="addManualExercise()">+ Dodaj wpisane ćwiczenie</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Wektorowe ikony Stickman SVG (bardzo lekkie, działają 100% offline)
+const ICONS = {
+  squat: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="10" y1="22" x2="54" y2="22" stroke="#f5c518"/><circle cx="32" cy="15" r="4" fill="#fff"/><path d="M32 20 L32 35 L20 44 L22 56 M32 35 L44 44 L42 56 M22 22 L32 26 L42 22"/></svg>`,
+  deadlift: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="8" y1="52" x2="56" y2="52" stroke="#f5c518"/><circle cx="12" cy="52" r="5" fill="#f5c518"/><circle cx="52" cy="52" r="5" fill="#f5c518"/><circle cx="36" cy="20" r="4" fill="#fff"/><path d="M34 24 L26 38 L22 56 M26 38 L38 44 L40 56 M32 28 L32 52"/></svg>`,
+  bench: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="12" y1="42" x2="50" y2="42" stroke="#9aa3b2"/><line x1="18" y1="42" x2="18" y2="54" stroke="#9aa3b2"/><line x1="44" y1="42" x2="44" y2="54" stroke="#9aa3b2"/><line x1="18" y1="20" x2="42" y2="20" stroke="#f5c518"/><circle cx="16" cy="36" r="4" fill="#fff"/><path d="M20 38 L44 38 L52 52 M28 38 L28 20"/></svg>`,
+  pullup: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="12" y1="10" x2="52" y2="10" stroke="#f5c518"/><circle cx="32" cy="22" r="4" fill="#fff"/><path d="M22 10 L26 24 L32 27 L38 24 L42 10 M32 27 L32 43 L27 56 M32 43 L37 56"/></svg>`,
+  ohp: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="14" y1="12" x2="50" y2="12" stroke="#f5c518"/><circle cx="32" cy="23" r="4" fill="#fff"/><path d="M22 12 L24 27 L32 28 L40 27 L42 12 M32 28 L32 43 L26 56 M32 43 L38 56"/></svg>`,
+  row: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="42" cy="24" r="4" fill="#fff"/><path d="M39 27 L24 35 L20 54 M24 35 L32 54 M36 29 L38 44"/><line x1="28" y1="44" x2="48" y2="44" stroke="#f5c518"/></svg>`,
+  biceps: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="30" cy="15" r="4" fill="#fff"/><path d="M30 20 L30 39 L25 56 M30 39 L35 56 M30 23 L36 33 L42 25"/><circle cx="43" cy="24" r="3" fill="#f5c518"/></svg>`,
+  triceps: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="44" y1="8" x2="44" y2="34" stroke="#9aa3b2"/><line x1="38" y1="34" x2="48" y2="34" stroke="#f5c518"/><circle cx="28" cy="15" r="4" fill="#fff"/><path d="M28 20 L28 39 L24 56 M28 39 L33 56 M28 23 L36 28 L43 34"/></svg>`,
+  lateral: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="32" cy="15" r="4" fill="#fff"/><path d="M12 24 L32 24 L52 24 M32 24 L32 41 L26 56 M32 41 L38 56"/><circle cx="11" cy="24" r="3" fill="#f5c518"/><circle cx="53" cy="24" r="3" fill="#f5c518"/></svg>`,
+  dips: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><line x1="20" y1="32" x2="20" y2="56" stroke="#9aa3b2"/><line x1="44" y1="32" x2="44" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="16" r="4" fill="#fff"/><path d="M32 21 L32 37 L28 50 M32 37 L36 50 M32 23 L20 32 M32 23 L44 32"/></svg>`,
+  abs: `<svg viewBox="0 0 64 64" width="42" height="42" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="20" cy="30" r="4" fill="#fff"/><path d="M23 33 L34 46 L44 36 L52 48"/><line x1="10" y1="49" x2="56" y2="49" stroke="#9aa3b2"/></svg>`
+};
+
+// Katalog ćwiczeń (styl MuscleWiki + zalecane zakresy serii/powtórzeń)
+const EXERCISE_CATALOG = [
+  { id: 'c1', muscle: 'klatka', name: 'Wyciskanie sztangi na ławce płaskiej', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Siła / baza)', icon: 'bench' },
+  { id: 'c2', muscle: 'klatka', name: 'Wyciskanie hantli na skosie dodatnim', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Hipertrofia)', icon: 'bench' },
+  { id: 'c3', muscle: 'klatka', name: 'Dipy na poręczach / Rozpiętki', scheme: '3x8-12', sets: 3, reps: 10, rec: '3×8–12 (Pompa / dół klatki)', icon: 'dips' },
+  { id: 'c4', muscle: 'plecy', name: 'Podciąganie / Ściąganie drążka wyciągu', scheme: '4x5-8', sets: 4, reps: 8, rec: '4×5–8 (Szerokość pleców)', icon: 'pullup' },
+  { id: 'c5', muscle: 'plecy', name: 'Wiosłowanie sztangą / T-bar', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Grubość pleców)', icon: 'row' },
+  { id: 'c6', muscle: 'plecy', name: 'Martwy ciąg klasyczny', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Siła całego łańcucha)', icon: 'deadlift' },
+  { id: 'c7', muscle: 'barki', name: 'OHP – Wyciskanie żołnierskie stojąc', scheme: '3x8', sets: 3, reps: 8, rec: '3×8 (Siła barków)', icon: 'ohp' },
+  { id: 'c8', muscle: 'barki', name: 'Unoszenie hantli bokiem (wznosy)', scheme: '3x12-15', sets: 3, reps: 12, rec: '3×12–15 (Boczny akton)', icon: 'lateral' },
+  { id: 'c9', muscle: 'biceps', name: 'Uginanie ramion ze sztangą / hantlami', scheme: '3x8-10', sets: 3, reps: 10, rec: '3×8–10 (Masa bicepsa)', icon: 'biceps' },
+  { id: 'c10', muscle: 'triceps', name: 'Prostowanie ramion na wyciągu górnym', scheme: '3x10-12', sets: 3, reps: 12, rec: '3×10–12 (Izolacja tricepsa)', icon: 'triceps' },
+  { id: 'c11', muscle: 'nogi', name: 'Przysiad ze sztangą na plecach', scheme: '5x5', sets: 5, reps: 5, rec: '5×5 (Podstawa nóg i siły)', icon: 'squat' },
+  { id: 'c12', muscle: 'nogi', name: 'Wykroki z hantlami / Wypychanie na suwnicy', scheme: '3x10-12', sets: 3, reps: 10, rec: '3×10–12 (Hipertrofia ud)', icon: 'squat' },
+  { id: 'c13', muscle: 'brzuch', name: 'Allahy / Unoszenie nóg w zwisie', scheme: '3x12-15', sets: 3, reps: 15, rec: '3×12–15 (Stabilizacja core)', icon: 'abs' }
+];
+
+// Domyślne plany A i B z Twojej grafiki
+const BASE_PLANS = {
+  A: [
+    { id: 'a1', name: 'Przysiad', altName: 'Martwy ciąg', isMain: true, scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'squat' },
+    { id: 'a2', name: 'Wyciskanie leżąc', scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'bench' },
+    { id: 'a3', name: 'Podciąganie / ściąganie drążka nachwytem', scheme: '4×5–8', sets: 4, targetReps: 6, priority: 'req', icon: 'pullup' },
+    { id: 'a4', name: 'OHP', scheme: '3×8', sets: 3, targetReps: 8, priority: 'req', icon: 'ohp' },
+    { id: 'a5', name: 'Wiosłowanie / T-bar', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'opt', icon: 'row' },
+    { id: 'a6', name: 'Biceps', scheme: '3×8–10', sets: 3, targetReps: 10, priority: 'opt', icon: 'biceps' },
+    { id: 'a7', name: 'Triceps', scheme: '2–3×10–12', sets: 3, targetReps: 10, priority: 'opt', icon: 'triceps' }
+  ],
+  B: [
+    { id: 'b1', name: 'Przysiad', altName: 'Martwy ciąg', isMain: true, scheme: '5×5', sets: 5, targetReps: 5, priority: 'req', icon: 'squat' },
+    { id: 'b2', name: 'Podciąganie / ściąganie drążka nachwytem', scheme: '4×5–8', sets: 4, targetReps: 6, priority: 'req', icon: 'pullup' },
+    { id: 'b3', name: 'Wyciskanie hantli na skosie dodatnim', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'req', icon: 'bench' },
+    { id: 'b4', name: 'Wiosłowanie / T-bar', scheme: '3×8–10', sets: 3, targetReps: 8, priority: 'opt', icon: 'row' },
+    { id: 'b5', name: 'Dipy / rozpiętki', scheme: '3×8–12', sets: 3, targetReps: 10, priority: 'opt', icon: 'dips' },
+    { id: 'b6', name: 'Unoszenie hantli bokiem', scheme: '3×12–15', sets: 3, targetReps: 12, priority: 'opt', icon: 'lateral' },
+    { id: 'b7', name: 'Biceps', scheme: '3×10', sets: 3, targetReps: 10, priority: 'opt', icon: 'biceps' },
+    { id: 'b8', name: 'Triceps', scheme: '2–3×10–12', sets: 3, targetReps: 10, priority: 'opt', icon: 'triceps' }
+  ]
+};
+
+const STORAGE_KEY = 'dziennik_treningowy_v2';
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+  logs: {},
+  customPlans: []
+};
+
+let currentDate = new Date().toISOString().slice(0, 10);
+let currentDuration = 90;
+let activeBuilderPlanId = null;
+let selectedMuscle = 'all';
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getDayLog(dateStr) {
+  if (!state.logs[dateStr]) {
+    state.logs[dateStr] = {
+      planId: 'A',
+      mainLift: 'Przysiad',
+      entries: {}
+    };
+  }
+  return state.logs[dateStr];
+}
+
+function setToday() {
+  currentDate = new Date().toISOString().slice(0, 10);
+  document.getElementById('datePicker').value = currentDate;
+  loadDay();
+}
+
+function shiftDate(delta) {
+  const d = new Date(currentDate);
+  d.setDate(d.getDate() + delta);
+  currentDate = d.toISOString().slice(0, 10);
+  document.getElementById('datePicker').value = currentDate;
+  loadDay();
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'builder') renderCustomPlans();
+  if (tab === 'history') renderHistory();
+  if (tab === 'workout') loadDay();
+}
+
+function selectDayPlan(planId) {
+  const log = getDayLog(currentDate);
+  log.planId = planId;
+  saveState();
+  loadDay();
+}
+
+function toggleMainLift() {
+  const log = getDayLog(currentDate);
+  log.mainLift = log.mainLift === 'Przysiad' ? 'Martwy ciąg' : 'Przysiad';
+  saveState();
+  loadDay();
+}
+
+function setDuration(mins, btn) {
+  currentDuration = mins;
+  document.querySelectorAll('[data-time]').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  loadDay();
+}
+
+function getLastWeight(exerciseName) {
+  const dates = Object.keys(state.logs).filter(d => d < currentDate).sort().reverse();
+  for (const d of dates) {
+    const entries = state.logs[d].entries || {};
+    for (const key of Object.keys(entries)) {
+      const sets = entries[key];
+      if (sets && sets._name === exerciseName && sets.rows && sets.rows.length) {
+        const maxW = Math.max(...sets.rows.map(r => Number(r.w) || 0));
+        if (maxW > 0) return maxW + ' kg (' + d + ')';
+      }
+    }
+  }
+  return 'brak';
+}
+
+function loadDay() {
+  currentDate = document.getElementById('datePicker').value || currentDate;
+  const log = getDayLog(currentDate);
+
+  // Przyciski wyboru planu: A, B oraz wszystkie własne
+  const selectorRow = document.getElementById('planSelectorRow');
+  let pillsHtml = `
+    <button class="pill ${log.planId === 'A' ? 'active' : ''}" onclick="selectDayPlan('A')">Trening A</button>
+    <button class="pill ${log.planId === 'B' ? 'active' : ''}" onclick="selectDayPlan('B')">Trening B</button>
+  `;
+  state.customPlans.forEach(cp => {
+    pillsHtml += `<button class="pill ${log.planId === cp.id ? 'active' : ''}" onclick="selectDayPlan('${cp.id}')">${cp.name}</button>`;
+  });
+  selectorRow.innerHTML = pillsHtml;
+
+  const isAB = (log.planId === 'A' || log.planId === 'B');
+  document.getElementById('abControls').style.display = isAB ? 'block' : 'none';
+  if (isAB) {
+    document.getElementById('mainLiftToggle').textContent = log.mainLift + ' (zmień)';
+  }
+
+  let exercises = [];
+  if (isAB) {
+    exercises = BASE_PLANS[log.planId].map(e => ({ ...e }));
+    if (currentDuration === 60) {
+      exercises = exercises.filter(e => e.priority === 'req');
+    } else if (currentDuration === 75) {
+      let optAdded = false;
+      exercises = exercises.filter(e => {
+        if (e.priority === 'req') return true;
+        if (!optAdded) { optAdded = true; return true; }
+        return false;
+      });
+    }
+  } else {
+    const cp = state.customPlans.find(p => p.id === log.planId);
+    exercises = cp ? cp.exercises : [];
+  }
+
+  const listEl = document.getElementById('exerciseList');
+  if (!exercises.length) {
+    listEl.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">Ten plan nie ma jeszcze ćwiczeń. Przejdź do zakładki <strong>+ Własne Plany</strong>, aby je dodać.</div>`;
+    updateStats(0, 0);
+    return;
+  }
+
+  let totalDoneSets = 0;
+  let totalVolume = 0;
+  let html = '';
+
+  exercises.forEach(ex => {
+    const displayName = (ex.isMain && log.mainLift) ? log.mainLift : ex.name;
+    const iconKey = (displayName === 'Martwy ciąg') ? 'deadlift' : (ex.icon || 'squat');
+    const entryKey = ex.id + '_' + displayName;
+
+    if (!log.entries[entryKey]) {
+      log.entries[entryKey] = {
+        _name: displayName,
+        rows: Array.from({ length: ex.sets || 3 }, () => ({ w: 20, r: ex.targetReps || 8, done: false }))
+      };
+    }
+    const rows = log.entries[entryKey].rows;
+    const lastInfo = getLastWeight(displayName);
+
+    let rowsHtml = '';
+    rows.forEach((row, idx) => {
+      if (row.done) {
+        totalDoneSets++;
+        totalVolume += (Number(row.w) || 0) * (Number(row.r) || 0);
+      }
+      rowsHtml += `
+        <div class="set-row">
+          <div class="set-num">S${idx + 1}</div>
+          <div class="stepper">
+            <button onclick="stepVal('${entryKey}', ${idx}, 'w', -2.5)">−</button>
+            <input type="number" step="0.5" value="${row.w}" onchange="setVal('${entryKey}', ${idx}, 'w', this.value)" />
+            <button onclick="stepVal('${entryKey}', ${idx}, 'w', 2.5)">+</button>
+          </div>
+          <div class="stepper">
+            <button onclick="stepVal('${entryKey}', ${idx}, 'r', -1)">−</button>
+            <input type="number" value="${row.r}" onchange="setVal('${entryKey}', ${idx}, 'r', this.value)" />
+            <button onclick="stepVal('${entryKey}', ${idx}, 'r', 1)">+</button>
+          </div>
+          <button class="check-btn ${row.done ? 'done' : ''}" onclick="toggleDone('${entryKey}', ${idx})">✓</button>
+        </div>
+      `;
+    });
+
+    const badge = ex.priority
+      ? (ex.priority === 'req' ? '<span class="badge badge-req">Obowiązkowe</span>' : '<span class="badge badge-opt">Opcjonalne</span>')
+      : '<span class="badge badge-req">Własne</span>';
+
+    html += `
+      <div class="ex-card">
+        <div class="ex-head">
+          <div class="stickman-box">${ICONS[iconKey] || ICONS.squat}</div>
+          <div>
+            <div class="ex-title">${displayName} ${badge}</div>
+            <div class="ex-meta">Cel: <strong>${ex.scheme}</strong> • Ostatnio: ${lastInfo}</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:36px 1fr 1fr 34px;gap:6px;font-size:10px;color:var(--muted);text-align:center;margin-bottom:4px;">
+          <div>Seria</div><div>Ciężar (kg)</div><div>Powtórzenia</div><div>OK</div>
+        </div>
+        ${rowsHtml}
+      </div>
+    `;
+  });
+
+  listEl.innerHTML = html;
+  updateStats(totalDoneSets, totalVolume);
+  saveState();
+}
+
+function updateStats(sets, vol) {
+  document.getElementById('statSets').textContent = sets;
+  document.getElementById('statVolume').textContent = Math.round(vol) + ' kg';
+  document.getElementById('statStatus').textContent = sets > 0 ? 'Zapisano' : 'Gotowy';
+}
+
+function stepVal(key, idx, field, delta) {
+  const log = getDayLog(currentDate);
+  const row = log.entries[key].rows[idx];
+  row[field] = Math.max(0, (Number(row[field]) || 0) + delta);
+  saveState();
+  loadDay();
+}
+
+function setVal(key, idx, field, val) {
+  const log = getDayLog(currentDate);
+  log.entries[key].rows[idx][field] = Math.max(0, Number(val) || 0);
+  saveState();
+  loadDay();
+}
+
+function toggleDone(key, idx) {
+  const log = getDayLog(currentDate);
+  log.entries[key].rows[idx].done = !log.entries[key].rows[idx].done;
+  saveState();
+  loadDay();
+}
+
+// KREATOR WŁASNYCH PLANÓW
+function createCustomPlan() {
+  const input = document.getElementById('newPlanName');
+  const name = input.value.trim();
+  if (!name) return alert('Wpisz nazwę własnego planu.');
+  state.customPlans.push({
+    id: 'cp_' + Date.now(),
+    name,
+    exercises: []
+  });
+  input.value = '';
+  saveState();
+  renderCustomPlans();
+}
+
+function deleteCustomPlan(id) {
+  if (!confirm('Usunąć ten plan?')) return;
+  state.customPlans = state.customPlans.filter(p => p.id !== id);
+  saveState();
+  renderCustomPlans();
+}
+
+function removeExFromCustom(planId, exIdx) {
+  const plan = state.customPlans.find(p => p.id === planId);
+  if (!plan) return;
+  plan.exercises.splice(exIdx, 1);
+  saveState();
+  renderCustomPlans();
+}
+
+function renderCustomPlans() {
+  const container = document.getElementById('customPlansContainer');
+  if (!state.customPlans.length) {
+    container.innerHTML = `<div class="card" style="color:var(--muted);font-size:13px;text-align:center;">Nie masz jeszcze własnych planów. Wpisz nazwę powyżej i kliknij <strong>+ Utwórz plan</strong>.</div>`;
+    return;
+  }
+
+  container.innerHTML = state.customPlans.map(plan => {
+    const exList = plan.exercises.map((ex, i) => `
+      <div class="catalog-item">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="stickman-box" style="width:44px;height:44px;">${ICONS[ex.icon] || ICONS.squat}</div>
+          <div>
+            <div style="font-weight:700;font-size:13px;">${ex.name}</div>
+            <div style="font-size:11px;color:var(--gold);">${ex.scheme}</div>
+          </div>
+        </div>
+        <button class="btn-danger" onclick="removeExFromCustom('${plan.id}', ${i})">Usuń</button>
+      </div>
+    `).join('');
+
+    return `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="font-size:16px;color:var(--gold);">${plan.name}</strong>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-primary" style="padding:7px 11px;font-size:12px;" onclick="openMuscleModal('${plan.id}')">+ Dodaj ćwiczenie</button>
+            <button class="btn-danger" onclick="deleteCustomPlan('${plan.id}')">Usuń plan</button>
+          </div>
+        </div>
+        ${exList || '<div style="font-size:12px;color:var(--muted);">Brak ćwiczeń. Kliknij <strong>+ Dodaj ćwiczenie</strong>, aby otworzyć szkielet mięśniowy.</div>'}
+      </div>
+    `;
+  }).join('');
+}
+
+// INTERAKTYWNY SZKIELET MIĘŚNIOWY
+function openMuscleModal(planId) {
+  activeBuilderPlanId = planId;
+  selectedMuscle = 'all';
+  document.getElementById('muscleModal').classList.add('open');
+  renderCatalog();
+}
+
+function closeMuscleModal() {
+  document.getElementById('muscleModal').classList.remove('open');
+}
+
+function setBodyView(view) {
+  document.getElementById('svgFront').style.display = view === 'front' ? 'block' : 'none';
+  document.getElementById('svgBack').style.display = view === 'back' ? 'block' : 'none';
+  document.getElementById('viewFrontBtn').classList.toggle('active', view === 'front');
+  document.getElementById('viewBackBtn').classList.toggle('active', view === 'back');
+}
+
+function selectMuscle(muscle) {
+  selectedMuscle = muscle;
+  document.querySelectorAll('.muscle-zone').forEach(el => {
+    el.classList.toggle('selected', el.dataset.muscle === muscle);
+  });
+  const names = {
+    all: 'Wszystkie partie',
+    klatka: 'Klatka piersiowa',
+    barki: 'Barki (naramienne)',
+    plecy: 'Plecy',
+    biceps: 'Biceps',
+    triceps: 'Triceps',
+    brzuch: 'Brzuch / Core',
+    nogi: 'Nogi i pośladki'
+  };
+  document.getElementById('selectedMuscleLabel').textContent = 'Wybrano: ' + (names[muscle] || muscle);
+  renderCatalog();
+}
+
+function renderCatalog() {
+  const items = selectedMuscle === 'all'
+    ? EXERCISE_CATALOG
+    : EXERCISE_CATALOG.filter(e => e.muscle === selectedMuscle);
+
+  document.getElementById('catalogContainer').innerHTML = items.map(item => `
+    <div class="catalog-item">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="stickman-box" style="width:46px;height:46px;">${ICONS[item.icon] || ICONS.squat}</div>
+        <div>
+          <div style="font-weight:700;font-size:13px;">${item.name}</div>
+          <div style="font-size:11px;color:var(--gold);">Zalecane: ${item.rec}</div>
+        </div>
+      </div>
+      <button class="btn-primary" style="width:auto;padding:8px 12px;" onclick="addCatalogExercise('${item.id}')">+ Dodaj</button>
+    </div>
+  `).join('');
+}
+
+function addCatalogExercise(catId) {
+  const plan = state.customPlans.find(p => p.id === activeBuilderPlanId);
+  const item = EXERCISE_CATALOG.find(c => c.id === catId);
+  if (!plan || !item) return;
+
+  plan.exercises.push({
+    id: 'ex_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name: item.name,
+    scheme: item.scheme,
+    sets: item.sets,
+    targetReps: item.reps,
+    icon: item.icon
+  });
+  saveState();
+  closeMuscleModal();
+  renderCustomPlans();
+}
+
+function addManualExercise() {
+  const plan = state.customPlans.find(p => p.id === activeBuilderPlanId);
+  const name = document.getElementById('manualExName').value.trim();
+  const scheme = document.getElementById('manualExScheme').value.trim() || '3x10';
+  if (!plan || !name) return alert('Wpisz nazwę ćwiczenia.');
+
+  const match = scheme.match(/(\d+)\s*[x×]\s*(\d+)/i);
+  const sets = match ? parseInt(match[1], 10) : 3;
+  const targetReps = match ? parseInt(match[2], 10) : 10;
+
+  plan.exercises.push({
+    id: 'ex_' + Date.now(),
+    name,
+    scheme,
+    sets,
+    targetReps,
+    icon: 'squat'
+  });
+  document.getElementById('manualExName').value = '';
+  saveState();
+  closeMuscleModal();
+  renderCustomPlans();
+}
+
+// HISTORIA I EKSPORT
+function renderHistory() {
+  const dates = Object.keys(state.logs).sort().reverse();
+  const el = document.getElementById('historyList');
+  if (!dates.length) {
+    el.innerHTML = 'Brak zapisanych sesji.';
+    return;
+  }
+  el.innerHTML = dates.map(d => {
+    const l = state.logs[d];
+    const cp = state.customPlans.find(p => p.id === l.planId);
+    const planLabel = (l.planId === 'A' || l.planId === 'B') ? 'Trening ' + l.planId : (cp ? cp.name : 'Własny');
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;">
+      <strong>${d}</strong><span>${planLabel}</span>
+    </div>`;
+  }).join('');
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dziennik-treningowy-' + currentDate + '.json';
+  a.click();
+}
+
+function exportCSV() {
+  let rows = ['Data;Plan;Cwiczenie;Seria;Ciezar_kg;Powtorzenia;Zaliczona'];
+  Object.keys(state.logs).sort().forEach(d => {
+    const l = state.logs[d];
+    Object.values(l.entries || {}).forEach(ent => {
+      (ent.rows || []).forEach((r, i) => {
+        rows.push(`${d};${l.planId};${ent._name};${i + 1};${r.w};${r.r};${r.done ? 'TAK' : 'NIE'}`);
+      });
+    });
+  });
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dziennik-treningowy-' + currentDate + '.csv';
+  a.click();
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (parsed && parsed.logs) {
+        state = parsed;
+        saveState();
+        loadDay();
+        renderHistory();
+        alert('Dane zaimportowane pomyślnie!');
+      }
+    } catch {
+      alert('Nieprawidłowy plik JSON.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// Start
+document.getElementById('datePicker').value = currentDate;
+loadDay();
+</script>
+</body>
+</html>

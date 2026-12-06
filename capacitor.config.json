@@ -1,0 +1,6 @@
+{
+  "appId": "pl.trening.dziennik",
+  "appName": "Dziennik Treningowy",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
