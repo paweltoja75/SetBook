@@ -3,7 +3,7 @@ import { update, useStore } from '../store';
 import type { Profile } from '../types';
 import { importText } from '../logic/ops';
 import { dailyTargets } from '../logic/nutrition';
-import { NumInput, toast } from '../ui/common';
+import { Logo, NumInput, toast } from '../ui/common';
 import { PRESET_PLANS } from '../data/presets';
 
 export function recommendPlan(p: Profile): string {
@@ -56,7 +56,7 @@ export default function Onboarding() {
 
   const steps = [
     <>
-      <div className="mono tiny or">GainForm</div>
+      <div className="row"><Logo size={64} /><div className="display" style={{ fontSize: 26 }}>Gain<span className="or">Form</span></div></div>
       <h1 className="h1 display mt8">Twój trening.<br />Twoja gra.</h1>
       <p className="muted mt12">Plan, który sam podpowiada ciężar, seria tygodni, poziomy, zadania dnia i liga ze znajomymi. Najpierw kilka pytań, żeby dopasować aplikację do Ciebie.</p>
       <div className="card mt16">

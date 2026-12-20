@@ -7,7 +7,7 @@ import { e1rm, fmt } from '../logic/training';
 import { copyText, saveOrShare, isNative } from '../native';
 import { healthAvailable, healthConnect, healthOpenSettings } from '../health';
 import { syncHealth } from '../App';
-import { I, NumInput, Sheet, Stepper, Toggle, toast } from '../ui/common';
+import { I, Logo, NumInput, Sheet, Stepper, Toggle, toast } from '../ui/common';
 import { PlatesSheet } from './Workout';
 
 export default function Profile() {
@@ -87,7 +87,7 @@ export default function Profile() {
       <input ref={file} type="file" accept=".json,application/json,text/plain" hidden onChange={e => onFile(e.target.files?.[0])} />
       <p className="tiny muted mt8">Wczytanie kopii łączy dane: treningi z kopii i z telefonu zostają. Obsługuje też pliki ze starej wersji aplikacji.</p>
       <button className="btn ghost block muted mt8" onClick={() => setSheet('reset')}>Zacznij od nowa…</button>
-      <div className="center tiny muted mt16">GainForm · zrobione dla siebie i kumpli 💪</div>
+      <div className="center mt16" style={{ opacity: .9 }}><div style={{ display: 'inline-block' }}><Logo size={72} /></div><div className="tiny muted mt8">GainForm · zrobione dla siebie i kumpli 💪</div></div>
 
       {sheet === 'profile' && <ProfileSheet onClose={() => setSheet(null)} />}
       {sheet === 'quests' && <QuestsSheet onClose={() => setSheet(null)} />}

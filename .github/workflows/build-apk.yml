@@ -60,14 +60,14 @@ jobs:
           npx cap sync android
           ls android/app/src/main/assets/public/privacypolicy.html
 
-      - name: Notification icon and permissions
+      - name: App icons, notification icon and permissions
         run: |
-          mkdir -p android/app/src/main/res/drawable
-          cat > android/app/src/main/res/drawable/ic_stat_setbook.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-            <path android:fillColor="#FFFFFFFF" android:pathData="M2,10h2v4H2zM20,10h2v4h-2zM5,7h3v10H5zM16,7h3v10h-3zM8,11h8v2H8z"/>
-          </vector>
-          EOF
+          # logo GainForm: ikony aplikacji, ikona powiadomień, ekran startowy
+          RES=android/app/src/main/res
+          cp -r android-res/mipmap-* android-res/drawable-* "$RES/"
+          find "$RES" -name 'splash.png' -exec cp android-res/splash.png {} \;
+          if [ -f "$RES/values/ic_launcher_background.xml" ]; then sed -i 's/#FFFFFF/#000000/I' "$RES/values/ic_launcher_background.xml"; fi
+          ls "$RES"/mipmap-xxxhdpi "$RES"/drawable-xxxhdpi
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n\n    <application#' android/app/src/main/AndroidManifest.xml
           grep -n "uses-permission" android/app/src/main/AndroidManifest.xml
 

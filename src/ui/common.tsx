@@ -135,21 +135,13 @@ export const MUSCLE_GRAD: Record<string, string> = {
   posladki: 'g-gold', czworoglowe: 'g-green', dwuglowe: 'g-green', lydki: 'g-green', kaptury: 'g-blue', calosc: 'g-gray'
 };
 
-/** Emblemat bohatera: stylizowany płomień w tarczy (oryginalny). */
+/** Logo GainForm na karcie bohatera. */
 export function Emblem({ level }: { level: number }) {
-  const hue = Math.min(level * 4, 60);
-  return (
-    <svg className="hero-emblem" viewBox="0 0 140 140" aria-hidden>
-      <defs>
-        <radialGradient id="eg" cx="50%" cy="60%" r="60%"><stop offset="0" stopColor={`hsl(${30 + hue / 3},100%,62%)`} /><stop offset="1" stopColor="#ff6a1a" stopOpacity="0" /></radialGradient>
-        <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#ff6a1a" /><stop offset="1" stopColor="#ffd08a" /></linearGradient>
-      </defs>
-      <circle cx="70" cy="74" r="58" fill="url(#eg)" opacity=".45" />
-      <path d="M70 14l42 16v34c0 28-18 46-42 58-24-12-42-30-42-58V30z" fill="#17120f" stroke="#ff8c42" strokeWidth="3" />
-      <path d="M70 34c4 14 22 20 22 40a22 22 0 0 1-44 0c0-10 6-14 7-24 7 4 10 12 10 12s8-12 5-28z" fill="url(#fl)" />
-      <path d="M70 70c2 7 9 9 9 17a9 9 0 0 1-18 0c0-5 3-7 4-11 3 2 4 5 4 5s2-5 1-11z" fill="#fff4e2" />
-    </svg>
-  );
+  return <img className="hero-emblem" src="./logo.png" alt="" aria-hidden data-level={level} />;
+}
+
+export function Logo({ size = 56 }: { size?: number }) {
+  return <img src="./logo.png" alt="GainForm" width={size} height={size} style={{ borderRadius: size * 0.22, display: 'block' }} />;
 }
 
 export function LineChart({ points, height = 140, unit = '' }: { points: { x: string; y: number }[]; height?: number; unit?: string }) {
