@@ -11,6 +11,7 @@ import { startWorkout } from '../logic/ops';
 import { Art, Emblem, I, NumInput, Segs, Sheet, toast } from '../ui/common';
 import { haptic } from '../native';
 import { syncHealth, type Tab } from '../App';
+import { ExerciseHistory } from './Progress';
 import type { Quest } from '../types';
 import { MUSCLE_LABEL } from '../data/exercises';
 
@@ -30,7 +31,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const [quest, setQuest] = useState<Quest | null>(null);
   const [light, setLight] = useState(false);
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
-  const [attrsOpen, setAttrsOpen] = useState(false);
+  const [hist, setHist] = useState<string | null>(null);
   useEffect(() => { checkUpdate().then(setUpd); }, []);
   const missions = useMemo(() => missionProgress(st, weekKey(new Date()), g.prsByWorkout), [st, g]);
   const today = todayStr();
@@ -55,13 +56,13 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   return (
     <>
       <div className="topbar">
-        <span className="chip or" title="Dni z rzędu trzymania planu">🔥 {g.streak.current} {dni(g.streak.current)}</span>
-        <span className="chip">⚡ LV {g.level}</span>
-        <span className="chip" title="Zamrożenia serii">❄️ {g.streak.freezes}</span>
+        <button className="chip or" onClick={() => go('badges')} aria-label="Seria dni">🔥 {g.streak.current} {dni(g.streak.current)}</button>
+        <button className="chip" onClick={() => go('progress')} aria-label="Poziom i statystyki">⚡ LV {g.level}</button>
+        <button className="chip" onClick={() => go('badges')} aria-label="Zamrożenia serii">❄️ {g.streak.freezes}</button>
         <button className="iconbtn ml-auto" onClick={() => go('profile')} aria-label="Profil">{I.user}</button>
       </div>
 
-      <div className="hero">
+      <div className="hero clickable" onClick={() => go('progress')}>
         <Emblem level={g.level} />
         <div className="mono tiny muted">{hello}</div>
         <div className="hero-name display">{st.profile.name || 'Zawodnik'}</div>
@@ -69,8 +70,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
         <Segs value={g.xpInLevel} max={g.xpNeed} className="half" />
         <div className="tiny muted mt8">{g.xpInLevel} / {g.xpNeed} XP do poziomu {g.level + 1}</div>
         <div className="career">Kariera: {g.sessions} treningów · {fmtTon(g.totalTonnage)} · {g.prs} rekordów</div>
-        <div className="hero-stats" onClick={() => setAttrsOpen(true)}>{g.attrs.map(a => <span key={a.key}>{a.key}<b>{a.value}</b></span>)}</div>
-        <span className="rank">{g.rank} {['', 'I', 'II', 'III', 'IV', 'V'][g.rankTier]}</span>
+        <div className="hero-stats">{g.attrs.map(a => <span key={a.key}>{a.key}<b>{a.value}</b></span>)}</div>
       </div>
 
       {isNewer(upd) && <div className="arc" style={{ borderColor: 'var(--or)' }} onClick={() => window.open(APK_URL, '_blank')}>
@@ -106,7 +106,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
             <button className="pill" onClick={() => { if (!st.activeWorkoutId) startWorkout(undefined, undefined, minutes); }}>+ Wolny</button>
           </div>
           <div className="card tight">
-            {exs.map((e, i) => <div key={i} className="between small" style={{ padding: '4px 0' }}><span>{getExercise(e.exerciseId, st).name}{e.priority === 'opt' && <span className="badge-mini">opc.</span>}</span><span className="muted">{e.sets}×{e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax}</span></div>)}
+            {exs.map((e, i) => <div key={i} className="between small tap-row" style={{ padding: '6px 0' }} onClick={() => setHist(e.exerciseId)}><span>{getExercise(e.exerciseId, st).name}{e.priority === 'opt' && <span className="badge-mini">opc.</span>}</span><span className="muted">{e.sets}×{e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax}</span></div>)}
             {tired.length > 0 && <div className="small mt8" style={{ color: '#ffb27a' }}>⚠️ Jeszcze się regeneruje: {tired.map(m => MUSCLE_LABEL[m]).join(', ')}. Możesz zrobić lżej albo wybrać inny dzień.</div>}
           </div>
         </>
@@ -114,7 +114,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
 
       <div className="seg"><span className="sec-title" style={{ margin: 0 }}>Misje tygodnia</span><span className="chip ml-auto">{missions.filter(m => m.done).length}/{missions.length}</span></div>
       {missions.map(m => (
-        <div key={m.id} className={'li' + (m.done ? ' done' : '')} style={m.done ? { borderColor: 'var(--green)' } : undefined}>
+        <div key={m.id} className={'li' + (m.done ? ' done' : '')} style={m.done ? { borderColor: 'var(--green)' } : undefined} onClick={() => toast(m.done ? `Misja zaliczona: +${m.xp} XP do poziomu.` : `Liczą się wszystkie treningi od poniedziałku do niedzieli. Zostało ${m.unit === 't' ? ((m.goal - m.cur) / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 }) + ' t' : (m.goal - m.cur) + ' ' + m.unit}.`)}>
           <div className="ico" style={{ background: m.done ? '#123d25' : '#2a1407' }}>{m.done ? '✓' : m.icon}</div>
           <div className="grow"><div className="t">{m.title}</div>
             <div className="row" style={{ marginTop: 5 }}><div className="grow" style={{ height: 6, background: '#26262a', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: Math.min(100, m.cur / m.goal * 100) + '%', height: '100%', background: m.done ? 'var(--green)' : 'var(--or)' }} /></div><span className="tiny muted">{m.unit === 't' ? `${(Math.min(m.cur, m.goal) / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} / ${(m.goal / 1000).toLocaleString('pl-PL')} t` : `${Math.min(m.cur, m.goal).toLocaleString('pl-PL')} / ${m.goal.toLocaleString('pl-PL')}`}</span></div>
@@ -144,24 +144,21 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       {!st.health.connected && <div className="card tight small muted" onClick={() => go('profile')}>⌚ Połącz Health Connect w Profilu, żeby kroki, sen i waga z zegarka wpisywały się same.</div>}
 
       <div className="sec-title">Odżywianie na dziś</div>
-      <div className="card">
+      <div className="card clickable" onClick={() => go('profile')}>
         <div className="between"><div><div className="display" style={{ fontSize: 28 }}>{t.kcal} kcal</div><div className="muted small">{t.note}</div></div></div>
         <div className="stats3 mt12"><div><b>{t.protein} g</b><small>białko</small></div><div><b>{t.carbs} g</b><small>węglowodany</small></div><div><b>{t.fat} g</b><small>tłuszcze</small></div></div>
         {st.health.today?.activeKcal !== undefined && <div className="small muted mt8">🔥 Spalone dziś wg zegarka: {st.health.today.activeKcal} kcal</div>}
       </div>
 
       <div className="sec-title">Ten tydzień</div>
-      <div className="card">
+      <div className="card clickable" onClick={() => go('badges')}>
         <div className="between"><b>{g.streak.thisWeek} / {g.streak.target} treningów</b><span className="muted small">🔥 {g.streak.current} {dni(g.streak.current)} · rekord {g.streak.best}</span></div>
         <WeekDots s={g.streak} />
         <div className="small mt8">{streakHint(g.streak)}</div>
         <div className="tiny muted mt8">{LEGEND}</div>
       </div>
 
-      {attrsOpen && <Sheet onClose={() => setAttrsOpen(false)} title="Twoje statystyki">
-        <p className="small muted">Poziom (LV) rośnie tylko z treningów z całej kariery: każdy trening, seria, tonaż, rekord i misja tygodnia dają XP. Statystyki poniżej pokazują formę z ostatnich 4 tygodni (0–99).</p>
-        {g.attrs.map(a => <div key={a.key} className="li"><div className="ico display" style={{ background: '#2a1407', color: 'var(--or)', fontSize: 15 }}>{a.value}</div><div className="grow"><div className="t">{a.key} · {a.name}</div><div className="s">{a.hint}</div></div></div>)}
-      </Sheet>}
+      {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
 
       {quest && <QuestSheet q={quest} value={log[quest.id] || 0} onSet={v => setQ(quest, v)} onClose={() => setQuest(null)} />}
     </>

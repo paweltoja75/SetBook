@@ -262,3 +262,7 @@ label.f { display: block; font-size: 11px; font-weight: 800; color: var(--muted)
 .days i.st-freeze, .days i.st-miss { border: 1px solid; }
 .task .art.stk-art { opacity: .9; right: 10px; top: 58%; }
 .task .art.stk-art svg { width: 120px; height: 120px; }
+.stats4.tap > div, .tap-row, .clickable { cursor: pointer; }
+.stats4.tap > div:active, .tap-row:active, .clickable:active { opacity: .7; }
+button.chip { font: inherit; font-size: 12px; font-weight: 800; color: var(--cream); cursor: pointer; }
+button.chip.or { color: var(--or2); }

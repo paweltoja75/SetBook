@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useStore, update } from '../store';
+import { useStore, update, getExercise } from '../store';
 import { computeGame, dni } from '../logic/game';
 import { WeekDots, streakHint } from '../ui/StreakWeek';
 import { bests, decodeCard, encodeCard, myCard, strengthTable, LEVELS } from '../logic/ranking';
@@ -9,6 +9,7 @@ import { Segs, Sheet, toast } from '../ui/common';
 import { copyText, isNative } from '../native';
 import { Share } from '@capacitor/share';
 import type { FriendCard } from '../types';
+import { ExerciseHistory } from './Progress';
 
 type Metric = 'weekXp' | 'xp' | 'weekSessions' | 'weekTonnage' | 'streak' | 'strength';
 const METRICS: [Metric, string][] = [['weekXp', 'XP tygodnia'], ['weekSessions', 'Treningi'], ['weekTonnage', 'Tonaż'], ['streak', 'Seria'], ['xp', 'XP łącznie'], ['strength', 'Siła']];
@@ -26,6 +27,8 @@ export default function Badges() {
   const [metric, setMetric] = useState<Metric>('weekXp');
   const [adding, setAdding] = useState(false);
   const [badge, setBadge] = useState<typeof g.badges[number] | null>(null);
+  const [hist, setHist] = useState<string | null>(null);
+  const [vs, setVs] = useState<FriendCard | null>(null);
   const done = g.badges.filter(b => b.done).length;
 
   const table = [{ card: me, isMe: true }, ...st.friends.map(f => ({ card: f.card, isMe: false }))]
@@ -59,11 +62,11 @@ export default function Badges() {
       <div className="card">
         <div className="pills mb12">{METRICS.map(([k, l]) => <button key={k} className={'pill' + (metric === k ? ' on' : '')} onClick={() => setMetric(k)}>{l}</button>)}</div>
         {table.map((r, i) => (
-          <div key={r.card.id + i} className="li" style={r.isMe ? { borderColor: 'var(--or)' } : undefined}>
+          <div key={r.card.id + i} className="li" style={r.isMe ? { borderColor: 'var(--or)' } : undefined} onClick={() => { if (!r.isMe) setVs(r.card); }}>
             <div className="ico display" style={{ background: i === 0 ? '#3b2a14' : '#202024', color: i === 0 ? '#e9b86f' : 'var(--muted)', fontSize: 16 }}>{i === 0 ? '👑' : i + 1}</div>
             <div className="grow"><div className="t">{r.card.name}{r.isMe && <span className="badge-mini">Ty</span>}</div><div className="s">LV {r.card.level} · {r.card.cls} · {r.isMe ? 'teraz' : 'kod z ' + new Date(r.card.at).toLocaleDateString('pl-PL')}{r.stale ? ' · stary tydzień' : ''}</div></div>
             <b className="display" style={{ fontSize: 18 }}>{show(r.card, metric, r.stale)}</b>
-            {!r.isMe && <button className="chip" onClick={() => update(s => { s.friends = s.friends.filter(f => f.card.id !== r.card.id); })} aria-label="Usuń">✕</button>}
+            {!r.isMe && <span className="muted">›</span>}
           </div>
         ))}
         {st.friends.length === 0 && <p className="small muted">Wyślij swój kod kumplowi, a on Tobie swój. Po wklejeniu kodu zobaczycie się w tabeli. Wyślijcie nowe kody, żeby odświeżyć wyniki.</p>}
@@ -74,7 +77,7 @@ export default function Badges() {
       <div className="card">
         {(() => { const lv = strength.rows.filter(r => r.value > 0); const avg = lv.length ? Math.round(lv.reduce((a, r) => a + Math.max(0, r.levelIdx), 0) / lv.length) : -1; return <div><div className="display" style={{ fontSize: 28 }}>{avg >= 0 ? LEVELS[avg] : '–'}</div><div className="small muted">{avg >= 0 ? 'Twój ogólny poziom siły według tabel norm dla Twojej masy ciała' : 'Zrób przysiad, wyciskanie, martwy, OHP lub podciąganie'}</div></div>; })()}
         {strength.rows.map(r => (
-          <div key={r.id} className="mt12">
+          <div key={r.id} className="mt12 tap-row" onClick={() => setHist(r.id === 'pullup' ? 'pullup' : r.id)}>
             <div className="between small"><b>{r.name}</b><span>{r.value ? fmt(r.value) + ' ' + r.unit : '–'} · <span className="or">{r.level}</span></span></div>
             <div className="row" style={{ gap: 3, marginTop: 5 }}>{LEVELS.map((l, i) => <div key={l} style={{ flex: 1, height: 6, borderRadius: 2, background: i <= r.levelIdx ? 'var(--or)' : '#2c2c30' }} />)}</div>
             <div className="tiny muted mt8">{r.next ? `${r.next.level}: ${fmt(r.next.need)} ${r.unit}${r.unit === 'kg' ? ' (1RM)' : ''}` : 'Poziom elity!'}</div>
@@ -105,8 +108,15 @@ export default function Badges() {
         })}
       </div>
 
-      <div className="stats3 mt16"><div><b>{g.sessions}</b><small>treningów</small></div><div><b>{fmtTon(g.totalTonnage)}</b><small>tonaż</small></div><div><b>{g.xp}</b><small>XP łącznie</small></div></div>
 
+      {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
+      {vs && <Sheet onClose={() => setVs(null)} title={'Ty vs ' + vs.name}>
+        <div className="tiny muted mb8">Dane z kodu z {new Date(vs.at).toLocaleDateString('pl-PL')}. Poproś o nowy kod, żeby odświeżyć.</div>
+        {([['Poziom', me.level, vs.level, ''], ['Treningi łącznie', me.sessions, vs.sessions, ''], ['Rekordy', me.prs, vs.prs, ''], ['Tonaż łącznie', Math.round(me.tonnage / 100) / 10, Math.round(vs.tonnage / 100) / 10, ' t'], ['Seria', me.streak, vs.streak, '']] as [string, number, number, string][]).concat(
+          Array.from(new Set([...Object.keys(me.best), ...Object.keys(vs.best)])).filter(id => ['squat', 'bench_bb', 'deadlift', 'ohp'].includes(id)).map(id => [getExercise(id).name + ' (1RM)', Math.round(me.best[id] || 0), Math.round(vs.best[id] || 0), ' kg'] as [string, number, number, string])
+        ).map(([l, a, b, u]) => <div key={l} className="between small" style={{ padding: '7px 0', borderBottom: '1px solid var(--line)' }}><b className={a >= b ? 'or' : ''}>{fmt(a)}{u}</b><span className="muted">{l}</span><b className={b > a ? 'or' : ''}>{fmt(b)}{u}</b></div>)}
+        <button className="btn ghost block mt16 muted" onClick={() => { update(s => { s.friends = s.friends.filter(f => f.card.id !== vs.id); }); setVs(null); toast('Usunięto z ligi'); }}>Usuń z ligi</button>
+      </Sheet>}
       {adding && <AddFriend onClose={() => setAdding(false)} myId={me.id} />}
       {badge && <Sheet onClose={() => setBadge(null)}>
         <div className="center"><div style={{ fontSize: 54 }}>{badge.badge.hidden && !badge.done ? '❔' : badge.badge.icon}</div>

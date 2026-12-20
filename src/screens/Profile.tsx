@@ -59,7 +59,7 @@ export default function Profile() {
       <div className="set-row"><div className="t">Domyślna przerwa<div className="s">gdy plan nie mówi inaczej</div></div><div style={{ width: 150 }}><Stepper value={s.restSec} onChange={v => setS('restSec', Math.max(15, v || 90))} step={15} /></div></div>
       <div className="set-row"><div className="t">Automatyczny minutnik przerwy<div className="s">startuje po zaliczeniu serii</div></div><Toggle on={s.autoRest} onChange={v => setS('autoRest', v)} /></div>
       <div className="set-row"><div className="t">Zapas powtórzeń (RIR)<div className="s">ile powtórzeń zostało w baku; lepsze podpowiedzi ciężaru</div></div><Toggle on={s.showRir} onChange={v => setS('showRir', v)} /></div>
-      <div className="set-row"><div className="t">Cel tygodniowy<div className="s">treningów w tygodniu; ustala, ile dni przerwy mieści się w serii 🔥</div></div><div style={{ width: 130 }}><Stepper value={s.weeklyTarget} onChange={v => setS('weeklyTarget', Math.min(7, Math.max(1, Math.round(v || 3))))} step={1} /></div></div>
+      <div className="set-row"><div className="t">Treningi w tygodniu<div className="s">to samo co w profilu; ustala misje i ile dni przerwy mieści się w serii 🔥</div></div><div style={{ width: 130 }}><Stepper value={s.weeklyTarget} onChange={v => { const n = Math.min(7, Math.max(1, Math.round(v || 3))); update(x => { x.settings.weeklyTarget = n; x.profile.daysPerWeek = n; }); }} step={1} /></div></div>
       <div className="set-row"><div className="t">Wibracje</div><Toggle on={s.vibrate} onChange={v => setS('vibrate', v)} /></div>
 
       <div className="sec-title">Powiadomienia</div>
@@ -136,7 +136,7 @@ function ProfileSheet({ onClose }: { onClose: () => void }) {
       <label className="f">Aktywność w ciągu dnia</label>{pills('activity', [['siedzaca', 'Siedząca'], ['mieszana', 'Mieszana'], ['fizyczna', 'Fizyczna']])}
       <label className="f">Sen (h)</label><NumInput value={p.sleepAvg} onChange={v => set('sleepAvg', v)} />
       <label className="f">Dieta</label>{pills('diet', [['brak', 'Bez ograniczeń'], ['wege', 'Wege'], ['keto', 'Keto'], ['inne', 'Inna']])}
-      <button className="btn or block big mt16" onClick={() => { update(x => { x.profile = p; }); toast('Zapisano profil'); onClose(); }}>Zapisz</button>
+      <button className="btn or block big mt16" onClick={() => { update(x => { x.profile = p; x.settings.weeklyTarget = p.daysPerWeek; }); toast('Zapisano profil'); onClose(); }}>Zapisz</button>
     </Sheet>
   );
 }

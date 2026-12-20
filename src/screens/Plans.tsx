@@ -32,7 +32,7 @@ export default function Plans() {
         {p.preset ? <button className="btn" onClick={() => copy(p)}>Kopiuj i edytuj</button> : <button className="btn" onClick={() => setEdit(structuredClone(p))}>Edytuj</button>}
         <details className="grow"><summary className="small muted" style={{ padding: '10px 4px' }}>Pokaż ćwiczenia</summary>
           {p.days.map(d => <div key={d.id} className="mt8"><b className="small">{d.name}</b> <span className="muted tiny">~{estimateMinutes(d.exercises)} min</span>
-            {d.exercises.map((e, i) => <div key={i} className="between small" style={{ padding: '2px 0' }}><span>{getExercise(e.exerciseId).name}{e.priority === 'opt' && <span className="badge-mini">opc.</span>}</span><span className="muted">{e.sets}×{e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax}</span></div>)}
+            {d.exercises.map((e, i) => <div key={i} className="between small tap-row" style={{ padding: '5px 0' }} onClick={() => setHist(e.exerciseId)}><span>{getExercise(e.exerciseId).name}{e.priority === 'opt' && <span className="badge-mini">opc.</span>}</span><span className="muted">{e.sets}×{e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax}</span></div>)}
           </div>)}
         </details>
       </div>

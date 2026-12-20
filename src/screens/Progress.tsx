@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ExThumb } from '../ui/Stickman';
+import Stickman, { ExThumb } from '../ui/Stickman';
 import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } from '../store';
 import { computeGame, weekKey, mondayOf } from '../logic/game';
 import { best1RM, bestMetric, exerciseHistory, fmt, fmtTon, metricLabel, recoveryMap, setLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
@@ -20,6 +20,9 @@ export default function Progress() {
   const [open, setOpen] = useState<Workout | null>(null);
   const [hist, setHist] = useState<string | null>(null);
   const [weight, setWeight] = useState<number | undefined>(undefined);
+  const [muscle, setMuscle] = useState<Muscle | null>(null);
+  const [prsOpen, setPrsOpen] = useState(false);
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const bw = st.profile.weight || 75;
 
@@ -62,9 +65,9 @@ export default function Progress() {
         {g.attrs.map(a => <div key={a.key} className="attr"><span className="k">{a.key}</span><span className="n">{a.name}<div className="tiny muted">{a.hint}</div></span><span className="v display">{a.value}</span></div>)}
       </div>
 
-      <div className="stats4">
-        <div><b>{g.sessions}</b><small>treningów</small></div><div><b>{fmtTon(g.totalTonnage)}</b><small>tonaż</small></div>
-        <div><b>{g.prs}</b><small>rekordów</small></div><div><b>{Math.round(avgMin) || '–'}</b><small>śr. min</small></div>
+      <div className="stats4 tap">
+        <div onClick={() => jump('p-hist')}><b>{g.sessions}</b><small>treningów ›</small></div><div onClick={() => jump('p-ton')}><b>{fmtTon(g.totalTonnage)}</b><small>tonaż ›</small></div>
+        <div onClick={() => setPrsOpen(true)}><b>{g.prs}</b><small>rekordów ›</small></div><div onClick={() => jump('p-hist')}><b>{Math.round(avgMin) || '–'}</b><small>śr. min ›</small></div>
       </div>
 
       <div className="sec-title">Siła w czasie</div>
@@ -77,17 +80,15 @@ export default function Progress() {
         </> : <div className="muted small">Wykresy pojawią się po pierwszym treningu.</div>}
       </div>
 
-      <div className="sec-title">Tonaż tygodniowy (t)</div>
+      <div className="sec-title" id="p-ton">Tonaż tygodniowy (t)</div>
       <div className="card"><BarChart bars={weeks} /></div>
 
-      <div className="sec-title">Objętość w tym tygodniu</div>
+      <div className="sec-title">Partie mięśniowe w tym tygodniu</div>
       <div className="card">
-        <div className="tiny muted mb8">Serie robocze na partię. Dla wzrostu mięśni celuj w 10–20 serii tygodniowo.</div>
-        {muscles.map(m => { const v = Math.round(vol[m] || 0); return <div key={m} className="row small" style={{ padding: '3px 0' }}><span style={{ width: 96 }}>{MUSCLE_LABEL[m]}</span><div className="grow" style={{ height: 8, background: '#26262a', borderRadius: 4, overflow: 'hidden' }}><div style={{ width: Math.min(100, v / 20 * 100) + '%', height: '100%', background: v >= 10 ? 'var(--green)' : 'var(--or)' }} /></div><b style={{ width: 28, textAlign: 'right' }}>{v}</b></div>; })}
+        <div className="tiny muted mb8">Serie robocze na partię (cel 10–20 na tydzień) i regeneracja. Dotknij partii, żeby zobaczyć ćwiczenia i kiedy ją trenowałeś.</div>
+        {muscles.map(m => { const v = Math.round(vol[m] || 0); const r = rec[m]; const c = r >= 85 ? 'var(--green)' : r >= 55 ? '#e0b000' : 'var(--red)'; return <div key={m} className="row small tap-row" style={{ padding: '5px 0' }} onClick={() => setMuscle(m)}><span style={{ width: 96 }}>{MUSCLE_LABEL[m]}</span><div className="grow" style={{ height: 8, background: '#26262a', borderRadius: 4, overflow: 'hidden' }}><div style={{ width: Math.min(100, v / 20 * 100) + '%', height: '100%', background: v >= 10 ? 'var(--green)' : 'var(--or)' }} /></div><b style={{ width: 24, textAlign: 'right' }}>{v}</b><span style={{ width: 42, textAlign: 'right', color: c, fontWeight: 800 }}>{r}%</span></div>; })}
+        <div className="tiny muted mt8">Liczba = serie w tym tygodniu · % = regeneracja (zielony: gotowa do treningu).</div>
       </div>
-
-      <div className="sec-title">Regeneracja mięśni</div>
-      <div className="body-map">{muscles.map(m => { const r = rec[m]; const c = r >= 85 ? 'var(--green)' : r >= 55 ? '#e0b000' : 'var(--red)'; return <div key={m} style={{ borderColor: c }}><span className="muted">{MUSCLE_LABEL[m]}</span><b style={{ color: c }}>{r}%</b></div>; })}</div>
 
       <div className="sec-title">Masa ciała</div>
       <div className="card">
@@ -119,7 +120,7 @@ export default function Progress() {
         </div>
       </div>
 
-      <div className="sec-title">Historia treningów</div>
+      <div className="sec-title" id="p-hist">Historia treningów</div>
       {ws.slice(0, 60).map(w => (
         <div key={w.id} className="li" onClick={() => setOpen(w)}>
           <div className="ico" style={{ background: '#2a1407', fontSize: 13, fontWeight: 900, color: 'var(--or2)' }}>{parseDate(w.date).getDate()}<br /></div>
@@ -135,6 +136,11 @@ export default function Progress() {
         <DeleteButton onDelete={() => { deleteWorkout(open.id); setOpen(null); toast('Usunięto trening'); }} />
       </Sheet>}
       {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
+      {muscle && <MuscleSheet m={muscle} sets={Math.round(vol[muscle] || 0)} rec={rec[muscle]} onClose={() => setMuscle(null)} onEx={id => { setMuscle(null); setHist(id); }} />}
+      {prsOpen && <Sheet onClose={() => setPrsOpen(false)} title={'🏆 Rekordy (' + g.prs + ')'}>
+        {g.facts.slice().reverse().flatMap(f => f.prs.map(p => ({ f, p }))).map(({ f, p }, i) => { const x = getExercise(p.exerciseId); return <div key={i} className="li" onClick={() => { setPrsOpen(false); setHist(p.exerciseId); }}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{short(f.workout.date)} · {metricLabel(x, p.from)} → <b className="or">{metricLabel(x, p.to)}</b></div></div></div>; })}
+        {g.prs === 0 && <div className="muted small">Pierwszy rekord pojawi się, gdy przy którymś ćwiczeniu zrobisz więcej niż ostatnio.</div>}
+      </Sheet>}
     </>
   );
 }
@@ -153,7 +159,10 @@ export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => vo
   const best1 = h.reduce((m, x) => Math.max(m, best1RM(ex, x.sets, bw)), 0);
   return (
     <Sheet onClose={onClose} title={ex.name}>
-      <div className="muted small">{MUSCLE_LABEL[ex.muscle]}{ex.tip ? ' · ' + ex.tip : ''}</div>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <div className="ico stk" style={{ width: 110, height: 110, flexShrink: 0 }}><Stickman ex={ex} size={110} thick /></div>
+        <div className="grow small"><div className="muted">{MUSCLE_LABEL[ex.muscle]}</div>{ex.tip && <div className="mt8">💡 {ex.tip}</div>}</div>
+      </div>
       <div className="stats3 mt12">
         <div><b>{h.length ? metricLabel(ex, best) : '–'}</b><small>rekord</small></div>
         <div><b>{best1 ? fmt(best1) : '–'}</b><small>szac. 1RM</small></div>
@@ -162,6 +171,36 @@ export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => vo
       <div className="mt12"><LineChart points={h.slice().reverse().map(x => ({ x: short(x.date), y: ex.kind === 'weight' || ex.kind === 'weighted_bw' ? best1RM(ex, x.sets, bw) : bestMetric(ex, x.sets) }))} /></div>
       {h.map(x => <div key={x.workoutId} className="li"><div className="grow"><div className="t">{short(x.date)}</div><div className="s">{x.sets.map(s => (s.type === 'warmup' ? 'R ' : '') + setLabel(ex, s)).join(' · ')}</div></div></div>)}
       {!h.length && <div className="muted small mt12">Jeszcze nie robiłeś tego ćwiczenia.</div>}
+    </Sheet>
+  );
+}
+
+function MuscleSheet({ m, sets, rec, onClose, onEx }: { m: Muscle; sets: number; rec: number; onClose: () => void; onEx: (id: string) => void }) {
+  const st = useStore(s => s);
+  const since = new Date(); since.setDate(since.getDate() - 28);
+  const cs = todayStr(since);
+  const rows = new Map<string, { last: string; sets: number }>();
+  let last = '';
+  finishedWorkouts(st).forEach(w => w.exercises.forEach(e => {
+    const x = getExercise(e.exerciseId, st);
+    if (x.muscle !== m) return;
+    const n = e.sets.filter(s => s.done).length;
+    if (!n) return;
+    if (w.date > last) last = w.date;
+    if (w.date < cs) return;
+    const r = rows.get(e.exerciseId) || { last: '', sets: 0 };
+    r.sets += n; if (w.date > r.last) r.last = w.date;
+    rows.set(e.exerciseId, r);
+  }));
+  const list = Array.from(rows.entries()).sort((a, b) => b[1].last.localeCompare(a[1].last));
+  const advice = rec < 55 ? 'Jeszcze się regeneruje. Daj jej 1–2 dni albo zrób lżej.' : sets < 10 ? `Brakuje ${10 - sets} serii do minimum 10 w tym tygodniu.` : sets > 20 ? 'Ponad 20 serii: to dużo, pilnuj regeneracji.' : 'Objętość w normie. Tak trzymaj.';
+  return (
+    <Sheet onClose={onClose} title={MUSCLE_LABEL[m]}>
+      <div className="stats3"><div><b>{sets}</b><small>serii w tym tyg.</small></div><div><b>{rec}%</b><small>regeneracja</small></div><div><b>{last ? short(last) : '–'}</b><small>ostatnio</small></div></div>
+      <div className="small mt12">{advice}</div>
+      <div className="sec-title">Ćwiczenia z 4 tygodni</div>
+      {list.map(([id, r]) => { const x = getExercise(id, st); return <div key={id} className="li" onClick={() => onEx(id)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{r.sets} serii · ostatnio {short(r.last)}</div></div></div>; })}
+      {!list.length && <div className="muted small">Brak ćwiczeń na tę partię w ostatnich 4 tygodniach.</div>}
     </Sheet>
   );
 }
