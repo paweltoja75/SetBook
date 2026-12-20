@@ -23,6 +23,15 @@ export function Sheet({ onClose, children, title }: { onClose: () => void; child
   const bg = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; t: number; dy: number; on: boolean } | null>(null);
   const closing = useRef(false);
+  // Od kiedy lista stoi na samej górze. Zamykanie gestem z listy działa dopiero, gdy stoi tam chwilę (nie w trakcie przewijania).
+  const topSince = useRef(performance.now());
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onScroll = () => { topSince.current = el.scrollTop <= 0 ? performance.now() : Infinity; };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
   // Zamknięcie z animacją zjeżdżania w dół (X, tło, Esc i przeciągnięcie).
   const close = useCallback(() => {
     if (closing.current) return;
@@ -44,14 +53,17 @@ export function Sheet({ onClose, children, title }: { onClose: () => void; child
     const el = ref.current;
     if (!el || closing.current) return;
     const fromTop = (e.target as HTMLElement).closest('.sheet-head');
-    if (!fromTop && el.scrollTop > 0) return;
+    if (!fromTop && (el.scrollTop > 0 || performance.now() - topSince.current < 350)) return;
     drag.current = { y: e.touches[0].clientY, t: performance.now(), dy: 0, on: !!fromTop };
   };
   const move = (e: React.TouchEvent) => {
     const d = drag.current, el = ref.current;
     if (!d || !el) return;
     const dy = e.touches[0].clientY - d.y;
-    if (!d.on) { if (dy > 8 && el.scrollTop <= 0) { d.on = true; d.y += 8; } else if (dy < 0) { drag.current = null; return; } else return; }
+    if (!d.on) {
+      if (el.scrollTop > 0 || dy < 0) { drag.current = null; return; }
+      if (dy > 12) { d.on = true; d.y += 12; } else return;
+    }
     d.dy = Math.max(0, e.touches[0].clientY - d.y);
     el.style.transition = 'none';
     el.style.transform = `translateY(${d.dy}px)`;

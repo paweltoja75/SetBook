@@ -206,7 +206,7 @@ const PATTERNS: Record<string, Pattern> = {
 export function patternFor(ex: Exercise): string {
   const id = ex.id;
   const r: [RegExp, string][] = [
-    [/burpee/, 'burpee'], [/goblet/, 'goblet'], [/leg_press|hack|pendulum|belt_squat|calf_leg_press/, 'legpress'], [/calf/, 'calf'],
+    [/burpee/, 'burpee'], [/chest_stretch/, 'lateral'], [/goblet/, 'goblet'], [/leg_press|hack|pendulum|belt_squat|calf_leg_press/, 'legpress'], [/calf/, 'calf'],
     [/squat_bw|jump_squat|pistol|shrimp|wall_sit|thruster/, 'squatBw'], [/squat/, 'squat'],
     [/lunge|bulgarian|step_up/, 'lunge'], [/rdl|stiff|good_morning|single_leg/, 'hinge'], [/swing/, 'swing'],
     [/deadlift|rack_pull|power_clean|clean/, 'deadlift'], [/hip_thrust/, 'hipThrust'], [/glute_bridge|glute_kick/, 'bridge'],

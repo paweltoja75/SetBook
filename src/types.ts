@@ -91,6 +91,7 @@ export interface Profile {
 
 export interface Settings {
   restSec: number;
+  homePlanId?: string; // drugi plan obok głównego, np. trening w domu
   autoRest: boolean;
   vibrate: boolean;
   remindersOn: boolean;

@@ -11,6 +11,7 @@ import { ExerciseHistory } from './Progress';
 export default function Plans() {
   const plans = useStore(s => s.plans);
   const activeId = useStore(s => s.activePlanId);
+  const homeId = useStore(s => s.settings.homePlanId);
   const [edit, setEdit] = useState<Plan | null>(null);
   const [browse, setBrowse] = useState(false);
   const [hist, setHist] = useState<string | null>(null);
@@ -24,11 +25,15 @@ export default function Plans() {
     <div key={p.id} className="card" style={p.id === activeId ? { borderColor: 'var(--or)' } : undefined}>
       <div className="between">
         <div className="grow"><div className="h3 display">{p.name}</div><div className="muted small">{p.days.length} {p.days.length === 1 ? 'dzień' : 'dni'} · {p.days.map(d => d.name).join(' · ')}</div></div>
-        {p.id === activeId && <span className="chip or">AKTYWNY</span>}
+        {p.id === activeId && <span className="chip or">GŁÓWNY</span>}
+        {p.id === homeId && p.id !== activeId && <span className="chip">🏠 DOMOWY</span>}
       </div>
       {p.description && <p className="small muted">{p.description}</p>}
       <div className="row mt8 wrap">
-        {p.id !== activeId && <button className="btn or" onClick={() => { update(s => { s.activePlanId = p.id; }); toast('Aktywny plan: ' + p.name); }}>Wybierz</button>}
+        {p.id !== activeId && <button className="btn or" onClick={() => { update(s => { s.activePlanId = p.id; }); toast('Główny plan: ' + p.name); }}>Główny</button>}
+        {p.id !== activeId && (p.id === homeId
+          ? <button className="btn" onClick={() => { update(s => { s.settings.homePlanId = undefined; }); toast('Usunięto plan domowy z ekranu Dziś'); }}>🏠 Usuń z domu</button>
+          : <button className="btn" onClick={() => { update(s => { s.settings.homePlanId = p.id; }); toast('🏠 Plan domowy: ' + p.name + '. Jego dni są na ekranie Dziś obok głównego.'); }}>🏠 Jako domowy</button>)}
         {p.preset ? <button className="btn" onClick={() => copy(p)}>Kopiuj i edytuj</button> : <button className="btn" onClick={() => setEdit(structuredClone(p))}>Edytuj</button>}
         <details className="grow"><summary className="small muted" style={{ padding: '10px 4px' }}>Pokaż ćwiczenia</summary>
           {p.days.map(d => <div key={d.id} className="mt8"><b className="small">{d.name}</b> <span className="muted tiny">~{estimateMinutes(d.exercises)} min</span>
@@ -42,6 +47,7 @@ export default function Plans() {
   return (
     <>
       <div className="topbar"><h1 className="h2 display">Plany</h1><button className="btn or ml-auto" onClick={newPlan}>+ Nowy plan</button></div>
+      <div className="card tight small muted mt8">Główny plan to Twoja siłownia (A/B). 🏠 Plan domowy to drugi zestaw dni na ekranie Dziś, gdy trenujesz w domu. Gotowy plan „Dom A/B” jest dopasowany do Twojego sprzętu; „Kopiuj i edytuj”, żeby go zmienić.</div>
       <div className="sec-title" style={{ marginTop: 6 }}>Twoje plany</div>
       {own.length ? own.map(card) : <div className="card muted small">Nie masz jeszcze własnego planu. Stwórz go od zera albo skopiuj gotowy i zmień pod siebie.</div>}
       <div className="sec-title">Gotowe programy</div>

@@ -25,8 +25,11 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const g = useMemo(() => computeGame(st), [st]);
   const plan = getPlan(st.activePlanId, st) || st.plans[0];
   const suggested = plan ? nextDay(st, plan) : undefined;
-  const [dayId, setDayId] = useState<string | undefined>(undefined);
-  const day = plan?.days.find(d => d.id === dayId) || suggested;
+  const home = st.settings.homePlanId && st.settings.homePlanId !== plan?.id ? getPlan(st.settings.homePlanId, st) : undefined;
+  const homeNext = home ? nextDay(st, home) : undefined;
+  const [pick, setPick] = useState<{ p: string; d: string } | undefined>(undefined);
+  const curPlan = (pick && getPlan(pick.p, st)) || plan;
+  const day = curPlan?.days.find(d => d.id === pick?.d) || suggested;
   const [minutes, setMinutes] = useState(st.profile.minutes || 75);
   const [quest, setQuest] = useState<Quest | null>(null);
   const [light, setLight] = useState(false);
@@ -42,7 +45,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const exs = (day ? applyBudget(day.exercises, light ? 60 : minutes) : []).map(e => light ? { ...e, sets: Math.max(2, e.sets - 1) } : e);
   const doneTodayW = st.workouts.filter(w => w.date === today && w.finishedAt);
   const trainedToday = doneTodayW.length > 0;
-  const thisDayDone = !!day && doneTodayW.some(w => w.planId === plan?.id && w.dayId === day.id);
+  const thisDayDone = !!day && doneTodayW.some(w => w.planId === curPlan?.id && w.dayId === day.id);
   const rec = useMemo(() => recoveryMap(st), [st]);
   const tired = day ? Array.from(new Set(exs.map(e => getExercise(e.exerciseId, st).muscle))).filter(m => rec[m] < 60) : [];
   const hello = (() => { const h = new Date().getHours(); return h < 5 ? 'Dobranoc' : h < 12 ? 'Dzień dobry' : h < 18 ? 'Cześć' : 'Dobry wieczór'; })();
@@ -88,13 +91,16 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       <div className="sec-title">Trening na dziś</div>
       {plan && day ? (
         <>
-          {plan.days.length > 1 && <div className="pills mb8">{plan.days.map(d => <button key={d.id} className={'pill' + (d.id === day.id ? ' on' : '')} onClick={() => setDayId(d.id)}>{d.name}{d.id === suggested?.id ? ' ★' : ''}</button>)}</div>}
+          {(plan.days.length > 1 || home) && <div className="pills mb8">
+            {plan.days.map(d => <button key={d.id} className={'pill' + (curPlan?.id === plan.id && d.id === day.id ? ' on' : '')} onClick={() => setPick({ p: plan.id, d: d.id })}>{d.name}{d.id === suggested?.id ? ' ★' : ''}</button>)}
+            {home && home.days.map(d => <button key={'h' + d.id} className={'pill' + (curPlan?.id === home.id && d.id === day.id ? ' on' : '')} onClick={() => setPick({ p: home.id, d: d.id })}>🏠 {d.name}{d.id === homeNext?.id ? ' ★' : ''}</button>)}
+          </div>}
           {trainedToday && !thisDayDone && <div className="small mb8" style={{ color: 'var(--green)' }}>✓ Dziś zrobione: {doneTodayW.map(w => w.name).join(', ')}. Poniżej następny trening.</div>}
-          <div className={'task big ' + (thisDayDone ? 'done' : '')} onClick={() => { if (!st.activeWorkoutId) { startWorkout(plan.id, day, minutes, light); haptic('medium'); } }}>
+          <div className={'task big ' + (thisDayDone ? 'done' : '')} onClick={() => { if (!st.activeWorkoutId) { startWorkout(curPlan!.id, day, minutes, light); haptic('medium'); } }}>
             <div className="bg g-orange" /><div className="art stk-art">{exs[0] && <Stickman ex={getExercise(exs[0].exerciseId, st)} size={120} thick />}</div><div className="shade" />
             <span className="tag or">{thisDayDone ? 'ZROBIONE ✓' : trainedToday ? 'NASTĘPNY ▶' : 'START ▶'}</span>
             <div className="body">
-              <div className="mono tiny" style={{ color: '#ffd2b0' }}>{plan.name}</div>
+              <div className="mono tiny" style={{ color: '#ffd2b0' }}>{curPlan?.name}</div>
               <h3>{day.name}</h3>
               <div className="meta"><span>🏋️ {exs.length} ćwiczeń</span><span>⏱ ~{estimateMinutes(exs)} min</span><span>📈 {exs.filter(e => e.priority === 'req').length} obowiązkowe</span></div>
             </div>

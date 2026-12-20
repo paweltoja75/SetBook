@@ -6,6 +6,8 @@
     "changes": [
       "Numer wersji w formacie MAJOR.MINOR.PATCH i ta lista zmian w Profilu",
       "Kroki tylko z zegarka (Health Connect): nie da się ich wpisać ręcznie, można zmienić tylko cel",
+      "Plan domowy obok A/B: gotowy „Dom A/B” pod drążek 3w1, poręcze, podstawkę do pompek, sztangę łamaną 2×5 kg i gumy; dni z 🏠 są na ekranie Dziś",
+      "Panel zamyka się gestem z listy tylko wtedy, gdy lista stoi na samej górze",
       "Dziś: 🔥 i ❄ prowadzą do serii w Lidze, LV i karta poziomu do Progresu",
       "Ćwiczenia z planu otwierają kartę ćwiczenia: stickman, technika, rekord, 1RM i historia",
       "Misje mówią, ile zostało; usunięta plakietka rangi, która dublowała poziom",
