@@ -136,7 +136,9 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
           <div key={q.id} className={'task' + (done ? ' done' : '')} onClick={() => setQuest(q)}>
             <div className={'bg ' + grad} /><div className="art"><Art k={art} /></div><div className="shade" />
             <div className="body"><h3>{q.title}</h3><div className="meta"><span>{fmtQ(v, q.unit)} / {fmtQ(q.target, q.unit)}</span>{q.id === 'steps' && st.health.today?.steps !== undefined && <span>⌚ z zegarka</span>}</div></div>
-            <button className={'check' + (done ? ' done' : '')} onClick={e => { e.stopPropagation(); setQ(q, done ? 0 : q.id === 'steps' || q.id === 'sleep' ? Math.max(v, q.target) : v + q.step >= q.target ? q.target : v + q.step); }} aria-label="Dodaj">{done ? '✓' : '+'}</button>
+            {q.id === 'steps'
+              ? <button className={'check' + (done ? ' done' : '')} onClick={e => { e.stopPropagation(); if (st.health.connected) syncHealth(false); else go('profile'); }} aria-label="Pobierz kroki z zegarka">{done ? '✓' : '⌚'}</button>
+              : <button className={'check' + (done ? ' done' : '')} onClick={e => { e.stopPropagation(); setQ(q, done ? 0 : q.id === 'sleep' ? Math.max(v, q.target) : v + q.step >= q.target ? q.target : v + q.step); }} aria-label="Dodaj">{done ? '✓' : '+'}</button>}
             <div className="bar" style={{ width: Math.min(100, v / q.target * 100) + '%' }} />
           </div>
         );
@@ -160,7 +162,9 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
 
       {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
 
-      {quest && <QuestSheet q={quest} value={log[quest.id] || 0} onSet={v => setQ(quest, v)} onClose={() => setQuest(null)} />}
+      {quest && (quest.id === 'steps'
+        ? <StepsSheet q={st.quests.find(x => x.id === 'steps') || quest} value={log.steps || 0} connected={st.health.connected} onClose={() => setQuest(null)} onConnect={() => { setQuest(null); go('profile'); }} />
+        : <QuestSheet q={quest} value={log[quest.id] || 0} onSet={v => setQ(quest, v)} onClose={() => setQuest(null)} />)}
     </>
   );
 }
@@ -178,6 +182,27 @@ function QuestSheet({ q, value, onSet, onClose }: { q: Quest; value: number; onS
       <label className="f">Wpisz dokładnie</label>
       <NumInput value={value || undefined} onChange={v => onSet(v || 0)} placeholder="0" />
       <button className="btn or block mt12" onClick={() => { onSet(Math.max(value, q.target)); onClose(); }}>Zalicz zadanie</button>
+    </Sheet>
+  );
+}
+
+/** Kroki tylko z zegarka (Health Connect). Ręcznie da się zmienić wyłącznie cel, nie wynik. */
+function StepsSheet({ q, value, connected, onClose, onConnect }: { q: Quest; value: number; connected: boolean; onClose: () => void; onConnect: () => void }) {
+  const setTarget = (n: number) => update(s => { const x = s.quests.find(y => y.id === 'steps'); if (x) x.target = Math.min(50000, Math.max(1000, Math.round(n / 500) * 500)); });
+  return (
+    <Sheet onClose={onClose} title="👣 Kroki">
+      <div className="center display" style={{ fontSize: 40 }}>{Math.round(value).toLocaleString('pl-PL')}</div>
+      <div className="center muted small">z {q.target.toLocaleString('pl-PL')} kroków · {connected ? 'dane z zegarka' : 'brak połączenia z zegarkiem'}</div>
+      <p className="small muted mt12">Kroków nie da się wpisać ręcznie. Liczy się tylko to, co zmierzy zegarek albo telefon przez Health Connect, żeby wynik był prawdziwy i motywował do ruszania się.</p>
+      {connected
+        ? <button className="btn or block mt8" onClick={() => syncHealth(false)}>⌚ Pobierz kroki z zegarka</button>
+        : <button className="btn or block mt8" onClick={onConnect}>⌚ Połącz Health Connect</button>}
+      <label className="f">Cel dzienny (kroki)</label>
+      <div className="row">
+        <button className="btn" onClick={() => setTarget(q.target - 1000)}>−1000</button>
+        <div className="grow center display" style={{ fontSize: 22 }}>{q.target.toLocaleString('pl-PL')}</div>
+        <button className="btn" onClick={() => setTarget(q.target + 1000)}>+1000</button>
+      </div>
     </Sheet>
   );
 }

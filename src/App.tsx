@@ -25,7 +25,7 @@ export async function syncHealth(silent = true) {
   update(st => {
     st.health.today = h;
     const log = st.questLog[d] || (st.questLog[d] = {});
-    if (h.steps !== undefined) log.steps = Math.max(log.steps || 0, h.steps);
+    if (h.steps !== undefined) log.steps = h.steps; // kroki tylko z zegarka, bez ręcznych wpisów
     if (h.sleepH !== undefined) log.sleep = Math.max(log.sleep || 0, h.sleepH);
     if (h.waterL !== undefined) log.water = Math.max(log.water || 0, h.waterL);
     if (h.proteinG !== undefined) log.protein = Math.max(log.protein || 0, h.proteinG);

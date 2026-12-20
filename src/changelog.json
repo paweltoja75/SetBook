@@ -5,6 +5,7 @@
     "title": "Wszystko klikalne i z sensem, numeracja wersji",
     "changes": [
       "Numer wersji w formacie MAJOR.MINOR.PATCH i ta lista zmian w Profilu",
+      "Kroki tylko z zegarka (Health Connect): nie da się ich wpisać ręcznie, można zmienić tylko cel",
       "Dziś: 🔥 i ❄ prowadzą do serii w Lidze, LV i karta poziomu do Progresu",
       "Ćwiczenia z planu otwierają kartę ćwiczenia: stickman, technika, rekord, 1RM i historia",
       "Misje mówią, ile zostało; usunięta plakietka rangi, która dublowała poziom",
