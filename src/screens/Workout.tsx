@@ -1,5 +1,6 @@
+import { MinuteDial, fmtMin, hoursLabel } from '../ui/Dial';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { useStore, getExercise, getPlan, getState } from '../store';
+import { useStore, getExercise, getPlan, getState, update } from '../store';
 import type { ExerciseLog, SetEntry, SetType, Workout } from '../types';
 import { EQUIP_LABEL, MUSCLE_LABEL, type Exercise } from '../data/exercises';
 import { addSet, discardWorkout, editWorkout, finishWorkout, lastSets, makeLog } from '../logic/ops';
@@ -312,8 +313,11 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
   const lvlUp = g.level > before.level;
   const newBadges = g.badges.filter(b => b.done && !before.badges.find(x => x.badge.id === b.badge.id)?.done);
   const sets = workout.exercises.reduce((n, e) => n + e.sets.filter(s => s.type !== 'warmup').length, 0);
+  const mins = st.workouts.find(w => w.id === workout.id)?.minutes ?? workout.minutes ?? 0;
+  const [dur, setDur] = useState(false);
   return (
     <div className="wo" style={{ zIndex: 50 }}>
+      {dur && <DurationSheet id={workout.id} value={mins} onClose={() => setDur(false)} />}
       <div className="wo-body" style={{ paddingTop: 30 }}>
         <div className="sum pop">
           <div className="mono tiny or">TRENING ZALICZONY</div>
@@ -321,9 +325,10 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
           <div className="xp display">+{xp} XP</div>
           {lvlUp && <div className="lvlup display">AWANS! POZIOM {g.level}</div>}
           <div className="stats4">
-            <div><b>{workout.minutes}</b><small>min</small></div><div><b>{sets}</b><small>serii</small></div>
+            <div onClick={() => setDur(true)} style={{ cursor: 'pointer' }}><b>{mins}</b><small>min ({hoursLabel(mins || 0)}) ✎</small></div><div><b>{sets}</b><small>serii</small></div>
             <div><b>{fmtTon(facts?.tonnage || 0)}</b><small>tonaż</small></div><div><b>{facts?.prs.length || 0}</b><small>rekordy</small></div>
           </div>
+          <button className="btn block mt8 small" onClick={() => setDur(true)}>⏱ Ustaw czas z zegarka</button>
           <div className="small muted">🔥 Seria: {g.streak.current} {g.streak.current === 1 ? "dzień" : "dni"} w planie · w tym tygodniu {g.streak.thisWeek}/{g.streak.target}</div>
         </div>
         {facts && facts.prs.length > 0 && <>
@@ -339,5 +344,17 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
         <button className="btn or block big mt16" onClick={onClose}>Super, dalej!</button>
       </div>
     </div>
+  );
+}
+
+/** Ręczne ustawienie czasu trwania treningu (np. z zegarka) pokrętłem minut. */
+export function DurationSheet({ id, value, onClose }: { id: string; value: number; onClose: () => void }) {
+  const [m, setM] = useState(Math.max(5, value || 60));
+  return (
+    <Sheet onClose={onClose} title="⏱ Czas trwania treningu">
+      <p className="small muted">Wpisz czas z zegarka (np. z treningu siłowego). Zapisze się do statystyk.</p>
+      <MinuteDial value={m} onChange={setM} min={5} max={360} />
+      <button className="btn or block big mt12" onClick={() => { update(s => { const w = s.workouts.find(x => x.id === id); if (w) w.minutes = m; }); toast('Zapisano czas: ' + fmtMin(m)); onClose(); }}>Zapisz {fmtMin(m)}</button>
+    </Sheet>
   );
 }

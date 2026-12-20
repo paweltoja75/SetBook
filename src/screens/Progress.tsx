@@ -1,3 +1,5 @@
+import { fmtMin, hoursLabel } from '../ui/Dial';
+import { DurationSheet } from './Workout';
 import { Insights } from './Insights';
 import { useMemo, useState } from 'react';
 import Stickman, { ExThumb } from '../ui/Stickman';
@@ -14,6 +16,7 @@ const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', '
 const short = (d: string) => { const x = parseDate(d); return x.getDate() + ' ' + MONTHS[x.getMonth()]; };
 
 export default function Progress() {
+  const [dur, setDur] = useState<string | null>(null);
   const [insights, setInsights] = useState(false);
   const st = useStore(s => s);
   const g = useMemo(() => computeGame(st), [st]);
@@ -55,7 +58,7 @@ export default function Progress() {
   const days = new Set(ws.map(w => w.date));
   const first = (month.getDay() + 6) % 7;
   const dim = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const avgMin = ws.filter(w => w.minutes && w.minutes < 300).reduce((s, w, _i, a) => s + (w.minutes || 0) / a.length, 0);
+  const avgMin = ws.filter(w => w.minutes && w.minutes <= 360).reduce((s, w, _i, a) => s + (w.minutes || 0) / a.length, 0);
 
   return (
     <>
@@ -74,7 +77,7 @@ export default function Progress() {
 
       <div className="stats4 tap">
         <div onClick={() => jump('p-hist')}><b>{g.sessions}</b><small>treningów ›</small></div><div onClick={() => jump('p-ton')}><b>{fmtTon(g.totalTonnage)}</b><small>tonaż ›</small></div>
-        <div onClick={() => setPrsOpen(true)}><b>{g.prs}</b><small>rekordów ›</small></div><div onClick={() => jump('p-hist')}><b>{Math.round(avgMin) || '–'}</b><small>śr. min ›</small></div>
+        <div onClick={() => setPrsOpen(true)}><b>{g.prs}</b><small>rekordów ›</small></div><div onClick={() => jump('p-hist')}><b>{Math.round(avgMin) || '–'}</b><small>śr. min{avgMin ? ' (' + hoursLabel(Math.round(avgMin)) + ')' : ''} ›</small></div>
       </div>
 
       <div className="sec-title">Siła w czasie</div>
@@ -131,17 +134,19 @@ export default function Progress() {
       {ws.slice(0, 60).map(w => (
         <div key={w.id} className="li" onClick={() => setOpen(w)}>
           <div className="ico" style={{ background: '#2a1407', fontSize: 13, fontWeight: 900, color: 'var(--or2)' }}>{parseDate(w.date).getDate()}<br /></div>
-          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {workoutTonnage(w, st) > 0 ? fmtTon(workoutTonnage(w, st)) : w.exercises.reduce((n, e) => n + e.sets.filter(x => x.done).reduce((r, x) => r + (x.reps || 0), 0), 0) + ' powt.'}{w.minutes ? ' · ' + w.minutes + ' min' : ''}</div></div>
+          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {workoutTonnage(w, st) > 0 ? fmtTon(workoutTonnage(w, st)) : w.exercises.reduce((n, e) => n + e.sets.filter(x => x.done).reduce((r, x) => r + (x.reps || 0), 0), 0) + ' powt.'}{w.minutes ? ' · ' + fmtMin(w.minutes) : ''}</div></div>
         </div>
       ))}
       {!ws.length && <div className="card muted small">Tu pojawią się Twoje treningi.</div>}
 
       {open && <Sheet onClose={() => setOpen(null)} title={open.name + ' · ' + short(open.date)}>
-        <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.minutes ? ' · ' + open.minutes + ' min' : ''}{open.legacy ? ' · ze starej wersji' : ''}</div>
+        <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.legacy ? ' · ze starej wersji' : ''}</div>
+        <button className="btn block small mb8" onClick={() => setDur(open.id)}>⏱ Czas: {fmtMin(st.workouts.find(x => x.id === open.id)?.minutes)} · zmień</button>
         {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(x, s)).join(' · ')}</div></div></div>; })}
         {open.notes && <div className="card small mt8">📝 {open.notes}</div>}
         <DeleteButton onDelete={() => { deleteWorkout(open.id); setOpen(null); toast('Usunięto trening'); }} />
       </Sheet>}
+      {dur && <DurationSheet id={dur} value={st.workouts.find(x => x.id === dur)?.minutes || 60} onClose={() => setDur(null)} />}
       {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
       {muscle && <MuscleSheet m={muscle} sets={Math.round(vol[muscle] || 0)} rec={rec[muscle]} onClose={() => setMuscle(null)} onEx={id => { setMuscle(null); setHist(id); }} />}
       {prsOpen && <Sheet onClose={() => setPrsOpen(false)} title={'🏆 Rekordy (' + g.prs + ')'}>

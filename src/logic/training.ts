@@ -164,11 +164,16 @@ export function nextDay(st: AppState, plan: Plan): PlanDay {
 
 /** 60 min = obowiązkowe, 75 = + jedno opcjonalne, 90+ = wszystko */
 export function applyBudget(exs: PlanExercise[], minutes: number): PlanExercise[] {
-  if (minutes >= 90) return exs;
+  // Obowiązkowe zawsze, opcjonalne po kolei, dopóki mieszczą się w czasie.
   const req = exs.filter(e => e.priority === 'req');
-  const opt = exs.filter(e => e.priority === 'opt');
-  if (minutes <= 60) return req.length ? req : exs.slice(0, 4);
-  return req.concat(opt.slice(0, 1));
+  const base = req.length ? req : exs.slice(0, 4);
+  const out = [...base];
+  for (const e of exs) {
+    if (out.includes(e)) continue;
+    if (estimateMinutes([...out, e]) > minutes) break;
+    out.push(e);
+  }
+  return exs.filter(e => out.includes(e));
 }
 
 export function estimateMinutes(exs: PlanExercise[]): number {

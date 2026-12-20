@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.6.0",
+    "date": "2026-12-20",
+    "title": "Pokrętło czasu treningu",
+    "changes": [
+      "Czas treningu ustawiasz obrotowym pokrętłem co 1 minutę (przeciągnij w bok, przyciski ±1 i ±5 albo stuknij liczbę i wpisz). Nad liczbą widać godziny, np. (2,5 h).",
+      "Plan na dziś sam dobiera opcjonalne ćwiczenia do ustawionego czasu, minuta po minucie, zamiast stałych progów 60/75/90.",
+      "Po treningu i w historii możesz ustawić prawdziwy czas z zegarka. Trafia do statystyk.",
+      "Czas treningu wszędzie pokazuje się w minutach z godzinami w nawiasie."
+    ]
+  },
+  {
     "version": "3.5.0",
     "date": "2026-12-20",
     "title": "Pełna dieta, analiza, droga 66 dni, sezon z motywami",
