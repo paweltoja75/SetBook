@@ -31,6 +31,7 @@ function defaultState(): AppState {
     body: [],
     game: { freezes: 1, freezeUsedWeeks: [], seenBadges: [] },
     friends: [],
+    meals: [],
     health: { connected: false }
   };
 }

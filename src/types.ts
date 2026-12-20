@@ -92,6 +92,7 @@ export interface Profile {
 export interface Settings {
   restSec: number;
   homePlanId?: string; // drugi plan obok głównego, np. trening w domu
+  geminiKey?: string;  // własny darmowy klucz Gemini do analizy posiłków (nie trafia do kopii)
   autoRest: boolean;
   vibrate: boolean;
   remindersOn: boolean;
@@ -124,8 +125,12 @@ export interface AppState {
   game: GameState;
   activeWorkoutId?: string;
   friends: Friend[];
+  meals: Meal[];
   health: { connected: boolean; today?: { steps?: number; sleepH?: number; restingHr?: number; weight?: number; activeKcal?: number; waterL?: number; proteinG?: number; fetchedAt: number } };
 }
+
+/** Posiłek dodany ze zdjęcia, głosu albo tekstu (wartości szacuje AI, można poprawić). */
+export interface Meal { id: string; date: string; at: number; name: string; kcal: number; protein: number; fat: number; carbs: number; source: 'photo' | 'voice' | 'text'; items?: { name: string; grams?: number; kcal: number }[] }
 
 /** Wyniki znajomego wczytane z kodu (liga bez serwera). */
 export interface FriendCard {

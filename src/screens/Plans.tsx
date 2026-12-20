@@ -6,6 +6,7 @@ import { estimateMinutes } from '../logic/training';
 import { MUSCLE_LABEL, EQUIP_LABEL } from '../data/exercises';
 import { I, NumInput, Sheet, toast } from '../ui/common';
 import Picker from './Picker';
+import { adaptToHome } from '../logic/home';
 import { ExerciseHistory } from './Progress';
 
 export default function Plans() {
@@ -34,6 +35,11 @@ export default function Plans() {
         {p.id !== activeId && (p.id === homeId
           ? <button className="btn" onClick={() => { update(s => { s.settings.homePlanId = undefined; }); toast('Usunięto plan domowy z ekranu Dziś'); }}>🏠 Usuń z domu</button>
           : <button className="btn" onClick={() => { update(s => { s.settings.homePlanId = p.id; }); toast('🏠 Plan domowy: ' + p.name + '. Jego dni są na ekranie Dziś obok głównego.'); }}>🏠 Jako domowy</button>)}
+        {p.id !== 'preset_home_ab' && !p.name.endsWith(' (dom)') && <button className="btn" onClick={() => {
+          const { plan, swapped } = adaptToHome(p, 'plan_' + uid());
+          update(s => { s.plans.push(plan); s.settings.homePlanId = plan.id; });
+          toast(`🏠 Utworzono „${plan.name}”: ${swapped} ćwiczeń podmienionych na domowe. Jest na ekranie Dziś; możesz go edytować.`, 5000);
+        }}>🏠 Dopasuj do domu</button>}
         {p.preset ? <button className="btn" onClick={() => copy(p)}>Kopiuj i edytuj</button> : <button className="btn" onClick={() => setEdit(structuredClone(p))}>Edytuj</button>}
         <details className="grow"><summary className="small muted" style={{ padding: '10px 4px' }}>Pokaż ćwiczenia</summary>
           {p.days.map(d => <div key={d.id} className="mt8"><b className="small">{d.name}</b> <span className="muted tiny">~{estimateMinutes(d.exercises)} min</span>
@@ -47,7 +53,7 @@ export default function Plans() {
   return (
     <>
       <div className="topbar"><h1 className="h2 display">Plany</h1><button className="btn or ml-auto" onClick={newPlan}>+ Nowy plan</button></div>
-      <div className="card tight small muted mt8">Główny plan to Twoja siłownia (A/B). 🏠 Plan domowy to drugi zestaw dni na ekranie Dziś, gdy trenujesz w domu. Gotowy plan „Dom A/B” jest dopasowany do Twojego sprzętu; „Kopiuj i edytuj”, żeby go zmienić.</div>
+      <div className="card tight small muted mt8">Główny plan to Twoja siłownia (A/B). 🏠 Plan domowy to drugi zestaw dni na ekranie Dziś, gdy trenujesz w domu. Gotowy plan „Dom A/B” jest dopasowany do Twojego sprzętu. Przy każdym innym planie „🏠 Dopasuj do domu” robi jego domową wersję.</div>
       <div className="sec-title" style={{ marginTop: 6 }}>Twoje plany</div>
       {own.length ? own.map(card) : <div className="card muted small">Nie masz jeszcze własnego planu. Stwórz go od zera albo skopiuj gotowy i zmień pod siebie.</div>}
       <div className="sec-title">Gotowe programy</div>

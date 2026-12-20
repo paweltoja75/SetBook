@@ -68,12 +68,12 @@ export const PRESET_PLANS: Plan[] = [
   {
     id: 'preset_home_ab',
     name: 'Dom A/B: drążek, poręcze, sztanga łamana, gumy',
-    description: 'Domowa wersja planu A/B pod sprzęt: drążek 3w1 z poręczami, podstawka do pompek z uchwytami, sztanga łamana z 2×5 kg i gumy. Ciężar do pompek, dipów, podciągania i przysiadów: talerze w plecaku (5 lub 10 kg).',
+    description: 'Domowa wersja planu A/B pod sprzęt: drążek 3w1 z poręczami, podstawka do pompek z uchwytami, sztanga łamana z 2×5 kg i gumy. Ciężar do pompek, dipów, podciągania i przysiadów: 5 lub 10 kg (2×5) w plecaku albo zawieszone na gumie przy kolanach, bez pasa.',
     preset: true,
     days: [
       { id: 'HA', name: 'Dom A', exercises: [
-        ex('squat_backpack', 4, 8, 12, 'req', 120), ex('pushup_handles', 4, 8, 15, 'req', 120), ex('pullup_weighted', 4, 5, 8, 'req', 150), ex('ez_ohp', 3, 8, 12, 'req', 90),
-        ex('ez_row', 3, 8, 12, 'opt', 90), ex('curl_ez', 3, 8, 12, 'opt', 75), ex('band_pushdown', 3, 12, 15, 'opt', 60), ex('captain_chair', 3, 10, 15, 'opt', 60)
+        ex('squat_backpack', 4, 8, 12, 'req', 120), ex('pushup_handles', 4, 8, 15, 'req', 120), ex('pullup_plate_band', 4, 5, 8, 'req', 150), ex('ez_ohp', 3, 8, 12, 'req', 90),
+        ex('ez_row', 3, 8, 12, 'opt', 90), ex('curl_ez', 3, 8, 12, 'opt', 75), ex('band_pushdown', 3, 12, 15, 'opt', 60), ex('captain_chair', 3, 10, 15, 'opt', 60), ex('band_chest_stretch', 2, 30, 45, 'opt', 30)
       ] },
       { id: 'HB', name: 'Dom B', exercises: [
         ex('ez_rdl', 4, 8, 12, 'req', 120), ex('pullup_neutral', 4, 5, 10, 'req', 150), ex('pushup_handles_decline', 3, 8, 12, 'req', 90), ex('dips_weighted', 3, 6, 10, 'req', 120),
