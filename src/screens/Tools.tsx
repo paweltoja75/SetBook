@@ -8,8 +8,9 @@ import { speak, stopSpeaking, polishVoices, type Voice } from '../logic/tts';
 import { AMBIENTS, startAmbient, stopAmbient, bell, type Ambient } from '../logic/ambient';
 import { listenOnce } from '../logic/voice';
 import { haptic, notifyAt, cancelNotifications, N_FOCUS } from '../native';
-import { Sheet, toast, Stepper } from '../ui/common';
+import { Sheet, toast, Stepper, Full } from '../ui/common';
 import type { ToolKind, JournalEntry } from '../types';
+import { DietScreen } from './Diet';
 
 const WD = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb'];
 function when(at: number) {
@@ -18,15 +19,75 @@ function when(at: number) {
 }
 
 /** Zapisuje sesję. Oddech i medytacja wpisują minuty do zadania dnia „Wycisz głowę”. */
-export function logTool(tool: ToolKind, min: number, name: string) {
-  const d = todayStr();
+export function logTool(tool: ToolKind, min: number, name: string, extra?: { breaths?: number }): string {
+  const d = todayStr(), id = uid();
   update(s => {
-    (s.tools ||= []).push({ id: uid(), tool, at: Date.now(), date: d, min, name });
+    (s.tools ||= []).push({ id, tool, at: Date.now(), date: d, min, name, ...extra });
     if (tool === 'breath' || tool === 'meditate') { const l = (s.questLog[d] ||= {}); l.calm = (l.calm || 0) + min; }
   });
+  return id;
 }
 
-type Open = null | 'meditate' | 'breath' | 'focus' | 'journal';
+/** Statystyki narzędzia: liczba sesji, minuty, seria dni z rzędu. */
+function toolStats(list: { tool: ToolKind; date: string; min: number }[], k: ToolKind) {
+  const own = list.filter(t => t.tool === k);
+  const days = new Set(own.map(t => t.date));
+  let streak = 0; const d = new Date();
+  if (!days.has(todayStr(d))) d.setDate(d.getDate() - 1);
+  while (days.has(todayStr(d))) { streak++; d.setDate(d.getDate() - 1); }
+  return { sessions: own.length, minutes: own.reduce((a, t) => a + t.min, 0), streak };
+}
+
+const TOOL_NAME: Record<ToolKind, string> = { meditate: 'Medytacja', breath: 'Oddech', focus: 'Skupienie' };
+
+/** Ekran po sesji: statystyki, nastrój po sesji, jeszcze raz albo gotowe. */
+function SessionDone({ tool, sessionId, line, breaths, onAgain, onClose }: { tool: ToolKind; sessionId?: string; line: string; breaths?: number; onAgain: () => void; onClose: () => void }) {
+  const tools = useStore(s => s.tools || []);
+  const cur = tools.find(t => t.id === sessionId);
+  const st = toolStats(tools, tool);
+  const setMood = (m: number) => { if (sessionId) update(s => { const t = (s.tools || []).find(x => x.id === sessionId); if (t) t.mood = m; }); haptic('light'); };
+  return (
+    <div className="full med">
+      <div className="full-body" style={{ textAlign: 'center', paddingTop: 50 }}>
+        <div className="display" style={{ fontSize: 34 }}>Sesja zakończona</div>
+        <p className="muted small">{line}</p>
+        <div className="stats2 mt16" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+          {breaths !== undefined ? <div className="card tight"><div className="display" style={{ fontSize: 22 }}>{breaths}</div><div className="tiny muted">ODDECHÓW</div></div>
+            : <div className="card tight"><div className="display" style={{ fontSize: 22 }}>{st.sessions}</div><div className="tiny muted">SESJI RAZEM</div></div>}
+          <div className="card tight"><div className="display" style={{ fontSize: 22 }}>{cur?.min ?? 0}</div><div className="tiny muted">MINUT</div></div>
+          <div className="card tight"><div className="display" style={{ fontSize: 22 }}>{st.streak}</div><div className="tiny muted">DNI Z RZĘDU</div></div>
+        </div>
+        {sessionId && <div className="card mt12"><div className="tiny muted" style={{ letterSpacing: 1.5 }}>JAK SIĘ TERAZ CZUJESZ?</div>
+          <div className="between mt8">{MOODS.map(([v, e, l]) => <button key={v} className={'mood' + (cur?.mood === v ? ' on' : '')} onClick={() => setMood(v)}><span style={{ fontSize: 24 }}>{e}</span><span className="tiny">{l}</span></button>)}</div></div>}
+        {tool !== 'focus' && sessionId && <div className="tiny muted mt8">✓ Wpisane do zadania dnia „Wycisz głowę”</div>}
+        <button className="btn block mt16" onClick={onAgain}>Zrób jeszcze raz</button>
+        <button className="btn or big block mt8" onClick={onClose}>Gotowe</button>
+      </div>
+    </div>
+  );
+}
+
+function HistorySheet({ tool, onClose }: { tool: ToolKind; onClose: () => void }) {
+  const tools = useStore(s => s.tools || []);
+  const st = toolStats(tools, tool);
+  const list = tools.filter(t => t.tool === tool).sort((a, b) => b.at - a.at).slice(0, 30);
+  return (
+    <Sheet title={'Historia: ' + TOOL_NAME[tool]} onClose={onClose}>
+      <div className="stats2" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+        <div className="card tight"><div className="display" style={{ fontSize: 20 }}>{st.sessions}</div><div className="tiny muted">SESJI</div></div>
+        <div className="card tight"><div className="display" style={{ fontSize: 20 }}>{st.minutes}</div><div className="tiny muted">MINUT RAZEM</div></div>
+        <div className="card tight"><div className="display" style={{ fontSize: 20 }}>{st.streak}</div><div className="tiny muted">DNI Z RZĘDU</div></div>
+      </div>
+      <div className="sec-title">Ostatnie</div>
+      {!list.length && <div className="small muted">Jeszcze nic. Pierwsza sesja pojawi się tutaj.</div>}
+      {list.map(t => <div key={t.id} className="li mt8"><div className="grow"><div className="t">{t.name}</div><div className="s">{when(t.at)} · {new Date(t.at).toTimeString().slice(0, 5)} · {t.min} min{t.breaths ? ' · ' + t.breaths + ' oddechów' : ''}</div></div>{t.mood && <span style={{ fontSize: 20 }}>{MOODS.find(m => m[0] === t.mood)?.[1]}</span>}</div>)}
+    </Sheet>
+  );
+}
+
+function HistBtn({ onClick }: { onClick: () => void }) { return <button className="chip" style={{ marginLeft: 'auto' }} onClick={onClick}>🕘 Historia</button>; }
+
+type Open = null | 'meditate' | 'breath' | 'focus' | 'journal' | 'diet';
 
 export default function Tools({ go }: { go: (t: Tab) => void }) {
   const st = useStore(s => s);
@@ -36,7 +97,7 @@ export default function Tools({ go }: { go: (t: Tab) => void }) {
   const last = (k: ToolKind) => tools.filter(t => t.tool === k).sort((a, b) => b.at - a.at)[0];
   const today = todayStr();
   const minToday = (k: ToolKind) => tools.filter(t => t.tool === k && t.date === today).reduce((a, t) => a + t.min, 0);
-  const tot = dayTotals(st.meals || [], today), kcal = dailyTargets(st.profile).kcal;
+  const tot = dayTotals(st.meals || [], today), kcal = dailyTargets(st.profile, st.settings).kcal;
   const lastW = [...st.workouts].filter(w => w.finishedAt).sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0))[0];
   const lastJ = [...(st.journal || [])].sort((a, b) => b.at - a.at)[0];
   const trainedToday = st.workouts.some(w => w.date === today && w.finishedAt);
@@ -50,7 +111,7 @@ export default function Tools({ go }: { go: (t: Tab) => void }) {
     { k: 'breath', icon: '🌬️', grad: '#1e7bd6,#5fc8ff', title: 'Oddech', sub: last('breath') ? 'Ostatnio ' + when(last('breath')!.at) + ' · ' + last('breath')!.min + ' min' : '5 technik', on: () => setOpen('breath') },
     { k: 'workout', icon: '🏋️', grad: '#ff6a1a,#ffb347', title: 'Trening', sub: lastW ? 'Ostatni ' + when(lastW.finishedAt || Date.now()) : 'Zacznij pierwszy', on: () => go('today') },
     { k: 'focus', icon: '⏱️', grad: '#d63a3a,#ff7a6b', title: 'Skupienie', sub: minToday('focus') ? minToday('focus') + ' min dziś' : 'Timer pracy i nauki', on: () => setOpen('focus') },
-    { k: 'diet', icon: '🍽️', grad: '#2f9a4a,#8fd16a', title: 'Dieta', sub: Math.round(tot.kcal) + ' / ' + kcal + ' kcal', on: () => { go('today'); setTimeout(() => document.getElementById('diet')?.scrollIntoView({ behavior: 'smooth' }), 150); } },
+    { k: 'diet', icon: '🍽️', grad: '#2f9a4a,#8fd16a', title: 'Dieta', sub: Math.round(tot.kcal) + ' / ' + kcal + ' kcal', on: () => setOpen('diet') },
     { k: 'journal', icon: '📓', grad: '#8a5a2b,#e0a96d', title: 'Dziennik', sub: lastJ ? 'Ostatnio ' + when(lastJ.at) : 'Pytanie dnia i nastrój', on: () => setOpen('journal') }
   ];
 
@@ -83,15 +144,7 @@ export default function Tools({ go }: { go: (t: Tab) => void }) {
       {open === 'breath' && <BreathScreen onClose={() => setOpen(null)} />}
       {open === 'focus' && <FocusScreen onClose={() => setOpen(null)} />}
       {open === 'journal' && <JournalScreen onClose={() => setOpen(null)} />}
-    </div>
-  );
-}
-
-function Full({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div className="full">
-      <div className="full-head"><button className="btn ghost" onClick={onClose} aria-label="Wróć">‹</button><div className="display" style={{ fontSize: 20 }}>{title}</div></div>
-      <div className="full-body">{children}</div>
+      {open === 'diet' && <DietScreen onClose={() => setOpen(null)} />}
     </div>
   );
 }
@@ -110,13 +163,15 @@ function MeditateScreen({ onClose, initial }: { onClose: () => void; initial?: M
   const [rate, setRate] = useState(0.9);
   const [amb, setAmb] = useState<Ambient>('rain');
   const [running, setRunning] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [hist, setHist] = useState(false);
   useEffect(() => { polishVoices().then(setVoices); const t = setTimeout(() => polishVoices().then(setVoices), 800); return () => clearTimeout(t); }, []);
-  if (done) return <Full title="Medytacja" onClose={onClose}><DoneCard text={`${sess.title} zakończona. Minuty wpisane do zadań dnia.`} onClose={onClose} /></Full>;
-  if (running) return <MeditatePlayer sess={sess} voice={voice} rate={rate} amb={amb} onEnd={ok => { setRunning(false); if (ok) setDone(true); }} />;
+  if (done !== null) return <SessionDone tool="meditate" sessionId={done || undefined} line={sess.title + '. Zostań chwilę w ciszy, zanim wrócisz do dnia.'} onAgain={() => { setDone(null); setRunning(true); }} onClose={onClose} />;
+  if (running) return <MeditatePlayer sess={sess} voice={voice} rate={rate} amb={amb} onEnd={id => { setRunning(false); if (id !== null) setDone(id); }} />;
   return (
     <Full title="Medytacja" onClose={onClose}>
-      <div className="sec-title">Sesja</div>
+      <div className="row"><div className="sec-title">Sesja</div><HistBtn onClick={() => setHist(true)} /></div>
+      {hist && <HistorySheet tool="meditate" onClose={() => setHist(false)} />}
       {SESSIONS.map(s => (
         <button key={s.id} className={'opt row' + (s.id === sess.id ? ' on' : '')} style={{ width: '100%', marginBottom: 8 }} onClick={() => setSess(s)}>
           <span style={{ fontSize: 26 }}>{s.icon}</span><span className="grow" style={{ textAlign: 'left' }}><b>{s.title}</b><br /><span className="tiny muted">{s.sub}</span></span><span className="chip">{Math.round(sessionSec(s) / 60)} min</span>
@@ -135,7 +190,9 @@ function MeditateScreen({ onClose, initial }: { onClose: () => void; initial?: M
   );
 }
 
-function MeditatePlayer({ sess, voice, rate, amb, onEnd }: { sess: MindSession; voice?: number; rate: number; amb: Ambient; onEnd: (completed: boolean) => void }) {
+function MeditatePlayer({ sess, voice, rate, amb, onEnd }: { sess: MindSession; voice?: number; rate: number; amb: Ambient; onEnd: (sessionId: string | null) => void }) {
+  const textSize = useStore(s => s.settings.medTextSize) || 21;
+  const [guide, setGuide] = useState(false);
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [elapsed, setElapsed] = useState(0);
@@ -144,8 +201,9 @@ function MeditatePlayer({ sess, voice, rate, amb, onEnd }: { sess: MindSession; 
 
   const finish = (completed: boolean) => {
     tok.current++; stopSpeaking(); stopAmbient();
-    if (completed || el.current >= 60) { bell(); logTool('meditate', Math.max(1, Math.round(el.current / 60)), sess.title); }
-    onEnd(completed);
+    let id: string | null = null;
+    if (completed || el.current >= 60) { bell(); id = logTool('meditate', Math.max(1, Math.round(el.current / 60)), sess.title); }
+    onEnd(completed || id ? (id || '') : null);
   };
   const run = async (from: number) => {
     const t = ++tok.current; setPlaying(true);
@@ -169,10 +227,15 @@ function MeditatePlayer({ sess, voice, rate, amb, onEnd }: { sess: MindSession; 
 
   return (
     <div className="full med">
-      <div className="full-head"><button className="btn ghost" onClick={() => finish(false)} aria-label="Zakończ">‹</button><div className="grow" style={{ textAlign: 'center' }}><div className="tiny muted" style={{ letterSpacing: 2 }}>MEDYTACJA</div><div className="small">{sess.title} · {Math.round(total / 60)} min</div></div><span style={{ width: 40 }} /></div>
+      <div className="full-head"><button className="btn ghost" onClick={() => finish(false)} aria-label="Zakończ">‹</button><div className="grow" style={{ textAlign: 'center' }}><div className="tiny muted" style={{ letterSpacing: 2 }}>MEDYTACJA</div><div className="small">{sess.title} · {Math.round(total / 60)} min</div></div><button className="chip" onClick={() => setGuide(true)}>Aa Tekst</button></div>
       <div className="captions">
-        {sess.lines.map((l, i) => Math.abs(i - idx) <= 2 && <p key={i} className={i === idx ? 'now' : ''} onClick={() => jump(i)}>{l[0]}</p>)}
+        {sess.lines.map((l, i) => Math.abs(i - idx) <= 2 && <p key={i} className={i === idx ? 'now' : ''} style={i === idx ? { fontSize: textSize } : { fontSize: Math.round(textSize * 0.72) }} onClick={() => jump(i)}>{l[0]}</p>)}
       </div>
+      {guide && <Sheet title="Tekst sesji" onClose={() => setGuide(false)}>
+        <label className="f">Rozmiar tekstu</label>
+        <input type="range" min={16} max={30} value={textSize} onChange={e => update(s => { s.settings.medTextSize = Number(e.target.value); })} style={{ padding: 0, accentColor: 'var(--or)' }} />
+        {sess.lines.map((l, i) => <p key={i} onClick={() => { jump(i); setGuide(false); }} style={{ fontSize: Math.round(textSize * 0.72), color: i === idx ? 'var(--text)' : 'var(--muted)', fontWeight: i === idx ? 700 : 400 }}>{l[0]}</p>)}
+      </Sheet>}
       <div className="card med-ctrl">
         <div className="row" style={{ justifyContent: 'center', gap: 28 }}>
           <button className="btn ghost round" onClick={() => jump(idx - 1)} aria-label="Poprzednie zdanie">⏮</button>
@@ -187,29 +250,30 @@ function MeditatePlayer({ sess, voice, rate, amb, onEnd }: { sess: MindSession; 
   );
 }
 
-function DoneCard({ text, onClose }: { text: string; onClose: () => void }) {
-  return <div style={{ textAlign: 'center', paddingTop: 60 }}><div style={{ fontSize: 64 }}>✅</div><div className="display mt12" style={{ fontSize: 22 }}>Gotowe</div><p className="muted">{text}</p><button className="btn or big block mt16" onClick={onClose}>Wróć do narzędzi</button></div>;
-}
-
 // ---------------- Oddech ----------------
 function BreathScreen({ onClose }: { onClose: () => void }) {
-  const [pat, setPat] = useState<BreathPattern>(BREATHS[0]);
+  const lastId = useStore(s => [...(s.tools || [])].filter(t => t.tool === 'breath').sort((a, b) => b.at - a.at)[0]?.name);
+  const lastPat = BREATHS.find(b => b.name === lastId);
+  const [pat, setPat] = useState<BreathPattern>(lastPat || BREATHS[0]);
+  const [hist, setHist] = useState(false);
+  const [last, setLast] = useState<{ id?: string; breaths: number } | null>(null);
   const [min, setMin] = useState(2);
   const [amb, setAmb] = useState<Ambient>('none');
   const [cues, setCues] = useState(true);
   const [info, setInfo] = useState<BreathPattern | null>(null);
   const [running, setRunning] = useState(false);
-  const [done, setDone] = useState(false);
-  if (done) return <Full title="Oddech" onClose={onClose}><DoneCard text={`${pat.name}: ${min} min. Minuty wpisane do zadań dnia.`} onClose={onClose} /></Full>;
-  if (running) return <BreathPlayer pat={pat} min={min} amb={amb} cues={cues} onEnd={ok => { setRunning(false); if (ok) setDone(true); }} />;
+  if (last) return <SessionDone tool="breath" sessionId={last.id} breaths={last.breaths} line="Zostań tu chwilę. Zauważ, jak teraz oddychasz." onAgain={() => { setLast(null); setRunning(true); }} onClose={onClose} />;
+  if (running) return <BreathPlayer pat={pat} min={min} amb={amb} cues={cues} onEnd={r => { setRunning(false); if (r) setLast(r); }} />;
   return (
     <Full title="Oddech" onClose={onClose}>
-      <div className="sec-title">Technika</div>
+      <div className="row"><div className="sec-title">Technika</div><HistBtn onClick={() => setHist(true)} /></div>
+      {hist && <HistorySheet tool="breath" onClose={() => setHist(false)} />}
       <div className="opt-grid">
         {BREATHS.map(b => (
           <button key={b.id} className={'opt' + (b.id === pat.id ? ' on' : '')} onClick={() => setPat(b)}>
             <div className="between"><b style={{ fontSize: 17 }}>{b.name}</b><span className="chip" onClick={e => { e.stopPropagation(); setInfo(b); }}>i</span></div>
             <span className="tiny muted">{b.sub}</span>
+            {lastPat?.id === b.id && <span className="tiny or">● ostatnio</span>}
           </button>
         ))}
       </div>
@@ -225,43 +289,60 @@ function BreathScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-function BreathPlayer({ pat, min, amb, cues, onEnd }: { pat: BreathPattern; min: number; amb: Ambient; cues: boolean; onEnd: (ok: boolean) => void }) {
+function BreathPlayer({ pat, min, amb, cues, onEnd }: { pat: BreathPattern; min: number; amb: Ambient; cues: boolean; onEnd: (r: { id?: string; breaths: number } | null) => void }) {
+  const cycle = pat.phases.reduce((a, p) => a + p[1], 0);
+  const totalBreaths = Math.max(1, Math.round(min * 60 / cycle));
+  const [count, setCount] = useState(3);
   const [ph, setPh] = useState(0);
+  const [breaths, setBreaths] = useState(0);
   const [left, setLeft] = useState(min * 60);
   const [scale, setScale] = useState(0.55);
-  const end = useRef(Date.now() + min * 60000);
-  const startAt = useRef(Date.now());
+  const [mute, setMute] = useState(!cues);
+  const muteRef = useRef(!cues);
+  const end = useRef(0), startAt = useRef(0), br = useRef(0);
   const stop = (ok: boolean) => {
     stopAmbient(); stopSpeaking();
-    const m = Math.round((Date.now() - startAt.current) / 60000);
-    if (ok || m >= 1) { bell(); logTool('breath', Math.max(1, ok ? min : m), pat.name); }
-    onEnd(ok);
+    const m = startAt.current ? Math.round((Date.now() - startAt.current) / 60000) : 0;
+    if (ok || m >= 1) { bell(); onEnd({ id: logTool('breath', Math.max(1, ok ? min : m), pat.name, { breaths: br.current }), breaths: br.current }); }
+    else onEnd(br.current ? { breaths: br.current } : null);
   };
   useEffect(() => {
     startAmbient(amb, 0.3);
     let i = 0, tm = 0;
     const step = () => {
-      if (Date.now() >= end.current) { stop(true); return; }
-      const [name, sec] = pat.phases[i % pat.phases.length];
-      setPh(i % pat.phases.length);
+      const k = i % pat.phases.length;
+      if (k === 0 && i > 0) { br.current++; setBreaths(br.current); }
+      if (br.current >= totalBreaths) { stop(true); return; }
+      const [name, sec] = pat.phases[k];
+      setPh(k);
       if (name === 'Wdech') setScale(1); else if (name === 'Wydech') setScale(0.55);
-      if (cues) speak(name.toLowerCase(), { rate: 0.85 }); haptic('light');
+      if (!muteRef.current) speak(name.toLowerCase(), { rate: 0.85 });
+      haptic('light');
       i++; tm = window.setTimeout(step, sec * 1000);
     };
-    const first = window.setTimeout(step, 600);
-    const tick = setInterval(() => setLeft(Math.max(0, Math.round((end.current - Date.now()) / 1000))), 500);
-    return () => { clearTimeout(first); clearTimeout(tm); clearInterval(tick); stopAmbient(); stopSpeaking(); };
+    // Odliczanie 3-2-1 przed startem
+    let c = 3; const cd = window.setInterval(() => {
+      c--; setCount(c);
+      if (c <= 0) { clearInterval(cd); startAt.current = Date.now(); end.current = Date.now() + totalBreaths * cycle * 1000; step(); }
+    }, 1000);
+    const tick = setInterval(() => { if (end.current) setLeft(Math.max(0, Math.round((end.current - Date.now()) / 1000))); }, 500);
+    return () => { clearInterval(cd); clearTimeout(tm); clearInterval(tick); stopAmbient(); stopSpeaking(); };
   }, []);
   const [name, sec] = pat.phases[ph];
   return (
     <div className="full med">
       <div className="full-head"><button className="btn ghost" onClick={() => stop(false)}>‹</button><div className="grow" style={{ textAlign: 'center' }}><div className="tiny muted" style={{ letterSpacing: 2 }}>ODDECH</div><div className="small">{pat.name} · {pat.sub}</div></div><span style={{ width: 40 }} /></div>
       <div className="breath-wrap">
-        <div className="breath-ring"><div className="breath-ball" style={{ transform: `scale(${scale})`, transitionDuration: sec + 's' }} /></div>
-        <div className="display breath-label">{name}</div>
-        <div className="muted">{String(sec).replace('.', ',')} s</div>
+        <div className="breath-ring"><div className="breath-ball" style={{ transform: `scale(${count > 0 ? 0.45 : scale})`, transitionDuration: (count > 0 ? 0.4 : sec) + 's' }} /></div>
+        <div className="display breath-label">{count > 0 ? count : name}</div>
+        <div className="muted">{count > 0 ? 'Przygotuj się' : String(sec).replace('.', ',') + ' s'}</div>
+        {count <= 0 && <div className="phase-dots mt12">{pat.phases.map((p, i) => <span key={i} className={i === ph ? 'on' : ''}>{p[0] === 'Wdech' ? '↑' : p[0] === 'Wydech' ? '↓' : '‖'}</span>)}</div>}
       </div>
-      <div className="card med-ctrl" style={{ textAlign: 'center' }}><div className="display" style={{ fontSize: 26 }}>{fmt(left)}</div><button className="btn block mt12" onClick={() => stop(false)}>Zakończ</button></div>
+      <div className="card med-ctrl">
+        <div className="between small"><span>{breaths} z {totalBreaths} oddechów</span><span className="muted">{fmt(left)} zostało</span></div>
+        <div style={{ height: 4, background: '#2a2a2e', borderRadius: 2, marginTop: 8 }}><div style={{ height: 4, borderRadius: 2, background: 'var(--cream)', width: breaths / totalBreaths * 100 + '%' }} /></div>
+        <div className="row mt12"><button className="btn" onClick={() => { muteRef.current = !mute; setMute(!mute); }} aria-label="Głos">{mute ? '🔇' : '🔊'}</button><button className="btn grow" onClick={() => stop(false)}>Zakończ</button></div>
+      </div>
     </div>
   );
 }
@@ -274,6 +355,8 @@ function FocusScreen({ onClose }: { onClose: () => void }) {
   const [amb, setAmb] = useState<Ambient>('none');
   const [run, setRun] = useState<null | { phase: 'focus' | 'break'; end: number; paused?: number }>(null);
   const [, force] = useState(0);
+  const [hist, setHist] = useState(false);
+  const [doneId, setDoneId] = useState<string | null>(null);
   const startPhase = (phase: 'focus' | 'break', minutes: number) => {
     const end = Date.now() + minutes * 60000;
     setRun({ phase, end });
@@ -285,8 +368,8 @@ function FocusScreen({ onClose }: { onClose: () => void }) {
       force(x => x + 1);
       if (Date.now() >= run.end) {
         bell(); haptic('success');
-        if (run.phase === 'focus') { logTool('focus', len, 'Skupienie ' + len + ' min'); startPhase('break', brk); }
-        else { stopAmbient(); setRun(null); toast('Sesja skupienia zakończona'); }
+        if (run.phase === 'focus') { setDoneId(logTool('focus', len, 'Skupienie ' + len + ' min')); startPhase('break', brk); }
+        else { stopAmbient(); setRun(null); toast('Przerwa skończona'); }
       }
     }, 500);
     return () => clearInterval(i);
@@ -296,6 +379,7 @@ function FocusScreen({ onClose }: { onClose: () => void }) {
     if (run?.phase === 'focus') { const m = Math.round((len * 60000 - ((run.paused ?? run.end) - (run.paused ? 0 : Date.now()))) / 60000); if (m >= 1) logTool('focus', m, 'Skupienie ' + m + ' min'); }
     cancelNotifications([N_FOCUS]); stopAmbient(); setRun(null);
   };
+  if (doneId && !run) return <SessionDone tool="focus" sessionId={doneId} line={`${len} minut skupienia na jednej rzeczy. Dobra robota.`} onAgain={() => { setDoneId(null); startAmbient(amb, 0.3); bell(); startPhase('focus', len); }} onClose={onClose} />;
   if (run) {
     const left = run.paused ? run.paused / 1000 : (run.end - Date.now()) / 1000;
     const tot = (run.phase === 'focus' ? len : brk) * 60;
@@ -316,7 +400,8 @@ function FocusScreen({ onClose }: { onClose: () => void }) {
   }
   return (
     <Full title="Skupienie" onClose={onClose}>
-      <div className="sec-title">Długość skupienia</div>
+      <div className="row"><div className="sec-title">Długość skupienia</div><HistBtn onClick={() => setHist(true)} /></div>
+      {hist && <HistorySheet tool="focus" onClose={() => setHist(false)} />}
       <Opt items={[[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '60 min'], [-1, 'Własna']]} value={custom ? -1 : len} onChange={v => { if (v === -1) setCustom(true); else { setCustom(false); setLen(v); } }} />
       {custom && <div className="mt8"><Stepper value={len} onChange={v => setLen(Math.max(5, Math.min(180, v || 5)))} step={5} min={5} /></div>}
       <div className="sec-title">Przerwa po skupieniu</div>

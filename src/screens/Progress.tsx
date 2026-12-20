@@ -1,3 +1,4 @@
+import { Insights } from './Insights';
 import { useMemo, useState } from 'react';
 import Stickman, { ExThumb } from '../ui/Stickman';
 import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } from '../store';
@@ -13,6 +14,7 @@ const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', '
 const short = (d: string) => { const x = parseDate(d); return x.getDate() + ' ' + MONTHS[x.getMonth()]; };
 
 export default function Progress() {
+  const [insights, setInsights] = useState(false);
   const st = useStore(s => s);
   const g = useMemo(() => computeGame(st), [st]);
   const ws = useMemo(() => finishedWorkouts(st).slice().sort((a, b) => b.date.localeCompare(a.date)), [st]);
@@ -58,6 +60,11 @@ export default function Progress() {
   return (
     <>
       <div className="topbar"><h1 className="h2 display">Progres</h1></div>
+
+      <button className="card row" style={{ width: '100%', textAlign: 'left', borderColor: '#4a2a14' }} onClick={() => setInsights(true)}>
+        <span style={{ fontSize: 28 }}>📊</span><span className="grow"><b>Analiza</b><br /><span className="tiny muted">Czas, zadania z tygodnia, droga 66 dni</span></span><span className="or">›</span>
+      </button>
+      {insights && <Insights onClose={() => setInsights(false)} />}
 
       <div className="panel">
         <div className="row"><span style={{ fontSize: 34 }}>{g.cls.icon}</span><div><div className="mono tiny or">TWÓJ TYP ZAWODNIKA</div><div className="display h3">{g.cls.name}</div></div></div>

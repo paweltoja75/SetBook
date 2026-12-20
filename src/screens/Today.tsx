@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useStore, update, getPlan, todayStr, getExercise } from '../store';
+import { useStore, update, getPlan, todayStr, getExercise, uid } from '../store';
 import { computeGame, dni, weekKey } from '../logic/game';
 import { WeekDots, streakHint, LEGEND } from '../ui/StreakWeek';
 import Stickman from '../ui/Stickman';
@@ -11,7 +11,8 @@ import { Art, Emblem, I, NumInput, Segs, Sheet, toast } from '../ui/common';
 import { haptic } from '../native';
 import { syncHealth, type Tab } from '../App';
 import { ExerciseHistory } from './Progress';
-import { DietSection } from './Diet';
+import { DietSection, DietScreen } from './Diet';
+import { EXTRAS, EXTRA_CATS } from '../data/extras';
 import type { Quest } from '../types';
 import { MUSCLE_LABEL } from '../data/exercises';
 
@@ -21,6 +22,9 @@ const QUEST_ART: Record<string, [string, string]> = {
 const fmtQ = (v: number, unit: string) => (unit === 'kroków' ? Math.round(v).toLocaleString('pl-PL') : String(Math.round(v * 100) / 100).replace('.', ',')) + ' ' + unit;
 
 export default function Today({ go }: { go: (t: Tab) => void }) {
+  const [qTab, setQTab] = useState<'todo' | 'done' | 'skip'>('todo');
+  const [extraOpen, setExtraOpen] = useState(false);
+  const [dietFull, setDietFull] = useState(false);
   const st = useStore(s => s);
   const g = useMemo(() => computeGame(st), [st]);
   const plan = getPlan(st.activePlanId, st) || st.plans[0];
@@ -43,6 +47,12 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   // Białko liczy się z posiłków w sekcji „Dzisiejsza dieta”, więc nie ma osobnej karty.
   const quests = st.quests.filter(q => q.active && q.id !== 'protein');
   const doneQ = quests.filter(q => (log[q.id] || 0) >= q.target).length;
+  const skipped = (q: Quest) => !!log['skip:' + q.id];
+  const extrasToday = (st.extras || []).filter(x => x.date === today);
+  const qTodo = quests.filter(q => (log[q.id] || 0) < q.target && !skipped(q));
+  const qDone = quests.filter(q => (log[q.id] || 0) >= q.target);
+  const qSkip = quests.filter(q => skipped(q) && (log[q.id] || 0) < q.target);
+  const shownQ = qTab === 'todo' ? qTodo : qTab === 'done' ? qDone : qSkip;
   const exs = (day ? applyBudget(day.exercises, light ? 60 : minutes) : []).map(e => light ? { ...e, sets: Math.max(2, e.sets - 1) } : e);
   const doneTodayW = st.workouts.filter(w => w.date === today && w.finishedAt);
   const trainedToday = doneTodayW.length > 0;
@@ -135,7 +145,20 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
         <span className="chip ml-auto">{doneQ}/{quests.length}</span>
         {st.health.connected && <button className="chip" onClick={() => syncHealth(false)}>⌚ Synchronizuj</button>}
       </div>
-      {quests.map(q => {
+      <div className="seg" style={{ marginTop: 0 }}>
+        <button className={qTab === 'todo' ? 'on' : ''} onClick={() => setQTab('todo')}>Do zrobienia<sup>{qTodo.length}</sup></button>
+        <button className={qTab === 'done' ? 'on' : ''} onClick={() => setQTab('done')}>Zrobione<sup>{qDone.length + extrasToday.length}</sup></button>
+        <button className={qTab === 'skip' ? 'on' : ''} onClick={() => setQTab('skip')}>Pominięte<sup>{qSkip.length}</sup></button>
+        <button className="ml-auto" onClick={() => setExtraOpen(true)} aria-label="Dodaj dodatkowe zadanie">＋</button>
+      </div>
+      {qTab === 'todo' && !qTodo.length && <div className="card tight center small muted">Wszystko na dziś zrobione albo pominięte. 💪</div>}
+      {qTab === 'done' && !qDone.length && !extrasToday.length && <div className="card tight center small muted">Jeszcze nic. Zrób pierwsze zadanie, a pojawi się tutaj.</div>}
+      {qTab === 'skip' && !qSkip.length && <div className="card tight center small muted">Nic nie pominięte.</div>}
+      {qTab === 'done' && extrasToday.map(x => (
+        <div key={x.id} className="li mb8"><div className="ico" style={{ background: '#13301d', fontSize: 20 }}>{x.icon}</div><div className="grow"><div className="t">{x.title}</div><div className="s">dodatkowe · {new Date(x.at).toTimeString().slice(0, 5)}</div></div>
+          <button className="chip" onClick={() => update(s => { s.extras = (s.extras || []).filter(e => e.id !== x.id); })} aria-label="Cofnij">↺</button></div>
+      ))}
+      {shownQ.map(q => {
         const v = log[q.id] || 0, done = v >= q.target;
         const [art, grad] = QUEST_ART[q.id] || ['sztanga', 'g-gray'];
         return (
@@ -151,7 +174,8 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       })}
       {!st.health.connected && <div className="card tight small muted" onClick={() => go('profile')}>⌚ Połącz Health Connect w Profilu, żeby kroki, sen i waga z zegarka wpisywały się same.</div>}
 
-      <DietSection />
+      <DietSection compact onFull={() => setDietFull(true)} />
+      {dietFull && <DietScreen onClose={() => setDietFull(false)} />}
       {st.health.today?.activeKcal !== undefined && <div className="small muted mb8">🔥 Spalone dziś wg zegarka: {st.health.today.activeKcal} kcal</div>}
 
       <div className="sec-title">Ten tydzień</div>
@@ -175,12 +199,34 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
 
       {quest && (quest.id === 'steps'
         ? <StepsSheet q={st.quests.find(x => x.id === 'steps') || quest} value={log.steps || 0} connected={st.health.connected} onClose={() => setQuest(null)} onConnect={() => { setQuest(null); go('profile'); }} />
-        : <QuestSheet q={quest} value={log[quest.id] || 0} onSet={v => setQ(quest, v)} onClose={() => setQuest(null)} />)}
+        : <QuestSheet q={quest} value={log[quest.id] || 0} onSet={v => setQ(quest, v)} onClose={() => setQuest(null)} skipped={skipped(quest)} onSkip={sk => { update(s => { const l = (s.questLog[today] ||= {}); if (sk) l['skip:' + quest.id] = 1; else delete l['skip:' + quest.id]; }); setQuest(null); toast(sk ? 'Pominięte na dziś' : 'Przywrócone'); }} />)}
+      {extraOpen && <ExtraSheet onClose={() => setExtraOpen(false)} onPlan={() => { setExtraOpen(false); go('profile'); }} />}
     </>
   );
 }
 
-function QuestSheet({ q, value, onSet, onClose }: { q: Quest; value: number; onSet: (v: number) => void; onClose: () => void }) {
+function ExtraSheet({ onClose, onPlan }: { onClose: () => void; onPlan: () => void }) {
+  const [cat, setCat] = useState<string>('all');
+  const [q, setQ] = useState('');
+  const [custom, setCustom] = useState('');
+  const today = todayStr();
+  const doneIds = new Set((useStore(s => s.extras) || []).filter(x => x.date === today).map(x => x.title));
+  const add = (title: string, icon: string, c: string) => { update(s => { (s.extras ||= []).push({ id: uid(), date: today, at: Date.now(), title, icon, cat: c }); }); haptic('success'); toast(icon + ' ' + title + ': zrobione'); onClose(); };
+  const list = EXTRAS.filter(x => (cat === 'all' || x.cat === cat) && x.title.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <Sheet onClose={onClose} title="Dodaj zadanie jako zrobione">
+      <button className="card tight row small" style={{ width: '100%', borderColor: '#4a2a14' }} onClick={onPlan}><span>✎</span><span className="grow" style={{ textAlign: 'left' }}>Chcesz zmienić stałe zadania dnia? Zrób to w Profilu.</span><span>›</span></button>
+      <input className="mt8" placeholder="Szukaj zadania" value={q} onChange={e => setQ(e.target.value)} />
+      <div className="pills mt8">{EXTRA_CATS.map(([k, l]) => <button key={k} className={'pill' + (cat === k ? ' on' : '')} onClick={() => setCat(k)}>{l}</button>)}</div>
+      <div className="row mt8"><input placeholder="Własne zadanie, np. Basen z dzieckiem" value={custom} onChange={e => setCustom(e.target.value)} /><button className="btn or" disabled={!custom.trim()} onClick={() => add(custom.trim(), '⭐', 'wlasne')}>＋</button></div>
+      <div className="opt-grid mt8">
+        {list.map(x => <button key={x.id} className={'opt row' + (doneIds.has(x.title) ? ' on' : '')} onClick={() => add(x.title, x.icon, x.cat)}><span style={{ fontSize: 20 }}>{x.icon}</span><span className="small" style={{ textAlign: 'left' }}>{x.title}</span></button>)}
+      </div>
+    </Sheet>
+  );
+}
+
+function QuestSheet({ q, value, onSet, onClose, skipped, onSkip }: { q: Quest; value: number; onSet: (v: number) => void; onClose: () => void; skipped: boolean; onSkip: (skip: boolean) => void }) {
   const quick = q.id === 'water' ? [0.25, 0.5, 1] : q.id === 'protein' ? [20, 30, 50] : q.id === 'steps' ? [1000, 2000, 5000] : [q.step, q.step * 2];
   return (
     <Sheet onClose={onClose} title={q.icon + ' ' + q.title}>
@@ -193,6 +239,7 @@ function QuestSheet({ q, value, onSet, onClose }: { q: Quest; value: number; onS
       <label className="f">Wpisz dokładnie</label>
       <NumInput value={value || undefined} onChange={v => onSet(v || 0)} placeholder="0" />
       <button className="btn or block mt12" onClick={() => { onSet(Math.max(value, q.target)); onClose(); }}>Zalicz zadanie</button>
+      {value < q.target && <button className="btn ghost block mt8 muted" onClick={() => onSkip(!skipped)}>{skipped ? '↺ Przywróć do zrobienia' : '⤼ Pomiń na dziś'}</button>}
     </Sheet>
   );
 }

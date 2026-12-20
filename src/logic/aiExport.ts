@@ -10,7 +10,7 @@ import { MUSCLE_LABEL } from '../data/exercises';
 export function aiExport(st: AppState): string {
   const g = computeGame(st);
   const p = st.profile;
-  const t = dailyTargets(p);
+  const t = dailyTargets(p, st.settings);
   const ws = finishedWorkouts(st).slice().sort((a, b) => a.date.localeCompare(b.date));
   const plan = getPlan(st.activePlanId, st);
   const bw = p.weight || 75;

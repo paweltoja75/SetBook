@@ -32,12 +32,17 @@ Podawaj liczby: kcal, białko (g), tłuszcze (g), węglowodany (g). Nazwy po pol
 export class FoodError extends Error {}
 
 async function call(key: string, parts: unknown[]): Promise<FoodEstimate> {
+  return clean(await gemini(key, parts, SCHEMA, 0.2) as Partial<FoodEstimate>);
+}
+
+/** Wywołanie Gemini z odpowiedzią JSON wg schematu. Próbuje kolejnych darmowych modeli. */
+export async function gemini(key: string, parts: unknown[], schema: object, temperature = 0.3): Promise<unknown> {
   let last = '';
   for (const m of MODELS) {
     const res = await fetch(endpoint(m), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.2 } })
+      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature } })
     }).catch(() => null);
     if (!res) throw new FoodError('Brak internetu albo serwer AI nie odpowiada.');
     if (res.status === 404) { last = 'model ' + m + ' niedostępny'; continue; }
@@ -50,7 +55,7 @@ async function call(key: string, parts: unknown[]): Promise<FoodEstimate> {
     if (!res.ok) { last = 'błąd ' + res.status; continue; }
     const j = await res.json();
     const text: string = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '';
-    try { return clean(JSON.parse(text)); } catch { throw new FoodError('AI nie zwróciło wyniku. Spróbuj jeszcze raz albo opisz posiłek słowami.'); }
+    try { return JSON.parse(text); } catch { throw new FoodError('AI nie zwróciło wyniku. Spróbuj jeszcze raz.'); }
   }
   throw new FoodError('Nie udało się połączyć z AI (' + last + ').');
 }
@@ -93,4 +98,22 @@ export function shrinkImage(file: File, max = 1024): Promise<string> {
 
 export function dayTotals(meals: Meal[], date: string) {
   return meals.filter(m => m.date === date).reduce((t, m) => ({ kcal: t.kcal + m.kcal, protein: t.protein + m.protein, fat: t.fat + m.fat, carbs: t.carbs + m.carbs }), { kcal: 0, protein: 0, fat: 0, carbs: 0 });
+}
+
+export interface WeekReview { summary: string; good: string[]; gaps: string[]; swaps: string[] }
+const REVIEW_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    summary: { type: 'STRING', description: '2-3 zdania podsumowania tygodnia po polsku' },
+    good: { type: 'ARRAY', items: { type: 'STRING' }, description: 'max 3 rzeczy, które idą dobrze' },
+    gaps: { type: 'ARRAY', items: { type: 'STRING' }, description: 'max 3 braki, np. białko, warzywa, za mało kalorii' },
+    swaps: { type: 'ARRAY', items: { type: 'STRING' }, description: '2 konkretne zamiany produktów' }
+  },
+  required: ['summary', 'good', 'gaps', 'swaps']
+};
+/** Tygodniowa analiza diety pod cel treningowy. */
+export async function reviewWeek(key: string, context: string): Promise<WeekReview> {
+  const o = await gemini(key, [{ text: `Jesteś dietetykiem sportowym. Oceń tydzień jedzenia osoby trenującej siłowo. Pisz krótko, konkretnie, po polsku, na "Ty". Odnoś się do celu i liczb.\n${context}` }], REVIEW_SCHEMA, 0.4) as Partial<WeekReview>;
+  const arr = (a: unknown) => Array.isArray(a) ? a.slice(0, 3).map(x => String(x).slice(0, 220)) : [];
+  return { summary: String(o.summary || '').slice(0, 600), good: arr(o.good), gaps: arr(o.gaps), swaps: arr(o.swaps) };
 }

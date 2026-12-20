@@ -215,8 +215,8 @@ export function LineChart({ points, height = 140, unit = '', empty = 'Za mało d
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`}>
       <path d={`${d} L ${X(points.length - 1)} ${H - 18} L ${pad} ${H - 18} Z`} fill="rgba(255,106,26,.12)" />
-      <path d={d} stroke="#ff7a2b" strokeWidth="2.5" fill="none" />
-      {points.map((p, i) => <circle key={i} cx={X(i)} cy={Y(p.y)} r="3" fill="#ff8c42" />)}
+      <path d={d} style={{ stroke: 'var(--or)' }} strokeWidth="2.5" fill="none" />
+      {points.map((p, i) => <circle key={i} cx={X(i)} cy={Y(p.y)} r="3" style={{ fill: 'var(--or2)' }} />)}
       <text x="2" y={Y(max) + 4}>{Math.round(max)}{unit}</text>
       <text x="2" y={Y(min) + 4}>{Math.round(min)}{unit}</text>
       <text x={pad} y={H - 4}>{points[0].x}</text>
@@ -225,19 +225,31 @@ export function LineChart({ points, height = 140, unit = '', empty = 'Za mało d
   );
 }
 
-export function BarChart({ bars, height = 120 }: { bars: { label: string; value: number; hi?: boolean }[]; height?: number }) {
+export function BarChart({ bars, height = 120, goal }: { bars: { label: string; value: number; hi?: boolean }[]; height?: number; goal?: number }) {
   const W = 320, H = height;
-  const max = Math.max(1, ...bars.map(b => b.value));
+  const max = Math.max(1, goal || 0, ...bars.map(b => b.value));
   const bw = (W - 10) / bars.length;
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`}>
       {bars.map((b, i) => {
         const h = b.value / max * (H - 30);
         return <g key={i}>
-          <rect x={5 + i * bw + bw * 0.18} y={H - 16 - h} width={bw * 0.64} height={Math.max(h, 2)} rx="4" fill={b.hi ? '#ff6a1a' : '#3a3a40'} />
+          <rect x={5 + i * bw + bw * 0.18} y={H - 16 - h} width={bw * 0.64} height={Math.max(h, 2)} rx="4" style={{ fill: b.hi ? 'var(--or)' : '#3a3a40' }} />
           <text x={5 + i * bw + bw / 2} y={H - 3} textAnchor="middle">{b.label}</text>
         </g>;
       })}
+      {goal ? <line x1="4" x2={W - 4} y1={H - 16 - goal / max * (H - 30)} y2={H - 16 - goal / max * (H - 30)} stroke="#f3e9dc" strokeDasharray="4 4" strokeWidth="1" opacity=".6" /> : null}
     </svg>
   );
 }
+
+/** Pełny ekran narzędzia z przyciskiem wstecz. */
+export function Full({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="full">
+      <div className="full-head"><button className="btn ghost" onClick={onClose} aria-label="Wróć">‹</button><div className="display" style={{ fontSize: 20 }}>{title}</div></div>
+      <div className="full-body">{children}</div>
+    </div>
+  );
+}
+

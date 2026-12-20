@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useStore, update, getExercise } from '../store';
-import { computeGame, dni } from '../logic/game';
+import { useStore, update, getExercise, todayStr } from '../store';
+import { computeGame, dni, workoutXp } from '../logic/game';
+import { THEMES, themeCtx, applyTheme } from '../logic/themes';
+import { haptic } from '../native';
 import { WeekDots, streakHint } from '../ui/StreakWeek';
 import { bests, decodeCard, encodeCard, myCard, strengthTable, LEVELS } from '../logic/ranking';
 import { fetchWorld, WORLD_LIFTS, type WorldRanking } from '../logic/world';
 import { fmt, fmtTon } from '../logic/training';
-import { Segs, Sheet, toast } from '../ui/common';
+import { Sheet, toast } from '../ui/common';
 import { copyText, isNative } from '../native';
 import { Share } from '@capacitor/share';
 import type { FriendCard } from '../types';
@@ -89,12 +91,7 @@ export default function Badges() {
       <WorldRank />
 
       <div className="sec-title">Sezon: {g.season.label}</div>
-      <div className="panel">
-        <div className="between"><div><div className="mono tiny or">LIGA SEZONU</div><div className="display h2">{g.season.tier}</div></div><div className="right small muted">zostało {g.season.daysLeft} dni</div></div>
-        <div className="small mt8">{g.season.sessions} / {g.season.goal} treningów · {g.season.xp} XP w tym miesiącu</div>
-        <Segs value={g.season.sessions} max={g.season.goal} n={g.season.goal} />
-        <div className="tiny muted mt8">Progi: Srebro 800 XP, Złoto 1800, Platyna 3200, Diament 5000. Co miesiąc nowy sezon.</div>
-      </div>
+      <SeasonCard />
 
       <div className="seg"><span className="sec-title" style={{ margin: 0 }}>Odznaki</span><span className="chip ml-auto">{done}/{g.badges.length}</span></div>
       <div className="badges">
@@ -194,6 +191,57 @@ function WorldRank() {
         {has && <button className="btn block mt12" onClick={load} disabled={state === 'loading'}>Odśwież ranking</button>}
         <div className="tiny muted mt8"><a className="or" href={data?.attribution.url || 'https://fitnessvolt.com/strength-standards/'} target="_blank" rel="noreferrer">{data?.attribution.text || 'Powered by FitnessVolt Strength Standards'}</a> · dane: OpenPowerlifting, Symmetric Strength</div>
       </div>
+    </>
+  );
+}
+
+const TIERS: [number, string][] = [[0, 'Brąz'], [800, 'Srebro'], [1800, 'Złoto'], [3200, 'Platyna'], [5000, 'Diament']];
+const PLEDGE = ['Wpisuję tylko serie, które naprawdę zrobiłem.', 'Każdy trening robię najlepiej, jak dziś mogę.', 'Szanuję znajomych w lidze i gram fair.'];
+
+function SeasonCard() {
+  const st = useStore(s => s);
+  const g = computeGame(st);
+  const month = todayStr().slice(0, 7);
+  const joined = st.settings.pledgeMonth === month;
+  const [pledge, setPledge] = useState<boolean[] | null>(null);
+  const [themes, setThemes] = useState(false);
+  const next = TIERS.find(t => t[0] > g.season.xp);
+  const curT = [...TIERS].reverse().find(t => g.season.xp >= t[0])!;
+  const pct = next ? (g.season.xp - curT[0]) / (next[0] - curT[0]) * 100 : 100;
+  const dim = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+  const daily = Array.from({ length: dim }, (_, i) => { const d = month + '-' + String(i + 1).padStart(2, '0'); return g.facts.filter(f => f.workout.date === d).reduce((a, f) => a + workoutXp(f), 0); });
+  const ctx = themeCtx(st);
+  return (
+    <>
+      <div className="panel">
+        <div className="between"><div><div className="mono tiny or">LIGA SEZONU</div><div className="display h2">{g.season.tier}</div></div><div className="right small muted">zostało {g.season.daysLeft} dni</div></div>
+        {!joined ? <>
+          <p className="small">Nowy sezon co miesiąc. Liga zależy od XP z treningów w tym miesiącu. Złóż przysięgę gracza, żeby dołączyć.</p>
+          <button className="btn or block big" onClick={() => setPledge([false, false, false])}>Dołącz do sezonu</button>
+        </> : <>
+          <div className="small mt8">{g.season.xp} XP · {g.season.sessions} / {g.season.goal} treningów</div>
+          <div style={{ height: 8, background: '#26262a', borderRadius: 4, marginTop: 8 }}><div style={{ height: 8, borderRadius: 4, background: 'var(--or)', width: pct + '%' }} /></div>
+          <div className="between tiny muted mt8"><span>{curT[1]}</span><span>{next ? `${next[0] - g.season.xp} XP do ligi ${next[1]}` : 'Najwyższa liga!'}</span></div>
+          <div className="tiny muted mt12">XP DZIENNIE W SEZONIE</div>
+          <div className="xp-days">{daily.map((v, i) => <i key={i} style={{ height: Math.max(3, Math.min(40, v / 8)) + 'px', background: v ? 'var(--or)' : '#2a2a2e' }} />)}</div>
+        </>}
+        <div className="tiny muted mt8">Progi: Srebro 800 XP, Złoto 1800, Platyna 3200, Diament 5000.</div>
+      </div>
+      <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setThemes(true)}>
+        <span style={{ fontSize: 24 }}>🎨</span><span className="grow"><b>Nagrody: motywy aplikacji</b><br /><span className="tiny muted">{THEMES.filter(t => t.unlocked(ctx)).length} z {THEMES.length} odblokowanych · każda liga daje nowy kolor</span></span><span className="or">›</span>
+      </button>
+      {pledge && <Sheet title="Przysięga gracza" onClose={() => setPledge(null)}>
+        <p className="small muted">Zanim dołączysz do sezonu {g.season.label}:</p>
+        {PLEDGE.map((t, i) => <button key={i} className={'opt row mt8' + (pledge[i] ? ' on' : '')} style={{ width: '100%' }} onClick={() => setPledge(pledge.map((x, k) => k === i ? !x : x))}><span style={{ width: 22 }}>{pledge[i] ? '☑' : '☐'}</span><span className="small" style={{ textAlign: 'left' }}>{t}</span></button>)}
+        <button className="btn or block big mt12" disabled={!pledge.every(Boolean)} onClick={() => { update(s => { s.settings.pledgeMonth = month; }); haptic('success'); setPledge(null); toast(`Jesteś w sezonie! Startujesz w lidze ${g.season.tier}.`, 3500); }}>{pledge.every(Boolean) ? 'Dołączam' : 'Zaznacz wszystkie 3'}</button>
+      </Sheet>}
+      {themes && <Sheet title="Motywy aplikacji" onClose={() => setThemes(false)}>
+        <p className="small muted">Motyw zmienia kolor akcentu. Odblokowujesz go ligą w sezonie albo poziomem i zostaje na zawsze.</p>
+        <div className="theme-grid">{THEMES.map(t => { const ok = t.unlocked(ctx), on = (st.settings.theme || 'classic') === t.id; return (
+          <button key={t.id} className={'theme-card' + (on ? ' on' : '') + (ok ? '' : ' locked')} onClick={() => { if (!ok) { toast('🔒 Odblokujesz: ' + t.how); return; } update(s => { s.settings.theme = t.id; }); applyTheme(t.id); }}>
+            <div className="sw" style={{ background: `linear-gradient(135deg, ${t.color}, #111)` }} /><b className="small">{ok ? '' : '🔒 '}{t.name}</b><div className="tiny muted">{on ? 'używany' : t.how}</div>
+          </button>); })}</div>
+      </Sheet>}
     </>
   );
 }

@@ -15,6 +15,7 @@ import Progress from './screens/Progress';
 import Badges from './screens/Badges';
 import Profile from './screens/Profile';
 import Tools from './screens/Tools';
+import { applyTheme } from './logic/themes';
 
 export type Tab = 'today' | 'plans' | 'progress' | 'tools' | 'badges' | 'profile';
 
@@ -45,6 +46,8 @@ export default function App() {
     const q = getState().quests.find(x => x.id === 'water');
     if (q && q.target !== t) update(st => { const w = st.quests.find(x => x.id === 'water'); if (w) w.target = t; });
   }, [weight]);
+  const theme = useStore(s => s.settings.theme);
+  useEffect(() => { applyTheme(theme); }, [theme]);
   const [tab, setTab] = useState<Tab>('today');
   const [summary, setSummary] = useState<Workout | null>(null);
 
@@ -57,6 +60,8 @@ export default function App() {
       CapApp.addListener('backButton', () => {
         const bg = document.querySelector('.sheet-bg') as HTMLElement | null;
         if (bg) { bg.click(); return; }
+        const full = document.querySelectorAll('.full-head .btn');
+        if (full.length) { (full[full.length - 1] as HTMLElement).click(); return; }
         if (getState().activeWorkoutId) return;
         setTab(t => { if (t !== 'today') return 'today'; CapApp.minimizeApp(); return t; });
       })

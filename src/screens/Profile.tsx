@@ -20,7 +20,7 @@ export default function Profile() {
   const [sheet, setSheet] = useState<null | 'profile' | 'quests' | 'aikey' | 'paste' | '1rm' | 'plates' | 'kcal' | 'reset'>(null);
   const file = useRef<HTMLInputElement>(null);
   const setS = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => update(x => { x.settings[k] = v; });
-  const t = dailyTargets(p);
+  const t = dailyTargets(p, s);
 
   const connectHealth = async () => {
     const a = await healthAvailable();

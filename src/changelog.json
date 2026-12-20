@@ -1,5 +1,24 @@
 [
   {
+    "version": "3.5.0",
+    "date": "2026-12-20",
+    "title": "Pełna dieta, analiza, droga 66 dni, sezon z motywami",
+    "changes": [
+      "Dieta: pełny ekran z wyborem dnia w tygodniu, posiłki według pory (śniadanie, obiad, kolacja, przekąska) i ręczny wpis z porcjami.",
+      "Dieta: wykres tygodnia dla kalorii, białka, węgli i tłuszczu z linią celu oraz porównanie z poprzednim tygodniem.",
+      "Dieta: własne cele albo przywrócenie sugerowanych, kreator celu w 4 krokach (redukcja, mocna redukcja, czysta masa, masa, rekompozycja, utrzymanie) z czasem dojścia do wagi docelowej.",
+      "Dieta: tygodniowa analiza AI (co idzie dobrze, co poprawić, dwie zamiany).",
+      "Narzędzia: ekran „Sesja zakończona” ze statystykami i nastrojem po sesji, historia każdego narzędzia, seria dni.",
+      "Oddech: odliczanie 3-2-1, licznik oddechów, kroki fazy, wyciszenie głosu, znacznik ostatnio używanej techniki.",
+      "Medytacja: cały tekst sesji do podglądu, skok do zdania i suwak rozmiaru napisów.",
+      "Dziś: zadania w zakładkach Do zrobienia / Zrobione / Pominięte, pomijanie zadania na dziś i 30 dodatkowych zadań z biblioteki (ciało, głowa, nauka, praca, dyscyplina) albo własne.",
+      "Progres → Analiza: typ zawodnika z 7 statystykami (nowe Głowa i Paliwo), czas zainwestowany w tygodniu, wykres wykonanych zadań, najsłabsza statystyka z podpowiedzią.",
+      "Droga 66 dni: siatka dni, rozdziały od Startu do Legendy.",
+      "Trening: na pasku przerwy widać następną serię, na górze licznik serii i postęp każdego ćwiczenia.",
+      "Sezon: przysięga gracza na start miesiąca, pasek do następnej ligi, XP dziennie i motywy kolorów odblokowywane ligami (Stal, Złoto, Lód, Ametyst) oraz poziomem 10 (Krew)."
+    ]
+  },
+  {
     "version": "3.4.0",
     "date": "2026-12-20",
     "title": "Narzędzia: medytacja, oddech, skupienie, dziennik",

@@ -330,9 +330,9 @@ export default function Stickman({ ex, size = 96, onlyVisible = false, thick = f
       <line id="torso" {...S} strokeWidth={thick ? 10 : 7} /><line id="shl" {...S} strokeWidth={thick ? 8 : 6} /><line id="neck" {...S} />
       <line id="ua" {...S} /><line id="fa" {...S} />
       <circle id="head" r={thick ? 8.5 : 7} fill="#f3e9dc" />
-      <line id="bar" stroke="#ff6a1a" strokeWidth={thick ? 4.5 : 3} strokeLinecap="round" />
-      <rect id="p1" rx="1.5" fill="#ff6a1a" /><rect id="p2" rx="1.5" fill="#ff6a1a" />
-      <rect id="d1" rx="1.5" fill="#ff6a1a" /><rect id="d2" rx="1.5" fill="#ff6a1a" />
+      <line id="bar" style={{ stroke: 'var(--or)' }} strokeWidth={thick ? 4.5 : 3} strokeLinecap="round" />
+      <rect id="p1" rx="1.5" style={{ fill: 'var(--or)' }} /><rect id="p2" rx="1.5" style={{ fill: 'var(--or)' }} />
+      <rect id="d1" rx="1.5" style={{ fill: 'var(--or)' }} /><rect id="d2" rx="1.5" style={{ fill: 'var(--or)' }} />
     </svg>
   );
 }
