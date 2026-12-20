@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore, update } from '../store';
 import { computeGame } from '../logic/game';
-import { decodeCard, encodeCard, myCard, strengthTable, LEVELS } from '../logic/ranking';
+import { bests, decodeCard, encodeCard, myCard, strengthTable, LEVELS } from '../logic/ranking';
+import { fetchWorld, WORLD_LIFTS, type WorldRanking } from '../logic/world';
 import { fmt, fmtTon } from '../logic/training';
 import { Segs, Sheet, toast } from '../ui/common';
 import { copyText, isNative } from '../native';
@@ -67,18 +68,20 @@ export default function Badges() {
         <div className="row mt8"><button className="btn or grow" onClick={share}>Wyślij mój kod</button><button className="btn grow" onClick={() => setAdding(true)}>+ Dodaj znajomego</button></div>
       </div>
 
-      <div className="sec-title">Ranking siły</div>
+      <div className="sec-title">Poziomy siły</div>
       <div className="card">
-        <div className="between"><div><div className="display" style={{ fontSize: 30 }}>{strength.score ? 'TOP ' + Math.max(1, 100 - strength.score) + '%' : '–'}</div><div className="small muted">{strength.score ? `Silniejszy niż ok. ${strength.score}% ${st.profile.sex === 'k' ? 'kobiet' : 'mężczyzn'} o wadze ${fmt(st.profile.weight || 75)} kg ćwiczących na siłowni` : 'Zrób przysiad, wyciskanie, martwy, OHP lub podciąganie'}</div></div></div>
+        {(() => { const lv = strength.rows.filter(r => r.value > 0); const avg = lv.length ? Math.round(lv.reduce((a, r) => a + Math.max(0, r.levelIdx), 0) / lv.length) : -1; return <div><div className="display" style={{ fontSize: 28 }}>{avg >= 0 ? LEVELS[avg] : '–'}</div><div className="small muted">{avg >= 0 ? 'Twój ogólny poziom siły według tabel norm dla Twojej masy ciała' : 'Zrób przysiad, wyciskanie, martwy, OHP lub podciąganie'}</div></div>; })()}
         {strength.rows.map(r => (
           <div key={r.id} className="mt12">
             <div className="between small"><b>{r.name}</b><span>{r.value ? fmt(r.value) + ' ' + r.unit : '–'} · <span className="or">{r.level}</span></span></div>
             <div className="row" style={{ gap: 3, marginTop: 5 }}>{LEVELS.map((l, i) => <div key={l} style={{ flex: 1, height: 6, borderRadius: 2, background: i <= r.levelIdx ? 'var(--or)' : '#2c2c30' }} />)}</div>
-            <div className="tiny muted mt8">{r.value ? `Lepszy niż ok. ${r.pct}% · ` : ''}{r.next ? `${r.next.level}: ${fmt(r.next.need)} ${r.unit}${r.unit === 'kg' ? ' (1RM)' : ''}` : 'Poziom elity!'}</div>
+            <div className="tiny muted mt8">{r.next ? `${r.next.level}: ${fmt(r.next.need)} ${r.unit}${r.unit === 'kg' ? ' (1RM)' : ''}` : 'Poziom elity!'}</div>
           </div>
         ))}
         <div className="tiny muted mt12">Szacunek na podstawie popularnych tabel norm siłowych, liczony z Twojej masy ciała i najlepszej serii (wzór Epleya).</div>
       </div>
+
+      <WorldRank />
 
       <div className="sec-title">Sezon: {g.season.label}</div>
       <div className="panel">
@@ -121,7 +124,7 @@ function show(c: FriendCard, m: Metric, stale: boolean): string {
   if (stale) return '–';
   if (m === 'weekTonnage') return fmtTon(c.weekTonnage);
   if (m === 'streak') return c.streak + ' tyg.';
-  if (m === 'strength') return c.strength ? c.strength + '%' : '–';
+  if (m === 'strength') return c.strength ? c.strength + ' pkt' : '–';
   return String(val(c, m, false));
 }
 
@@ -141,5 +144,44 @@ function AddFriend({ onClose, myId }: { onClose: () => void; myId: string }) {
       <textarea rows={5} value={text} onChange={e => setText(e.target.value)} placeholder="GAINFORM-LIGA:…" />
       <button className="btn or block big mt12" onClick={add}>Dodaj do ligi</button>
     </Sheet>
+  );
+}
+
+function WorldRank() {
+  const st = useStore(s => s);
+  const best = useMemo(() => bests(st), [st]);
+  const has = WORLD_LIFTS.some(l => best[l.id]);
+  const [data, setData] = useState<WorldRanking | null>(null);
+  const [state, setState] = useState<'idle' | 'loading' | 'off'>('idle');
+  const load = () => {
+    setState('loading');
+    fetchWorld(best, st.profile.weight || 75, st.profile.sex, st.profile.age).then(r => { setData(r); setState(r ? 'idle' : 'off'); });
+  };
+  useEffect(() => { if (has) load(); }, [has]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pct = (v?: number) => v === undefined ? '–' : Math.round(v) + '%';
+  return (
+    <>
+      <div className="sec-title">Ranking świata</div>
+      <div className="card">
+        <p className="small muted" style={{ marginTop: 0 }}>Twój szacowany 1RM na tle prawdziwych ludzi o Twojej wadze i płci: osób trenujących na siłowni i ponad 2,5 mln wyników z zawodów trójboju (OpenPowerlifting).</p>
+        {!has && <div className="small muted">Zrób przysiad, wyciskanie leżąc lub martwy ciąg, żeby zobaczyć swoje miejsce.</div>}
+        {has && state === 'loading' && !data && <div className="small muted">Sprawdzam ranking…</div>}
+        {has && state === 'off' && !data && <div className="small muted">Brak połączenia z internetem. Spróbuj później.</div>}
+        {data && data.results.map(r => {
+          const l = WORLD_LIFTS.find(x => x.id === r.lift)!;
+          return (
+            <div key={r.lift} className="mt12">
+              <div className="between small"><b>{l.name}</b><span>{fmt(r.e1rm)} kg (1RM)</span></div>
+              <div className="stats2 mt8">
+                <div><b>{pct(r.gym.percentile)}</b><small>lepszy niż na siłowni{r.gym.tier ? ' · ' + r.gym.tier : ''}</small></div>
+                <div><b>{pct(r.verified.percentile)}</b><small>lepszy niż zawodnicy{r.verified.sample ? ' · ' + r.verified.sample.toLocaleString('pl-PL') + ' osób' : ''}</small></div>
+              </div>
+            </div>
+          );
+        })}
+        {has && <button className="btn block mt12" onClick={load} disabled={state === 'loading'}>Odśwież ranking</button>}
+        <div className="tiny muted mt8"><a className="or" href={data?.attribution.url || 'https://fitnessvolt.com/strength-standards/'} target="_blank" rel="noreferrer">{data?.attribution.text || 'Powered by FitnessVolt Strength Standards'}</a> · dane: OpenPowerlifting, Symmetric Strength</div>
+      </div>
+    </>
   );
 }

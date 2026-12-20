@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       # Stały klucz podpisu: plik android-signing/setbook-release.p12 jest w repo
       # (zaszyfrowany hasłem), a hasło jest w sekrecie repozytorium SETBOOK_KEY_PASSWORD.
@@ -110,3 +112,14 @@ jobs:
         with:
           name: ${{ steps.key.outputs.name }}
           path: GainForm-*.apk
+
+      - name: Publish APK as release gainform-latest (download on phone and in-app update check)
+        if: github.ref_name == 'main' && steps.key.outputs.name == 'GainForm-APK'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "GainForm-${VERSION_NAME}.apk" GainForm.apk
+          gh release delete gainform-latest --yes --cleanup-tag || true
+          gh release create gainform-latest GainForm.apk \
+            --title "GainForm ${VERSION_NAME}" \
+            --notes "Wersja ${VERSION_NAME} (build ${VERSION_CODE}) z commita ${GITHUB_SHA::7}. Instaluje się na poprzednią wersję bez odinstalowania (ten sam klucz podpisu)."

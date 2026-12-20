@@ -8,6 +8,7 @@ import { computeGame, workoutXp } from '../logic/game';
 import { Art, I, MUSCLE_GRAD, Sheet, Stepper, toast } from '../ui/common';
 import { cancelNotifications, haptic, N_REST, notifyOngoing, notifyRestAt } from '../native';
 import Picker from './Picker';
+import Stickman from '../ui/Stickman';
 
 // ---------- minutnik przerwy (przetrwa przeładowanie) ----------
 let restEnd = Number(localStorage.getItem('setbook_rest') || 0);
@@ -127,6 +128,7 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
       )}
       {plates !== null && <PlatesSheet initial={plates} onClose={() => setPlates(null)} />}
       {showTip && ex && <Sheet onClose={() => setShowTip(false)} title={ex.name}>
+        <div className="center" style={{ background: '#101012', borderRadius: 16, padding: 8, marginBottom: 10 }}><div style={{ display: 'inline-block' }}><Stickman ex={ex} size={200} /></div></div>
         <p className="muted">{MUSCLE_LABEL[ex.muscle]}{ex.secondary.length ? ' + ' + ex.secondary.map(m => MUSCLE_LABEL[m]).join(', ') : ''} · {EQUIP_LABEL[ex.equip]}</p>
         <p>{ex.tip || 'Kontrolowany ruch, pełny zakres, stabilny tułów. Ostatnie powtórzenie ma być trudne, ale technicznie czyste.'}</p>
       </Sheet>}
@@ -195,9 +197,9 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
   return (
     <>
       <div className={'wo-head ' + MUSCLE_GRAD[ex.muscle]}>
-        <div className="art"><Art k={ex.muscle} size={90} /></div>
-        <div className="mono tiny" style={{ color: '#ffd2b0' }}>{MUSCLE_LABEL[ex.muscle]} · {EQUIP_LABEL[ex.equip]}</div>
-        <div className="display" style={{ fontSize: 22, lineHeight: 1.1, marginTop: 3 }}>{ex.name}</div>
+        <div className="stick"><Stickman ex={ex} size={104} /></div>
+        <div className="mono tiny" style={{ color: '#ffd2b0', paddingRight: 112 }}>{MUSCLE_LABEL[ex.muscle]} · {EQUIP_LABEL[ex.equip]}</div>
+        <div className="display" style={{ fontSize: 22, lineHeight: 1.1, marginTop: 3, paddingRight: 112, minHeight: 82 }}>{ex.name}</div>
         <div className="row mt8">
           <button className="chip" onClick={onTip}>{I.info} Technika</button>
           <button className="chip" onClick={onSwap}>{I.swap} Zamień</button>

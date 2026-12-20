@@ -10,12 +10,13 @@ export function makeLog(pe: Pick<PlanExercise, 'exerciseId' | 'sets' | 'repMin' 
 }
 
 /** Start treningu z dnia planu. Serie są PUSTE: podpowiedzi to tylko placeholdery, nic nie jest zapisywane z góry. */
-export function startWorkout(planId: string | undefined, day: PlanDay | undefined, minutes: number): string {
+export function startWorkout(planId: string | undefined, day: PlanDay | undefined, minutes: number, light = false): string {
   const id = uid();
   update(st => {
-    const exs = day ? applyBudget(day.exercises, minutes) : [];
+    // „Słabszy dzień” (pomysł z NeuroMove): tylko obowiązkowe ćwiczenia i o jedną serię mniej
+    const exs = (day ? applyBudget(day.exercises, light ? 60 : minutes) : []).map(e => light ? { ...e, sets: Math.max(2, e.sets - 1) } : e);
     const w: Workout = {
-      id, date: todayStr(), name: day ? day.name : 'Wolny trening', planId, dayId: day?.id,
+      id, date: todayStr(), name: day ? day.name + (light ? ' (lżej)' : '') : 'Wolny trening', planId, dayId: day?.id,
       startedAt: Date.now(), exercises: exs.map(makeLog)
     };
     st.workouts.push(w);
