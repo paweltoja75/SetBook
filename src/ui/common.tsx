@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import type React from 'react';
 import type { Muscle } from '../data/exercises';
 
 // ---------- toast ----------
@@ -18,16 +19,61 @@ export function Toast() {
 
 // ---------- arkusz od dołu ----------
 export function Sheet({ onClose, children, title }: { onClose: () => void; children: ReactNode; title?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const bg = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y: number; t: number; dy: number; on: boolean } | null>(null);
+  const closing = useRef(false);
+  // Zamknięcie z animacją zjeżdżania w dół (X, tło, Esc i przeciągnięcie).
+  const close = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+    const el = ref.current, b = bg.current;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!el || reduce) { onClose(); return; }
+    el.style.transition = 'transform .22s ease-in';
+    el.style.transform = 'translateY(105%)';
+    if (b) { b.style.transition = 'background-color .22s'; b.style.backgroundColor = 'rgba(0,0,0,0)'; }
+    window.setTimeout(onClose, 210);
+  }, [onClose]);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [onClose]);
+  }, [close]);
+  const start = (e: React.TouchEvent) => {
+    const el = ref.current;
+    if (!el || closing.current) return;
+    const fromTop = (e.target as HTMLElement).closest('.sheet-head');
+    if (!fromTop && el.scrollTop > 0) return;
+    drag.current = { y: e.touches[0].clientY, t: performance.now(), dy: 0, on: !!fromTop };
+  };
+  const move = (e: React.TouchEvent) => {
+    const d = drag.current, el = ref.current;
+    if (!d || !el) return;
+    const dy = e.touches[0].clientY - d.y;
+    if (!d.on) { if (dy > 8 && el.scrollTop <= 0) { d.on = true; d.y += 8; } else if (dy < 0) { drag.current = null; return; } else return; }
+    d.dy = Math.max(0, e.touches[0].clientY - d.y);
+    el.style.transition = 'none';
+    el.style.transform = `translateY(${d.dy}px)`;
+    if (bg.current) bg.current.style.backgroundColor = `rgba(0,0,0,${(0.72 * Math.max(0, 1 - d.dy / el.offsetHeight)).toFixed(3)})`;
+  };
+  const end = () => {
+    const d = drag.current, el = ref.current;
+    drag.current = null;
+    if (!d || !el || !d.on) return;
+    const v = d.dy / Math.max(1, performance.now() - d.t);
+    if (d.dy > Math.min(140, el.offsetHeight * 0.25) || v > 0.6) { close(); return; }
+    el.style.transition = 'transform .2s ease-out';
+    el.style.transform = '';
+    if (bg.current) { bg.current.style.transition = 'background-color .2s'; bg.current.style.backgroundColor = ''; }
+  };
   return (
-    <div className="sheet-bg" onClick={onClose}>
-      <div className="sheet" onClick={e => e.stopPropagation()} role="dialog">
-        <div className="grab" />
-        {title && <div className="between mb12"><h2 className="h3 display">{title}</h2><button className="iconbtn" onClick={onClose} aria-label="Zamknij">{I.x}</button></div>}
+    <div className="sheet-bg" ref={bg} onClick={close}>
+      <div className="sheet" ref={ref} onClick={e => e.stopPropagation()} role="dialog" onTouchStart={start} onTouchMove={move} onTouchEnd={end} onTouchCancel={end}>
+        <div className="sheet-head">
+          <div className="grab" />
+          {title && <div className="between mb12"><h2 className="h3 display">{title}</h2><button className="iconbtn" onClick={close} aria-label="Zamknij">{I.x}</button></div>}
+        </div>
         {children}
       </div>
     </div>

@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { ExThumb } from '../ui/Stickman';
 import { useStore, update, uid, getExercise } from '../store';
 import type { Plan, PlanDay, PlanExercise } from '../types';
 import { estimateMinutes } from '../logic/training';
 import { MUSCLE_LABEL, EQUIP_LABEL } from '../data/exercises';
-import { Art, I, MUSCLE_GRAD, NumInput, Sheet, toast } from '../ui/common';
+import { I, NumInput, Sheet, toast } from '../ui/common';
 import Picker from './Picker';
 import { ExerciseHistory } from './Progress';
 
@@ -96,7 +97,7 @@ function PlanEditor({ plan: initial, onClose }: { plan: Plan; onClose: () => voi
           return (
             <div key={i} className="card tight mt8">
               <div className="row">
-                <div className={'ico ' + MUSCLE_GRAD[x.muscle]} style={{ width: 34, height: 34, borderRadius: 9, display: 'grid', placeItems: 'center' }}><Art k={x.muscle} size={26} /></div>
+                <ExThumb ex={x} size={34} />
                 <div className="grow"><div className="t small" style={{ fontWeight: 800 }}>{x.name}</div><div className="tiny muted">{MUSCLE_LABEL[x.muscle]} · {EQUIP_LABEL[x.equip]}</div></div>
                 <button className="iconbtn" onClick={() => move(i, -1)} aria-label="W górę">{I.up}</button>
                 <button className="iconbtn" onClick={() => move(i, 1)} aria-label="W dół">{I.down}</button>

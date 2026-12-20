@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
+import { ExThumb } from '../ui/Stickman';
 import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } from '../store';
 import { computeGame, weekKey, mondayOf } from '../logic/game';
 import { best1RM, bestMetric, exerciseHistory, fmt, fmtTon, metricLabel, recoveryMap, setLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
 import { MUSCLE_LABEL, type Muscle } from '../data/exercises';
-import { Art, BarChart, LineChart, MUSCLE_GRAD, NumInput, Sheet, toast } from '../ui/common';
+import { BarChart, LineChart, NumInput, Sheet, toast } from '../ui/common';
 import { deleteWorkout } from '../logic/ops';
 import { healthSaveWeight } from '../health';
 import type { Workout } from '../types';
@@ -129,7 +130,7 @@ export default function Progress() {
 
       {open && <Sheet onClose={() => setOpen(null)} title={open.name + ' · ' + short(open.date)}>
         <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.minutes ? ' · ' + open.minutes + ' min' : ''}{open.legacy ? ' · ze starej wersji' : ''}</div>
-        {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><div className={'ico ' + MUSCLE_GRAD[x.muscle]}><Art k={x.muscle} size={30} /></div><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(x, s)).join(' · ')}</div></div></div>; })}
+        {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(x, s)).join(' · ')}</div></div></div>; })}
         {open.notes && <div className="card small mt8">📝 {open.notes}</div>}
         <DeleteButton onDelete={() => { deleteWorkout(open.id); setOpen(null); toast('Usunięto trening'); }} />
       </Sheet>}

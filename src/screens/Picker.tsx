@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
+import { ExThumb } from '../ui/Stickman';
 import { useStore, update, uid, allExercises } from '../store';
 import { EQUIP_LABEL, MUSCLE_LABEL, normalize, type Equip, type Exercise, type Kind, type Muscle } from '../data/exercises';
-import { Art, I, MUSCLE_GRAD, Sheet, toast } from '../ui/common';
+import { I, Sheet, toast } from '../ui/common';
 
 const KIND_LABEL: Record<Kind, string> = { weight: 'Ciężar × powt.', bodyweight: 'Masa ciała (powt.)', weighted_bw: 'Masa ciała + obciążenie', assisted: 'Ze wspomaganiem', time: 'Na czas', cardio: 'Cardio (min, km)' };
 
@@ -41,7 +42,7 @@ export default function Picker({ onPick, onClose, muscle, title = 'Wybierz ćwic
       <button className="btn block mb8" onClick={() => setCreating(true)}>+ Własne ćwiczenie{q ? ': „' + q + '”' : ''}</button>
       {list.slice(0, 150).map(e => (
         <div key={e.id} className="li" onClick={() => pick(e.id)} style={sel.includes(e.id) ? { borderColor: 'var(--or)' } : undefined}>
-          <div className={'ico ' + MUSCLE_GRAD[e.muscle]}><Art k={e.muscle} size={34} /></div>
+          <ExThumb ex={e} />
           <div className="grow"><div className="t">{e.name}{e.custom && <span className="badge-mini">własne</span>}</div><div className="s">{MUSCLE_LABEL[e.muscle]} · {EQUIP_LABEL[e.equip]}{e.compound ? ' · wielostawowe' : ''}</div></div>
           {sel.includes(e.id) && <span className="or">{I.check}</span>}
         </div>
