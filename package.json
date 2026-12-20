@@ -1,7 +1,7 @@
 {
   "name": "setbook",
   "version": "3.0.0",
-  "description": "SetBook – dziennik i trener siłowy z grywalizacją",
+  "description": "GainForm – dziennik i trener siłowy z grywalizacją",
   "private": true,
   "type": "module",
   "scripts": {

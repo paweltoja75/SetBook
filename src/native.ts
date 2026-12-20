@@ -27,11 +27,11 @@ export async function saveOrShare(fileName: string, text: string, mime: string) 
 export async function autoBackup(text: string): Promise<boolean> {
   if (!isNative()) return false;
   try {
-    await Filesystem.writeFile({ path: 'SetBook/setbook-kopia.json', data: text, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true });
+    await Filesystem.writeFile({ path: 'GainForm/gainform-kopia.json', data: text, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true });
     return true;
   } catch {
     try {
-      await Filesystem.writeFile({ path: 'setbook-kopia.json', data: text, directory: Directory.Data, encoding: Encoding.UTF8 });
+      await Filesystem.writeFile({ path: 'gainform-kopia.json', data: text, directory: Directory.Data, encoding: Encoding.UTF8 });
       return true;
     } catch { return false; }
   }

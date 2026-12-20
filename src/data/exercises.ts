@@ -1,4 +1,4 @@
-// Baza ćwiczeń SetBook. Każde ćwiczenie ma partię główną, sprzęt i sposób notowania.
+// Baza ćwiczeń GainForm. Każde ćwiczenie ma partię główną, sprzęt i sposób notowania.
 export type Equip =
   | 'sztanga' | 'hantle' | 'kettlebell' | 'maszyna' | 'wyciag' | 'smith'
   | 'drazek' | 'poręcze' | 'masa' | 'gumy' | 'cardio' | 'inne';

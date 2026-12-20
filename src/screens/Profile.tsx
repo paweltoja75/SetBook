@@ -74,20 +74,20 @@ export default function Profile() {
 
       <div className="sec-title">Twoje dane</div>
       <div className="card small">
-        <b>Dane są tylko na tym telefonie.</b> Aktualizacje aplikacji ich nie kasują. Po każdym treningu SetBook zapisuje też kopię w Dokumentach (SetBook/setbook-kopia.json){s.lastBackupAt ? `, ostatnio ${new Date(s.lastBackupAt).toLocaleString('pl-PL')}` : ''}. Treningi nigdy nie są usuwane automatycznie.
+        <b>Dane są tylko na tym telefonie.</b> Aktualizacje aplikacji ich nie kasują. Po każdym treningu GainForm zapisuje też kopię w Dokumentach (GainForm/gainform-kopia.json){s.lastBackupAt ? `, ostatnio ${new Date(s.lastBackupAt).toLocaleString('pl-PL')}` : ''}. Treningi nigdy nie są usuwane automatycznie.
       </div>
       <div className="stats2">
-        <button className="btn" onClick={() => saveOrShare(`setbook-kopia-${date}.json`, exportJson(), 'application/json')}>💾 Zapisz kopię</button>
+        <button className="btn" onClick={() => saveOrShare(`gainform-kopia-${date}.json`, exportJson(), 'application/json')}>💾 Zapisz kopię</button>
         <button className="btn" onClick={() => file.current?.click()}>📂 Wczytaj kopię</button>
         <button className="btn" onClick={async () => { await copyText(exportJson()); toast('Skopiowano dane do schowka'); }}>📋 Kopiuj jako tekst</button>
         <button className="btn" onClick={() => setSheet('paste')}>📥 Wklej tekst</button>
-        <button className="btn" onClick={() => saveOrShare(`setbook-treningi-${date}.csv`, csvExport(getState()), 'text/csv')}>📊 Eksport CSV</button>
+        <button className="btn" onClick={() => saveOrShare(`gainform-treningi-${date}.csv`, csvExport(getState()), 'text/csv')}>📊 Eksport CSV</button>
         {isNative() && <button className="btn" onClick={async () => { await backupNow(); toast('Zapisano kopię w Dokumentach'); }}>🔄 Kopia teraz</button>}
       </div>
       <input ref={file} type="file" accept=".json,application/json,text/plain" hidden onChange={e => onFile(e.target.files?.[0])} />
       <p className="tiny muted mt8">Wczytanie kopii łączy dane: treningi z kopii i z telefonu zostają. Obsługuje też pliki ze starej wersji aplikacji.</p>
       <button className="btn ghost block muted mt8" onClick={() => setSheet('reset')}>Zacznij od nowa…</button>
-      <div className="center tiny muted mt16">SetBook 3.0 · zrobione dla siebie i kumpli 💪</div>
+      <div className="center tiny muted mt16">GainForm · zrobione dla siebie i kumpli 💪</div>
 
       {sheet === 'profile' && <ProfileSheet onClose={() => setSheet(null)} />}
       {sheet === 'quests' && <QuestsSheet onClose={() => setSheet(null)} />}
@@ -101,7 +101,7 @@ export default function Profile() {
       </Sheet>}
       {sheet === 'reset' && <Sheet onClose={() => setSheet(null)} title="Zacząć od nowa?">
         <p className="muted">Najpierw zapiszemy kopię wszystkich danych. Potem aplikacja wróci do ekranu powitalnego. Treningi zostaną usunięte z telefonu, ale będziesz mieć je w pliku kopii.</p>
-        <button className="btn danger block" onClick={async () => { await saveOrShare(`setbook-kopia-${date}.json`, exportJson(), 'application/json'); localStorage.setItem('setbook_v3_przed_resetem', exportJson()); localStorage.removeItem('setbook_v3'); location.reload(); }}>Zapisz kopię i zacznij od nowa</button>
+        <button className="btn danger block" onClick={async () => { await saveOrShare(`gainform-kopia-${date}.json`, exportJson(), 'application/json'); localStorage.setItem('setbook_v3_przed_resetem', exportJson()); localStorage.removeItem('setbook_v3'); location.reload(); }}>Zapisz kopię i zacznij od nowa</button>
       </Sheet>}
     </>
   );
@@ -166,8 +166,8 @@ function PasteSheet({ onClose }: { onClose: () => void }) {
   const [t, setT] = useState('');
   return (
     <Sheet onClose={onClose} title="Wklej kopię jako tekst">
-      <p className="muted small">Wklej tekst skopiowany z SetBook (nowej lub starej wersji). Dane zostaną połączone z tymi na telefonie.</p>
-      <textarea rows={8} value={t} onChange={e => setT(e.target.value)} placeholder='{"app":"SetBook", …}' />
+      <p className="muted small">Wklej tekst skopiowany z GainForm (nowej lub starej wersji). Dane zostaną połączone z tymi na telefonie.</p>
+      <textarea rows={8} value={t} onChange={e => setT(e.target.value)} placeholder='{"app":"GainForm", …}' />
       <button className="btn or block big mt12" onClick={() => { const r = importText(t); toast(r.msg, 4000); if (r.ok) onClose(); }}>Wczytaj</button>
     </Sheet>
   );

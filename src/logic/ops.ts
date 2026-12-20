@@ -22,7 +22,7 @@ export function startWorkout(planId: string | undefined, day: PlanDay | undefine
     st.activeWorkoutId = id;
   });
   const plan = planId ? getPlan(planId) : undefined;
-  notifyOngoing((day?.name || 'Trening') + ' trwa', (plan?.name || 'SetBook') + ' · dotknij, aby wrócić');
+  notifyOngoing((day?.name || 'Trening') + ' trwa', (plan?.name || 'GainForm') + ' · dotknij, aby wrócić');
   return id;
 }
 
@@ -74,7 +74,7 @@ export function deleteWorkout(id: string) {
 
 // ---------- kopia zapasowa ----------
 export function exportJson(): string {
-  return JSON.stringify({ app: 'SetBook', format: 3, exportedAt: new Date().toISOString(), data: getState() }, null, 1);
+  return JSON.stringify({ app: 'GainForm', format: 3, exportedAt: new Date().toISOString(), data: getState() }, null, 1);
 }
 
 export async function backupNow() {
@@ -82,13 +82,13 @@ export async function backupNow() {
   if (ok) update(st => { st.settings.lastBackupAt = Date.now(); });
 }
 
-/** Import: przyjmuje kopię SetBook 3, starą kopię (dziennik v2) lub surowy stan. Dane łączone, nic nie ginie. */
+/** Import: przyjmuje kopię GainForm 3, starą kopię (dziennik v2) lub surowy stan. Dane łączone, nic nie ginie. */
 export function importText(text: string): { ok: boolean; msg: string } {
   let obj: unknown;
   try { obj = JSON.parse(text.trim()); } catch { return { ok: false, msg: 'To nie jest poprawny plik kopii (JSON).' }; }
   const o = obj as Record<string, unknown>;
   try { localStorage.setItem(STORAGE_KEY + '_przed_importem', JSON.stringify(getState())); } catch { /* brak miejsca */ }
-  const data = (o && o.app === 'SetBook' && o.data) ? o.data as Record<string, unknown> : o;
+  const data = (o && (o.app === 'GainForm' || o.app === 'SetBook') && o.data) ? o.data as Record<string, unknown> : o;
   if (data && data.version === 3 && Array.isArray(data.workouts)) {
     const incoming = data as unknown as AppState;
     const cur = getState();

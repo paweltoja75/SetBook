@@ -93,10 +93,10 @@ export function myCard(st: AppState): FriendCard {
 const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const unb64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
 
-export function encodeCard(c: FriendCard): string { return 'SETBOOK-LIGA:' + b64(JSON.stringify(c)); }
+export function encodeCard(c: FriendCard): string { return 'GAINFORM-LIGA:' + b64(JSON.stringify(c)); }
 
 export function decodeCard(text: string): FriendCard | null {
-  const m = text.match(/SETBOOK-LIGA:([A-Za-z0-9+/=]+)/);
+  const m = text.match(/(?:GAINFORM|SETBOOK)-LIGA:([A-Za-z0-9+/=]+)/);
   if (!m) return null;
   try {
     const c = JSON.parse(unb64(m[1])) as FriendCard;

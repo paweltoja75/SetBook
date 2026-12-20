@@ -31,7 +31,7 @@ export default function Badges() {
     .sort((a, b) => val(b.card, metric, b.stale) - val(a.card, metric, a.stale));
 
   const share = async () => {
-    const text = `Dołącz do mojej ligi w SetBook 💪 Wklej ten kod w zakładce Liga:\n${encodeCard(me)}`;
+    const text = `Dołącz do mojej ligi w GainForm 💪 Wklej ten kod w zakładce Liga:\n${encodeCard(me)}`;
     if (isNative()) { try { await Share.share({ text, dialogTitle: 'Wyślij kod znajomemu' }); return; } catch { /* anulowano */ } }
     await copyText(text); toast('Skopiowano kod. Wyślij go znajomemu.');
   };
@@ -137,8 +137,8 @@ function AddFriend({ onClose, myId }: { onClose: () => void; myId: string }) {
   };
   return (
     <Sheet onClose={onClose} title="Dodaj znajomego">
-      <p className="muted small">Poproś znajomego, żeby w SetBook nacisnął „Wyślij mój kod” i przesłał Ci wiadomość. Wklej ją tutaj. Nowy kod od tej samej osoby zaktualizuje jej wyniki.</p>
-      <textarea rows={5} value={text} onChange={e => setText(e.target.value)} placeholder="SETBOOK-LIGA:…" />
+      <p className="muted small">Poproś znajomego, żeby w GainForm nacisnął „Wyślij mój kod” i przesłał Ci wiadomość. Wklej ją tutaj. Nowy kod od tej samej osoby zaktualizuje jej wyniki.</p>
+      <textarea rows={5} value={text} onChange={e => setText(e.target.value)} placeholder="GAINFORM-LIGA:…" />
       <button className="btn or block big mt12" onClick={add}>Dodaj do ligi</button>
     </Sheet>
   );

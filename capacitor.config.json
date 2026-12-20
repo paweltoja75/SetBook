@@ -1,6 +1,6 @@
 {
   "appId": "pl.trening.dziennik",
-  "appName": "SetBook",
+  "appName": "GainForm",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "plugins": {

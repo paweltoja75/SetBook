@@ -56,7 +56,7 @@ export default function Onboarding() {
 
   const steps = [
     <>
-      <div className="mono tiny or">SetBook 3.0</div>
+      <div className="mono tiny or">GainForm</div>
       <h1 className="h1 display mt8">Twój trening.<br />Twoja gra.</h1>
       <p className="muted mt12">Plan, który sam podpowiada ciężar, seria tygodni, poziomy, zadania dnia i liga ze znajomymi. Najpierw kilka pytań, żeby dopasować aplikację do Ciebie.</p>
       <div className="card mt16">
