@@ -1,3 +1,4 @@
+import { missionXp } from './missions';
 import type { AppState, Workout } from '../types';
 import { finishedWorkouts, getExercise, parseDate, todayStr } from '../store';
 import { bestMetric, best1RM, workoutTonnage, isCounted } from './training';
@@ -202,7 +203,7 @@ export const BADGES: Badge[] = [
 export interface GameSummary {
   xp: number; level: number; xpInLevel: number; xpNeed: number; rank: string; rankTier: number;
   facts: WorkoutFacts[]; streak: Streak; attrs: Attr[]; cls: PlayerClass; badges: { badge: Badge; cur: number; max: number; done: boolean }[];
-  totalTonnage: number; sessions: number; prs: number; season: Season;
+  totalTonnage: number; sessions: number; prs: number; season: Season; missionsDone: number; prsByWorkout: Map<string, number>;
 }
 
 export interface Season { month: string; label: string; daysLeft: number; sessions: number; goal: number; xp: number; tier: string }
@@ -212,7 +213,9 @@ const MONTHS = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'L
 export function computeGame(st: AppState, now = new Date()): GameSummary {
   const facts = workoutFacts(st);
   const streak = streakInfo(st, now);
-  let xp = facts.reduce((s, f) => s + workoutXp(f), 0) + questXp(st) + streak.best * 40;
+  const prsByWorkout = new Map(facts.map(f => [f.workout.id, f.prs.length]));
+  const mis = missionXp(st, prsByWorkout);
+  let xp = facts.reduce((s, f) => s + workoutXp(f), 0) + questXp(st) + streak.best * 40 + mis.xp;
   let level = 1, rest = xp;
   while (rest >= xpForLevel(level)) { rest -= xpForLevel(level); level++; }
   const bw = st.profile.weight || 75;
@@ -256,6 +259,6 @@ export function computeGame(st: AppState, now = new Date()): GameSummary {
   return {
     xp, level, xpInLevel: rest, xpNeed: xpForLevel(level), rank: RANKS[Math.min(RANKS.length - 1, Math.floor((level - 1) / 5))], rankTier,
     facts, streak, attrs: attributes(st, facts, streak), cls: playerClass(st), badges,
-    totalTonnage: ctx.tonnage, sessions: facts.length, prs: ctx.prs, season
+    totalTonnage: ctx.tonnage, sessions: facts.length, prs: ctx.prs, season, missionsDone: mis.done, prsByWorkout
   };
 }

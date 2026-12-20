@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { useStore, update, getState, uid } from '../store';
 import type { Profile as P, Quest } from '../types';
+import { aiExport } from '../logic/aiExport';
+import { checkUpdate, isNewer, APK_URL, CURRENT_VERSION } from '../logic/update';
 import { csvExport, exportJson, importText, refreshReminders, backupNow } from '../logic/ops';
 import { dailyTargets } from '../logic/nutrition';
 import { e1rm, fmt } from '../logic/training';
@@ -82,10 +84,14 @@ export default function Profile() {
         <button className="btn" onClick={async () => { await copyText(exportJson()); toast('Skopiowano dane do schowka'); }}>📋 Kopiuj jako tekst</button>
         <button className="btn" onClick={() => setSheet('paste')}>📥 Wklej tekst</button>
         <button className="btn" onClick={() => saveOrShare(`gainform-treningi-${date}.csv`, csvExport(getState()), 'text/csv')}>📊 Eksport CSV</button>
+        <button className="btn" onClick={() => saveOrShare(`gainform-analiza-${date}.md`, aiExport(getState()), 'text/markdown')}>🤖 Do analizy AI</button>
         {isNative() && <button className="btn" onClick={async () => { await backupNow(); toast('Zapisano kopię w Dokumentach'); }}>🔄 Kopia teraz</button>}
       </div>
       <input ref={file} type="file" accept=".json,application/json,text/plain" hidden onChange={e => onFile(e.target.files?.[0])} />
       <p className="tiny muted mt8">Wczytanie kopii łączy dane: treningi z kopii i z telefonu zostają. Obsługuje też pliki ze starej wersji aplikacji.</p>
+      <p className="tiny muted">„Do analizy AI” tworzy plik z Twoimi treningami. Wyślij go do Claude lub innego asystenta i poproś o ocenę planu.</p>
+      <div className="sec-title">Aktualizacje</div>
+      <div className="set-row"><div className="t">Wersja {CURRENT_VERSION}<div className="s">Nowa wersja instaluje się na starą, dane zostają.</div></div><button className="btn" onClick={async () => { const u = await checkUpdate(true); if (isNewer(u)) window.open(APK_URL, '_blank'); else toast(u ? 'Masz najnowszą wersję' : 'Nie udało się sprawdzić'); }}>Sprawdź</button></div>
       <button className="btn ghost block muted mt8" onClick={() => setSheet('reset')}>Zacznij od nowa…</button>
       <div className="center mt16" style={{ opacity: .9 }}><div style={{ display: 'inline-block' }}><Logo size={72} /></div><div className="tiny muted mt8">GainForm · zrobione dla siebie i kumpli 💪</div></div>
 

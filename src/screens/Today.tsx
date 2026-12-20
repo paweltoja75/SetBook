@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore, update, getPlan, todayStr, getExercise } from '../store';
-import { computeGame } from '../logic/game';
+import { computeGame, weekKey } from '../logic/game';
+import { missionProgress } from '../logic/missions';
+import { checkUpdate, isNewer, APK_URL, type UpdateInfo } from '../logic/update';
 import { applyBudget, estimateMinutes, nextDay, recoveryMap } from '../logic/training';
 import { dailyTargets } from '../logic/nutrition';
 import { startWorkout } from '../logic/ops';
@@ -24,12 +26,16 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const day = plan?.days.find(d => d.id === dayId) || suggested;
   const [minutes, setMinutes] = useState(st.profile.minutes || 75);
   const [quest, setQuest] = useState<Quest | null>(null);
+  const [light, setLight] = useState(false);
+  const [upd, setUpd] = useState<UpdateInfo | null>(null);
+  useEffect(() => { checkUpdate().then(setUpd); }, []);
+  const missions = useMemo(() => missionProgress(st, weekKey(new Date()), g.prsByWorkout), [st, g]);
   const today = todayStr();
   const log = st.questLog[today] || {};
   const quests = st.quests.filter(q => q.active);
   const doneQ = quests.filter(q => (log[q.id] || 0) >= q.target).length;
   const t = dailyTargets(st.profile);
-  const exs = day ? applyBudget(day.exercises, minutes) : [];
+  const exs = (day ? applyBudget(day.exercises, light ? 60 : minutes) : []).map(e => light ? { ...e, sets: Math.max(2, e.sets - 1) } : e);
   const trainedToday = st.workouts.some(w => w.date === today && w.finishedAt);
   const rec = useMemo(() => recoveryMap(st), [st]);
   const tired = day ? Array.from(new Set(exs.map(e => getExercise(e.exerciseId, st).muscle))).filter(m => rec[m] < 60) : [];
@@ -61,6 +67,11 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
         <span className="rank">{g.rank} {['', 'I', 'II', 'III', 'IV', 'V'][g.rankTier]}</span>
       </div>
 
+      {isNewer(upd) && <div className="arc" style={{ borderColor: 'var(--or)' }} onClick={() => window.open(APK_URL, '_blank')}>
+        <span style={{ fontSize: 22 }}>⬇️</span>
+        <div className="grow"><div className="t">NOWA WERSJA GAINFORM</div><div className="s">Build {upd!.build} jest gotowy. Dotknij, aby pobrać i zainstalować na obecną wersję. Dane zostają.</div></div>
+      </div>}
+
       <div className="arc" onClick={() => go('badges')}>
         <span style={{ fontSize: 22 }}>{g.cls.icon}</span>
         <div className="grow"><div className="t">SEZON: {g.season.label.toUpperCase()}</div><div className="s">{g.cls.name} · liga {g.season.tier} · {g.season.sessions}/{g.season.goal} treningów · zostało {g.season.daysLeft} dni</div></div>
@@ -72,7 +83,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       {plan && day ? (
         <>
           {plan.days.length > 1 && <div className="pills mb8">{plan.days.map(d => <button key={d.id} className={'pill' + (d.id === day.id ? ' on' : '')} onClick={() => setDayId(d.id)}>{d.name}{d.id === suggested?.id ? ' ★' : ''}</button>)}</div>}
-          <div className={'task big ' + (trainedToday ? 'done' : '')} onClick={() => { if (!st.activeWorkoutId) { startWorkout(plan.id, day, minutes); haptic('medium'); } }}>
+          <div className={'task big ' + (trainedToday ? 'done' : '')} onClick={() => { if (!st.activeWorkoutId) { startWorkout(plan.id, day, minutes, light); haptic('medium'); } }}>
             <div className="bg g-orange" /><div className="art"><Art k={getExercise(exs[0]?.exerciseId || '', st).muscle} size={86} /></div><div className="shade" />
             <span className="tag or">{trainedToday ? 'ZROBIONE ✓' : 'START ▶'}</span>
             <div className="body">
@@ -83,8 +94,9 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
           </div>
           <div className="row mb8">
             <span className="muted small">Czas:</span>
-            {[60, 75, 90].map(m => <button key={m} className={'pill' + (minutes === m ? ' on' : '')} onClick={() => setMinutes(m)}>{m} min</button>)}
-            <button className="pill ml-auto" onClick={() => { if (!st.activeWorkoutId) startWorkout(undefined, undefined, minutes); }}>+ Wolny</button>
+            {[60, 75, 90].map(m => <button key={m} className={'pill' + (minutes === m && !light ? ' on' : '')} onClick={() => { setMinutes(m); setLight(false); }}>{m}</button>)}
+            <button className={'pill' + (light ? ' on' : '')} onClick={() => setLight(!light)} title="Tylko obowiązkowe ćwiczenia, o serię mniej">😮‍💨 Słabszy dzień</button>
+            <button className="pill" onClick={() => { if (!st.activeWorkoutId) startWorkout(undefined, undefined, minutes); }}>+ Wolny</button>
           </div>
           <div className="card tight">
             {exs.map((e, i) => <div key={i} className="between small" style={{ padding: '4px 0' }}><span>{getExercise(e.exerciseId, st).name}{e.priority === 'opt' && <span className="badge-mini">opc.</span>}</span><span className="muted">{e.sets}×{e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax}</span></div>)}
@@ -92,6 +104,18 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
           </div>
         </>
       ) : <button className="btn block" onClick={() => go('plans')}>Wybierz plan treningowy</button>}
+
+      <div className="seg"><span className="sec-title" style={{ margin: 0 }}>Misje tygodnia</span><span className="chip ml-auto">{missions.filter(m => m.done).length}/{missions.length}</span></div>
+      {missions.map(m => (
+        <div key={m.id} className={'li' + (m.done ? ' done' : '')} style={m.done ? { borderColor: 'var(--green)' } : undefined}>
+          <div className="ico" style={{ background: m.done ? '#123d25' : '#2a1407' }}>{m.done ? '✓' : m.icon}</div>
+          <div className="grow"><div className="t">{m.title}</div>
+            <div className="row" style={{ marginTop: 5 }}><div className="grow" style={{ height: 6, background: '#26262a', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: Math.min(100, m.cur / m.goal * 100) + '%', height: '100%', background: m.done ? 'var(--green)' : 'var(--or)' }} /></div><span className="tiny muted">{Math.min(m.cur, m.goal).toLocaleString('pl-PL')}/{m.goal.toLocaleString('pl-PL')}</span></div>
+          </div>
+          <b className={m.done ? 'green' : 'or'} style={{ fontSize: 12 }}>+{m.xp} XP</b>
+        </div>
+      ))}
+      <div className="tiny muted mb8">Nowe misje w każdy poniedziałek.</div>
 
       <div className="seg">
         <span className="sec-title" style={{ margin: 0 }}>Zadania dnia</span>
