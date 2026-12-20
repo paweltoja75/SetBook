@@ -35,70 +35,78 @@ export function workoutFacts(st: AppState): WorkoutFacts[] {
   });
 }
 
-// ---------- XP ----------
-export function questXp(st: AppState): number {
-  let xp = 0;
-  Object.values(st.questLog).forEach(day => {
-    st.quests.forEach(q => { if ((day[q.id] || 0) >= q.target) xp += q.xp; });
-  });
-  return xp;
-}
-
+// ---------- XP (tylko trening, cała kariera) ----------
 export function workoutXp(f: WorkoutFacts): number {
-  return 100 + f.sets * 5 + Math.round(f.tonnage / 100) + f.prs.length * 50 + (f.workout.minutes ? 10 : 0);
+  return 100 + f.sets * 5 + Math.round(f.tonnage / 100) + f.prs.length * 50;
 }
 
-export const xpForLevel = (lvl: number) => 250 + (lvl - 1) * 125;
+/** Każdy kolejny poziom wymaga więcej: ok. 25 treningów do LV 10, ok. 100 do LV 25. */
+export const xpForLevel = (lvl: number) => 400 + (lvl - 1) * 100;
 export const RANKS = ['Nowicjusz', 'Brąz', 'Srebro', 'Złoto', 'Platyna', 'Diament', 'Mistrz', 'Legenda'];
 
-export interface Streak { current: number; best: number; thisWeek: number; target: number; weekDays: { date: string; done: boolean; today: boolean }[]; frozenWeeks: string[] }
+// ---------- seria dni (ognik) ----------
+export type DayState = 'done' | 'rest' | 'freeze' | 'miss' | 'future' | 'risk' | 'none';
+export interface Streak {
+  current: number; best: number; thisWeek: number; target: number; maxRest: number;
+  freezes: number; frozenDays: string[]; today: 'done' | 'rest' | 'risk' | 'none'; restLeft: number;
+  weekDays: { date: string; state: DayState; today: boolean }[];
+}
 
+/** Ile dni przerwy z rzędu mieści się w planie przy danym celu treningów na tydzień. */
+export function maxRestFor(target: number): number {
+  if (target >= 6) return 1;
+  if (target >= 4) return 2;
+  return Math.ceil(7 / target) - 1;
+}
+
+/**
+ * Seria = dni z rzędu, w których trzymasz plan. Dzień treningowy zalicza dzień, a odpoczynek też,
+ * dopóki przerwa nie jest dłuższa, niż pozwala plan (np. przy 3 treningach w tygodniu: 2 dni).
+ * Za dłuższą przerwę automatycznie idzie zamrożenie (1 na miesiąc, max 2 w zapasie), a bez niego seria spada do zera.
+ * Liczone zawsze od nowa z historii, więc nie da się go rozjechać.
+ */
 export function streakInfo(st: AppState, now = new Date()): Streak {
   const target = Math.max(1, st.settings.weeklyTarget || 3);
-  const perWeek = new Map<string, number>();
+  const maxRest = maxRestFor(target);
   const dates = new Set<string>();
   finishedWorkouts(st).forEach(w => { dates.add(w.date); });
-  dates.forEach(d => { const k = weekKey(parseDate(d)); perWeek.set(k, (perWeek.get(k) || 0) + 1); });
-  const frozen = new Set(st.game.freezeUsedWeeks);
-  const thisKey = weekKey(now);
-  let cur = 0, best = 0, run = 0;
+  const todayS = todayStr(now);
+  const states = new Map<string, DayState>();
+  const frozenDays: string[] = [];
+  let run = 0, best = 0, gap = 0, bank = 1, active = false;
   const sorted = Array.from(dates).sort();
+  let todayState: Streak['today'] = 'none';
   if (sorted.length) {
-    const c = mondayOf(parseDate(sorted[0]));
-    while (c <= now) {
-      const k = weekKey(c);
-      const ok = (perWeek.get(k) || 0) >= target || frozen.has(k);
-      if (ok) { run++; best = Math.max(best, run); } else if (k !== thisKey) run = 0;
-      c.setDate(c.getDate() + 7);
+    const c = parseDate(sorted[0]);
+    let lastMonth = todayStr(c).slice(0, 7);
+    for (;;) {
+      const ds = todayStr(c);
+      if (ds > todayS) break;
+      const month = ds.slice(0, 7);
+      if (month !== lastMonth) { bank = Math.min(2, bank + 1); lastMonth = month; }
+      const isToday = ds === todayS;
+      if (dates.has(ds)) { run++; gap = 0; active = true; states.set(ds, 'done'); if (isToday) todayState = 'done'; }
+      else if (!active) states.set(ds, 'none');
+      else if (gap + 1 <= maxRest) { gap++; if (isToday) { todayState = 'rest'; run++; } else run++; states.set(ds, 'rest'); }
+      else if (isToday) { todayState = 'risk'; states.set(ds, 'risk'); }
+      else if (bank > 0) { bank--; run++; frozenDays.push(ds); states.set(ds, 'freeze'); }
+      else { run = 0; gap = 0; active = false; states.set(ds, 'miss'); }
+      best = Math.max(best, run);
+      c.setDate(c.getDate() + 1);
     }
-    cur = run;
   }
+  const restLeft = todayState === 'done' ? maxRest : Math.max(0, maxRest - gap);
   const mon = mondayOf(now);
-  const weekDays = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const ds = todayStr(d); return { date: ds, done: dates.has(ds), today: ds === todayStr(now) }; });
-  return { current: cur, best, thisWeek: perWeek.get(thisKey) || 0, target, weekDays, frozenWeeks: Array.from(frozen) };
+  let thisWeek = 0;
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(mon); d.setDate(mon.getDate() + i); const ds = todayStr(d);
+    if (dates.has(ds)) thisWeek++;
+    return { date: ds, state: (ds > todayS ? 'future' : states.get(ds) || 'none') as DayState, today: ds === todayS };
+  });
+  return { current: run, best, thisWeek, target, maxRest, freezes: bank, frozenDays, today: todayState, restLeft, weekDays };
 }
 
-/** Wywoływane przy starcie: zużywa zamrożenie za nieudany poprzedni tydzień i przyznaje nowe co miesiąc. */
-export function maintainStreak(st: AppState, now = new Date()) {
-  const month = todayStr(now).slice(0, 7);
-  if (st.game.lastFreezeGrantMonth !== month) {
-    st.game.freezes = Math.min(2, st.game.freezes + 1);
-    st.game.lastFreezeGrantMonth = month;
-  }
-  const prev = new Date(now); prev.setDate(prev.getDate() - 7);
-  const prevKey = weekKey(prev);
-  const before = new Date(now); before.setDate(before.getDate() - 14);
-  const s = streakInfo(st, now);
-  const perPrev = finishedWorkouts(st).filter(w => weekKey(parseDate(w.date)) === prevKey).map(w => w.date);
-  const prevOk = new Set(perPrev).size >= s.target;
-  const hadStreak = streakInfo(st, before).current > 0;
-  if (!prevOk && hadStreak && st.game.freezes > 0 && !st.game.freezeUsedWeeks.includes(prevKey) && finishedWorkouts(st).length > 0) {
-    st.game.freezes--;
-    st.game.freezeUsedWeeks.push(prevKey);
-    return prevKey;
-  }
-  return null;
-}
+export const dni = (n: number) => n === 1 ? 'dzień' : 'dni';
 
 // ---------- typ zawodnika ----------
 export interface PlayerClass { name: string; icon: string; why: string }
@@ -149,7 +157,7 @@ export function attributes(st: AppState, facts: WorkoutFacts[], streak: Streak):
     { key: 'SIŁ', name: 'Siła', value: c(big / bw * 12), hint: 'Suma 1RM: przysiad, wyciskanie, martwy, OHP względem masy ciała' },
     { key: 'WYT', name: 'Wytrzymałość', value: c(avgTon / 80), hint: 'Średni tonaż treningu z 4 tygodni' },
     { key: 'REG', name: 'Regularność', value: c(recent.length / (streak.target * 4) * 99), hint: 'Treningi w 4 tygodniach względem celu' },
-    { key: 'DYS', name: 'Dyscyplina', value: c(questRate * 99 + streak.current * 3), hint: 'Zadania dnia i seria tygodni' },
+    { key: 'DYS', name: 'Dyscyplina', value: c(Math.min(60, streak.current * 2) + questRate * 39), hint: 'Seria dni trzymania planu i nawyki z zadań dnia' },
     { key: 'POS', name: 'Postęp', value: c(prRecent * 8), hint: 'Rekordy z ostatnich 4 tygodni' }
   ];
 }
@@ -166,12 +174,12 @@ export const BADGES: Badge[] = [
   B('s50', 'Stały gość', '50 treningów', '🏟️', 2, c => [c.sessions, 50]),
   B('s100', 'Setka', '100 treningów', '💯', 3, c => [c.sessions, 100]),
   B('s250', 'Żelazny', '250 treningów', '⚙️', 3, c => [c.sessions, 250]),
-  B('w2', '2 tygodnie z rzędu', 'Seria 2 tygodni', '📅', 1, c => [c.bestStreak, 2]),
-  B('w4', 'Miesiąc w formie', 'Seria 4 tygodni', '🗓️', 1, c => [c.bestStreak, 4]),
-  B('w8', '8 tygodni', 'Seria 8 tygodni', '⚡', 2, c => [c.bestStreak, 8]),
-  B('w12', 'Kwartał', 'Seria 12 tygodni', '🌙', 2, c => [c.bestStreak, 12]),
-  B('w26', 'Pół roku', 'Seria 26 tygodni', '☀️', 3, c => [c.bestStreak, 26]),
-  B('w52', 'Rok bez wymówek', 'Seria 52 tygodni', '👑', 3, c => [c.bestStreak, 52]),
+  B('w2', 'Tydzień w planie', 'Seria 7 dni', '📅', 1, c => [c.bestStreak, 7]),
+  B('w4', 'Miesiąc w formie', 'Seria 30 dni', '🗓️', 1, c => [c.bestStreak, 30]),
+  B('w8', '60 dni', 'Seria 60 dni', '⚡', 2, c => [c.bestStreak, 60]),
+  B('w12', 'Kwartał', 'Seria 90 dni', '🌙', 2, c => [c.bestStreak, 90]),
+  B('w26', 'Pół roku', 'Seria 180 dni', '☀️', 3, c => [c.bestStreak, 180]),
+  B('w52', 'Rok bez wymówek', 'Seria 365 dni', '👑', 3, c => [c.bestStreak, 365]),
   B('t10', '10 ton', 'Łączny tonaż 10 t', '🧱', 1, c => [Math.floor(c.tonnage / 1000), 10]),
   B('t50', '50 ton', 'Łączny tonaż 50 t', '🚛', 2, c => [Math.floor(c.tonnage / 1000), 50]),
   B('t100', '100 ton', 'Łączny tonaż 100 t', '🚂', 2, c => [Math.floor(c.tonnage / 1000), 100]),
@@ -215,7 +223,7 @@ export function computeGame(st: AppState, now = new Date()): GameSummary {
   const streak = streakInfo(st, now);
   const prsByWorkout = new Map(facts.map(f => [f.workout.id, f.prs.length]));
   const mis = missionXp(st, prsByWorkout);
-  let xp = facts.reduce((s, f) => s + workoutXp(f), 0) + questXp(st) + streak.best * 40 + mis.xp;
+  const xp = facts.reduce((s, f) => s + workoutXp(f), 0) + mis.xp;
   let level = 1, rest = xp;
   while (rest >= xpForLevel(level)) { rest -= xpForLevel(level); level++; }
   const bw = st.profile.weight || 75;
@@ -241,9 +249,6 @@ export function computeGame(st: AppState, now = new Date()): GameSummary {
     maxSessionTon: Math.max(0, ...facts.map(f => f.tonnage)), longest: Math.max(0, ...facts.map(f => f.workout.minutes || 0))
   };
   const badges = BADGES.map(b => { const [cur, max] = b.progress(ctx); return { badge: b, cur, max, done: max > 0 && cur >= max }; });
-  xp += badges.filter(b => b.done).reduce((s, b) => s + b.badge.tier * 50, 0);
-  level = 1; rest = xp;
-  while (rest >= xpForLevel(level)) { rest -= xpForLevel(level); level++; }
   // sezon = bieżący miesiąc
   const month = todayStr(now).slice(0, 7);
   const monthFacts = facts.filter(f => f.workout.date.startsWith(month));

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore, update } from '../store';
-import { computeGame } from '../logic/game';
+import { computeGame, dni } from '../logic/game';
+import { WeekDots, streakHint } from '../ui/StreakWeek';
 import { bests, decodeCard, encodeCard, myCard, strengthTable, LEVELS } from '../logic/ranking';
 import { fetchWorld, WORLD_LIFTS, type WorldRanking } from '../logic/world';
 import { fmt, fmtTon } from '../logic/training';
@@ -41,15 +42,16 @@ export default function Badges() {
     <>
       <div className="card" style={{ padding: 14, overflow: 'hidden' }}>
         <div className="streak-top">
-          <span className="freeze">❄️ {st.game.freezes} zamrożenia</span>
+          <span className="freeze">❄️ {g.streak.freezes} zamrożenia</span>
           <div className="big display">{g.streak.current}</div>
-          <div className="display">{g.streak.current === 1 ? 'TYDZIEŃ' : 'TYGODNI'} Z RZĘDU</div>
-          <div className="small" style={{ opacity: .85 }}>Rekord: {g.streak.best} · cel {g.streak.target} treningi/tydz.</div>
+          <div className="display">{g.streak.current === 1 ? 'DZIEŃ' : 'DNI'} Z RZĘDU W PLANIE</div>
+          <div className="small" style={{ opacity: .85 }}>Rekord: {g.streak.best} {dni(g.streak.best)} · cel {g.streak.target} treningi/tydz. · przerwa do {g.streak.maxRest} {dni(g.streak.maxRest)}</div>
         </div>
         <div className="week">
           <div className="between"><b>Ten tydzień</b><span className="chip or">{g.streak.thisWeek}/{g.streak.target}</span></div>
-          <div className="days">{g.streak.weekDays.map((d, i) => <div key={d.date}><i className={(d.done ? 'on ' : '') + (d.today ? 'today' : '')}>{d.done ? '✓' : ''}</i>{['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'][i]}</div>)}</div>
-          <div className="tiny muted mt8">Zamrożenie ratuje serię, gdy raz nie zrobisz celu. Dostajesz 1 na miesiąc (max 2).</div>
+          <WeekDots s={g.streak} />
+          <div className="small mt8">{streakHint(g.streak)}</div>
+          <div className="tiny muted mt8">Seria liczy dni, w których trzymasz plan: trening albo odpoczynek mieszczący się w planie. Za za długą przerwę automatycznie idzie zamrożenie. Dostajesz 1 na miesiąc (max 2).</div>
         </div>
       </div>
 
@@ -110,7 +112,7 @@ export default function Badges() {
         <div className="center"><div style={{ fontSize: 54 }}>{badge.badge.hidden && !badge.done ? '❔' : badge.badge.icon}</div>
           <div className="display h2">{badge.badge.hidden && !badge.done ? 'Ukryta odznaka' : badge.badge.name}</div>
           <p className="muted">{badge.badge.hidden && !badge.done ? 'Odkryjesz ją przypadkiem 😉' : badge.badge.desc}</p>
-          <div className="chip or">{badge.done ? 'ZDOBYTA · +' + badge.badge.tier * 50 + ' XP' : `${Math.min(badge.cur, badge.max)} / ${badge.max}`}</div></div>
+          <div className="chip or">{badge.done ? 'ZDOBYTA ✓' : `${Math.min(badge.cur, badge.max)} / ${badge.max}`}</div></div>
       </Sheet>}
     </>
   );

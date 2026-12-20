@@ -252,3 +252,13 @@ label.f { display: block; font-size: 11px; font-weight: 800; color: var(--muted)
 .wo-head .stick svg { display: block; }
 .ico.stk { background: radial-gradient(circle at 50% 35%, #1f1a17, #0d0d0f 75%); border: 1px solid #2a2420; border-radius: 14px; overflow: hidden; padding: 0; }
 .li .ico.stk svg, .ico.stk svg { width: 100%; height: 100%; display: block; }
+.days i.st-rest { color: #8e8a85; font-size: 20px; line-height: 1; }
+.days i.st-freeze { background: #12283a; border-color: #2f6da0; color: #8fd0ff; }
+.days i.st-miss { background: #2a1212; border-color: #6b2a2a; color: #ff7a7a; }
+.days i.st-risk { border: 1.5px dashed var(--or); color: var(--or); }
+.hero-stats span { cursor: pointer; }
+.career { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.days i.st-done { background: var(--or); }
+.days i.st-freeze, .days i.st-miss { border: 1px solid; }
+.task .art.stk-art { opacity: .9; right: 10px; top: 58%; }
+.task .art.stk-art svg { width: 120px; height: 120px; }

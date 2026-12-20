@@ -320,7 +320,7 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
             <div><b>{workout.minutes}</b><small>min</small></div><div><b>{sets}</b><small>serii</small></div>
             <div><b>{fmtTon(facts?.tonnage || 0)}</b><small>tonaż</small></div><div><b>{facts?.prs.length || 0}</b><small>rekordy</small></div>
           </div>
-          <div className="small muted">Seria: {g.streak.current} tydz. · w tym tygodniu {g.streak.thisWeek}/{g.streak.target}</div>
+          <div className="small muted">🔥 Seria: {g.streak.current} {g.streak.current === 1 ? "dzień" : "dni"} w planie · w tym tygodniu {g.streak.thisWeek}/{g.streak.target}</div>
         </div>
         {facts && facts.prs.length > 0 && <>
           <div className="sec-title">🏆 Nowe rekordy</div>

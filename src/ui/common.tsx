@@ -190,8 +190,8 @@ export function Logo({ size = 56 }: { size?: number }) {
   return <img src="./logo.png" alt="GainForm" width={size} height={size} style={{ borderRadius: size * 0.22, display: 'block' }} />;
 }
 
-export function LineChart({ points, height = 140, unit = '' }: { points: { x: string; y: number }[]; height?: number; unit?: string }) {
-  if (points.length < 2) return <div className="muted small center" style={{ padding: 24 }}>Za mało danych do wykresu. Zrób jeszcze trening.</div>;
+export function LineChart({ points, height = 140, unit = '', empty = 'Za mało danych do wykresu. Zrób jeszcze trening.' }: { points: { x: string; y: number }[]; height?: number; unit?: string; empty?: string }) {
+  if (points.length < 2) return <div className="muted small center" style={{ padding: 24 }}>{empty}</div>;
   const W = 320, H = height, pad = 26;
   const ys = points.map(p => p.y);
   const min = Math.min(...ys), max = Math.max(...ys);

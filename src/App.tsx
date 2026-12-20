@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { useStore, update, getState, todayStr } from './store';
-import { maintainStreak } from './logic/game';
 import { refreshReminders } from './logic/ops';
+import { dailyTargets } from './logic/nutrition';
 import { initNotifications, isNative } from './native';
 import { healthReadToday } from './health';
 import { I, Toast, toast } from './ui/common';
@@ -37,13 +37,17 @@ export async function syncHealth(silent = true) {
 export default function App() {
   const onboarded = useStore(s => s.onboarded);
   const activeId = useStore(s => s.activeWorkoutId);
+  const weight = useStore(s => s.profile.weight);
+  // Cel wody zawsze 40 ml/kg aktualnej masy ciała.
+  useEffect(() => {
+    const t = dailyTargets(getState().profile).waterL;
+    const q = getState().quests.find(x => x.id === 'water');
+    if (q && q.target !== t) update(st => { const w = st.quests.find(x => x.id === 'water'); if (w) w.target = t; });
+  }, [weight]);
   const [tab, setTab] = useState<Tab>('today');
   const [summary, setSummary] = useState<Workout | null>(null);
 
   useEffect(() => {
-    let used: string | null = null;
-    update(st => { used = maintainStreak(st); });
-    if (used) toast('❄️ Zamrożenie uratowało Twoją serię za zeszły tydzień');
     initNotifications(() => { /* dotknięcie powiadomienia otwiera aplikację */ }).then(() => refreshReminders());
     if (getState().health.connected) syncHealth();
     if (!isNative()) return;

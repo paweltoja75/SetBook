@@ -91,7 +91,7 @@ export default function Progress() {
 
       <div className="sec-title">Masa ciała</div>
       <div className="card">
-        <LineChart points={st.body.slice(-30).map(b => ({ x: short(b.date), y: b.weight }))} unit=" kg" />
+        <LineChart points={st.body.slice(-30).map(b => ({ x: short(b.date), y: b.weight }))} unit=" kg" empty="Wpisz wagę co kilka dni (albo połącz zegarek), a tu pojawi się wykres." />
         <div className="row mt8">
           <NumInput value={weight} onChange={setWeight} placeholder={st.profile.weight ? fmt(st.profile.weight) + ' kg' : 'Waga dziś (kg)'} />
           <button className="btn or" onClick={() => {
@@ -123,7 +123,7 @@ export default function Progress() {
       {ws.slice(0, 60).map(w => (
         <div key={w.id} className="li" onClick={() => setOpen(w)}>
           <div className="ico" style={{ background: '#2a1407', fontSize: 13, fontWeight: 900, color: 'var(--or2)' }}>{parseDate(w.date).getDate()}<br /></div>
-          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {fmtTon(workoutTonnage(w, st))}{w.minutes ? ' · ' + w.minutes + ' min' : ''}</div></div>
+          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {workoutTonnage(w, st) > 0 ? fmtTon(workoutTonnage(w, st)) : w.exercises.reduce((n, e) => n + e.sets.filter(x => x.done).reduce((r, x) => r + (x.reps || 0), 0), 0) + ' powt.'}{w.minutes ? ' · ' + w.minutes + ' min' : ''}</div></div>
         </div>
       ))}
       {!ws.length && <div className="card muted small">Tu pojawią się Twoje treningi.</div>}
