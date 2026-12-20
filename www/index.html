@@ -3,21 +3,22 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Dziennik Treningowy A/B + Kreator Planów</title>
+<title>SetBook – Dziennik Treningowy</title>
 <style>
   :root {
-    --bg: #111317;
-    --card: #1b1f26;
-    --card2: #242933;
-    --border: #2f3644;
-    --gold: #f5c518;
-    --gold-dark: #c99e08;
-    --green: #2ecc71;
-    --blue: #3498db;
-    --orange: #f39c12;
-    --red: #e74c3c;
-    --text: #f3f5f8;
-    --muted: #9aa3b2;
+    --bg: #0c0c0d;
+    --card: #161618;
+    --card2: #1f1f22;
+    --border: #2a2a2e;
+    --gold: #ff7a2b;
+    --gold-dark: #c2531a;
+    --cream: #f3e9dc;
+    --green: #3ad17a;
+    --blue: #2f6bff;
+    --orange: #ff9f43;
+    --red: #e5484d;
+    --text: #f5f2ee;
+    --muted: #8d8a86;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -187,8 +188,8 @@
     border-radius: 999px;
     white-space: nowrap;
     flex-shrink: 0;
-    border: 1px solid rgba(245, 197, 24, 0.28);
-    background: rgba(245, 197, 24, 0.08);
+    border: 1px solid rgba(255, 122, 43, 0.28);
+    background: rgba(255, 122, 43, 0.08);
     color: var(--gold);
   }
   .recovery-chip.ready {
@@ -226,7 +227,7 @@
   .badge-req { background: rgba(46, 204, 113, 0.2); color: var(--green); }
   .badge-opt { background: rgba(243, 156, 18, 0.2); color: var(--orange); }
   .badge-prog { background: rgba(46, 204, 113, 0.25); color: var(--green); border: 1px solid rgba(46, 204, 113, 0.5); }
-  .badge-pr { background: rgba(245, 197, 24, 0.2); color: var(--gold); border: 1px solid rgba(245, 197, 24, 0.5); }
+  .badge-pr { background: rgba(255, 122, 43, 0.2); color: var(--gold); border: 1px solid rgba(255, 122, 43, 0.5); }
 
   .set-row {
     display: grid;
@@ -315,9 +316,9 @@
     cursor: pointer;
   }
   .btn-add-set {
-    background: rgba(245, 197, 24, 0.14);
+    background: rgba(255, 122, 43, 0.14);
     color: var(--gold);
-    border: 1px solid rgba(245, 197, 24, 0.45);
+    border: 1px solid rgba(255, 122, 43, 0.45);
     padding: 6px 11px;
     border-radius: 8px;
     font-weight: 700;
@@ -370,7 +371,7 @@
     margin-left: -12px;
     margin-bottom: 9px;
     height: 5px;
-    background: rgba(245, 197, 24, 0.15);
+    background: rgba(255, 122, 43, 0.15);
     overflow: hidden;
   }
   .rest-progress-fill {
@@ -695,9 +696,9 @@
     margin-left: 4px;
   }
   .cat-tag-multi {
-    background: rgba(245, 197, 24, 0.14);
+    background: rgba(255, 122, 43, 0.14);
     color: var(--gold);
-    border-color: rgba(245, 197, 24, 0.35);
+    border-color: rgba(255, 122, 43, 0.35);
   }
   input[type="text"], input[type="number"], select {
     background: var(--card2);
@@ -786,8 +787,8 @@
   .wt-sheet {
     width: 100%;
     max-width: 440px;
-    background: radial-gradient(circle at 50% 88%, rgba(245, 197, 24, 0.24), rgba(20, 17, 13, 0.98) 65%);
-    border: 1px solid rgba(245, 197, 24, 0.35);
+    background: radial-gradient(circle at 50% 88%, rgba(255, 122, 43, 0.24), rgba(20, 17, 13, 0.98) 65%);
+    border: 1px solid rgba(255, 122, 43, 0.35);
     border-radius: 24px;
     padding: 20px 16px 18px;
     text-align: center;
@@ -827,8 +828,8 @@
     width: 100%;
     height: 122px;
     border-radius: 18px 18px 80px 80px;
-    background: linear-gradient(180deg, rgba(245, 197, 24, 0.04) 0%, rgba(245, 197, 24, 0.18) 100%);
-    border-bottom: 2px solid rgba(245, 197, 24, 0.55);
+    background: linear-gradient(180deg, rgba(255, 122, 43, 0.04) 0%, rgba(255, 122, 43, 0.18) 100%);
+    border-bottom: 2px solid rgba(255, 122, 43, 0.55);
     overflow: hidden;
     touch-action: none;
     cursor: grab;
@@ -863,35 +864,156 @@
     display: flex;
     gap: 8px;
   }
+
+  /* ================= NOWY WYGLĄD (ciemny + pomarańczowy, grywalizacja) ================= */
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .display { font-family: "Arial Black", "Segoe UI Black", Impact, sans-serif; font-weight: 900; letter-spacing: -0.5px; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 1.5px; text-transform: uppercase; }
+  header { background: rgba(12,12,13,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid #1f1f22; padding: 10px 14px 10px; }
+  .topbar { display: flex; align-items: center; gap: 6px; }
+  .chip { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 5px 9px; font-size: 12px; font-weight: 800; color: var(--text); white-space: nowrap; }
+  .chip.hot { color: var(--gold); }
+  .topbar .profile-btn { margin-left: auto; border-radius: 10px; padding: 6px 10px; }
+  .tabs { margin-top: 10px; background: #141416; border: 1px solid #222; border-radius: 12px; padding: 4px; gap: 4px; }
+  .tab-btn { background: transparent; border: 0; border-radius: 9px; color: var(--muted); font-size: 12px; padding: 8px 4px; }
+  .tab-btn.active { background: var(--cream); color: #111; border-color: transparent; }
+  .card { border-radius: 16px; border-color: #242428; }
+  .day-row { display: flex; align-items: baseline; gap: 8px; margin: 4px 2px 10px; }
+  .day-row h2 { margin: 0; font-size: 28px; white-space: nowrap; }
+  .day-row small { color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .pr-tag { background: #3a1a0c; color: var(--gold); font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 5px; }
+
+  .hero { position: relative; border-radius: 18px; padding: 16px; overflow: hidden; margin-bottom: 12px; min-height: 178px;
+    background: radial-gradient(120% 90% at 85% 20%, rgba(255,106,26,.35), transparent 55%), linear-gradient(160deg, #1d1d20, #121213);
+    border: 1px solid #2b2420; }
+  .hero-emblem { position: absolute; right: 10px; top: 10px; width: 128px; height: 128px; }
+  .hero-name { font-size: 24px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hero-lv { display: flex; align-items: flex-end; gap: 6px; margin-top: 2px; }
+  .hero-lv b { font-size: 22px; color: var(--gold); }
+  .hero-lv span { font-size: 80px; line-height: .85; color: var(--cream); }
+  .xp-segs { margin-top: 14px; display: flex; gap: 3px; max-width: 62%; }
+  .xp-segs i { flex: 1; height: 6px; border-radius: 2px; background: #2c2c30; }
+  .xp-segs i.on { background: var(--gold); }
+  .xp-lbl { max-width: 62%; display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 6px; }
+  .xp-segs.full, .xp-lbl.full { max-width: none; }
+  .hero-stats { display: flex; gap: 10px; margin-top: 12px; font-size: 10px; color: var(--muted); font-weight: 800; }
+  .hero-stats b { color: var(--text); font-size: 12px; margin-left: 3px; }
+  .hero-rank { position: absolute; right: 14px; bottom: 12px; background: #3b2a14; color: #e7b56d; font-size: 10px; font-weight: 900; padding: 3px 8px; border-radius: 6px; letter-spacing: 1px; }
+
+  /* karty ćwiczeń z kolorowym nagłówkiem wg partii */
+  .ex-card { padding: 0; overflow: hidden; border-radius: 16px; border-color: #262628; }
+  .ex-card .ex-banner { position: relative; padding: 12px; min-height: 84px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .ex-card .ex-banner .stickman-box { position: absolute; right: 12px; top: 10px; width: 64px; height: 64px; background: transparent; border: 0; opacity: .45; }
+  .ex-card .ex-banner .stickman-box svg { width: 64px; height: 64px; }
+  .ex-card .ex-banner:after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.72) 40%, rgba(0,0,0,.1)); pointer-events: none; }
+  .ex-card .ex-banner > * { position: relative; z-index: 1; }
+  .ex-card .ex-title { font-family: "Arial Black", "Segoe UI Black", Impact, sans-serif; font-size: 18px; letter-spacing: -0.3px; }
+  .ex-card .ex-meta { color: #d8d0c8; }
+  .ex-card .ex-body { padding: 10px 12px 12px; }
+  .ex-card .ex-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .set-bar { display: flex; gap: 4px; margin-top: 7px; }
+  .set-bar i { width: 18px; height: 5px; border-radius: 2px; background: rgba(255,255,255,.18); }
+  .set-bar i.on { background: var(--gold); }
+  .mg-nogi .ex-banner { background: linear-gradient(120deg, #3a1d0f, #7a3512 60%, #c2571b); }
+  .mg-klatka .ex-banner { background: linear-gradient(120deg, #101a2e, #1c3866 60%, #2d5aa8); }
+  .mg-plecy .ex-banner { background: linear-gradient(120deg, #13201a, #1f4a33 60%, #2f7a52); }
+  .mg-barki .ex-banner { background: linear-gradient(120deg, #22122e, #47206a 60%, #7032a8); }
+  .mg-biceps .ex-banner { background: linear-gradient(120deg, #2e1212, #6a2020 60%, #a83232); }
+  .mg-triceps .ex-banner { background: linear-gradient(120deg, #2e2612, #6a5420 60%, #a88732); }
+  .mg-brzuch .ex-banner { background: linear-gradient(120deg, #0f2a2a, #165656 60%, #208484); }
+  .mg-ogolne .ex-banner { background: linear-gradient(120deg, #1d1d20, #34343a 60%, #4a4a52); }
+  .ex-card.all-done .ex-banner:before { content: "✓"; position: absolute; right: 12px; bottom: 10px; z-index: 2; width: 26px; height: 26px; border-radius: 7px; background: var(--gold); color: #111; display: grid; place-items: center; font-weight: 900; }
+  .check-btn.done { background: var(--gold) !important; border-color: var(--gold) !important; color: #111 !important; }
+  .btn-primary { background: var(--gold); color: #111; }
+  .pill.active { background: var(--cream) !important; color: #111 !important; border-color: var(--cream) !important; }
+
+  /* zakładka Odznaki */
+  .streak-card { padding: 0; overflow: hidden; }
+  .streak-top { padding: 22px 16px 64px; background: linear-gradient(180deg, #ff6a1a, #ff7f2e); text-align: center; color: #fff; }
+  .streak-big { font-size: 58px; line-height: 1; }
+  .streak-lbl { font-size: 24px; }
+  .streak-best { font-size: 12px; font-weight: 700; opacity: .85; margin-top: 4px; }
+  .streak-week { margin: -48px 12px 0; position: relative; background: #1a1a1c; border-radius: 16px; padding: 14px; border: 1px solid #2a2a2e; }
+  .sw-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; }
+  .sw-head small { color: var(--muted); }
+  .sw-days { display: flex; justify-content: space-between; margin-top: 12px; }
+  .sw-days div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); font-weight: 700; }
+  .sw-days i { width: 32px; height: 32px; border-radius: 50%; background: #2a2a2e; display: grid; place-items: center; font-style: normal; font-size: 13px; color: #111; font-weight: 900; }
+  .sw-days i.on { background: var(--gold); }
+  .sw-days i.today { outline: 2px solid var(--cream); outline-offset: 2px; }
+  .streak-rule { text-align: center; color: var(--muted); font-size: 12px; margin: 16px 14px 18px; }
+  .streak-rule b { color: var(--text); }
+  .inline-select { width: auto !important; display: inline-block; padding: 2px 6px !important; margin: 0 2px; }
+  .sec-title { font-size: 26px; }
+  .sec-sub { color: var(--muted); font-size: 12px; margin: 2px 0 14px; }
+  .sec-sub b { color: var(--gold); }
+  .badge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; }
+  .badge-item { text-align: center; font-size: 11px; font-weight: 700; }
+  .badge-svg { width: 70px; height: 70px; display: block; margin: 0 auto 4px; }
+  .badge-item.lock { color: #666; }
+  .badge-item .bp { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .badge-item .pbar { width: 56px; height: 3px; background: #333; margin: 4px auto 0; border-radius: 2px; }
+  .badge-item .pbar i { display: block; height: 100%; background: var(--gold); }
+  .status-panel { border: 1px solid #5a2a10; background: linear-gradient(180deg, #151312, #0f0e0e); position: relative; }
+  .status-panel:before, .status-panel:after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--gold); }
+  .status-panel:before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; border-radius: 8px 0 0 0; }
+  .status-panel:after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; border-radius: 0 0 8px 0; }
+  .sys { font-size: 10px; color: var(--gold); }
+  .tiny { font-size: 9px; color: var(--muted); }
+  .prof-row { display: flex; gap: 12px; align-items: center; margin: 12px 0 8px; }
+  .prof-av { width: 74px; height: 74px; border-radius: 12px; border: 2px solid var(--gold); display: grid; place-items: center; background: #1e1a17; }
+  .prof-av svg { width: 60px; height: 60px; }
+  .stat-line { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px dashed #2a2622; }
+  .stat-line .k { width: 36px; font-size: 11px; font-weight: 900; color: var(--gold); }
+  .stat-line .n { flex: 1; font-size: 12px; color: #ddd; }
+  .stat-line .v { font-size: 24px; }
+  .life-row { display: flex; gap: 8px; margin-top: 12px; }
+  .life-row div { flex: 1; border: 1px solid #3a2416; border-radius: 10px; padding: 10px; }
+  .life-row small { font-size: 9px; color: var(--muted); }
+  .life-row b { display: block; font-size: 22px; color: var(--gold); margin-top: 4px; }
+  .xp-help { font-size: 11px; color: var(--muted); margin-top: 12px; }
 </style>
 </head>
 <body>
 
 <div id="toastBanner" class="toast-banner"></div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gOrB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb070"/><stop offset="1" stop-color="#ff5a10"/></linearGradient>
+    <linearGradient id="gSteelB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a50"/><stop offset="1" stop-color="#1c1c20"/></linearGradient>
+    <symbol id="emblemSym" viewBox="0 0 200 200">
+      <path d="M100 12 L172 40 V100 C172 146 140 176 100 190 C60 176 28 146 28 100 V40 Z" fill="url(#gSteelB)" stroke="#ff6a1a" stroke-width="3"/>
+      <path d="M100 30 L156 52 V100 C156 136 132 160 100 172 C68 160 44 136 44 100 V52 Z" fill="none" stroke="#3a3a40" stroke-width="2"/>
+      <rect x="46" y="94" width="108" height="10" rx="3" fill="#e9e3da"/>
+      <rect x="54" y="74" width="12" height="50" rx="3" fill="url(#gOrB)"/><rect x="68" y="80" width="9" height="38" rx="3" fill="url(#gOrB)"/>
+      <rect x="134" y="74" width="12" height="50" rx="3" fill="url(#gOrB)"/><rect x="123" y="80" width="9" height="38" rx="3" fill="url(#gOrB)"/>
+      <path d="M100 128 l9 18 -9 -5 -9 5z" fill="#ff6a1a"/><path d="M78 54 h44 l-6 10 h-32z" fill="#ff6a1a" opacity=".8"/>
+    </symbol>
+  </defs>
+</svg>
 <header>
-  <div class="brand">
-    <div>
-      <h1>Dziennik <span>Treningowy</span></h1>
-      <div class="subtitle" id="tzSubtitle">Plan A/B • Własne Plany • Lokalna Baza Offline</div>
-    </div>
-    <div class="header-right">
-      <button type="button" class="profile-btn" id="profileOpenBtn" onclick="openProfileModal()">👤 Profil</button>
-      <div id="rotationBadge" style="font-size:11px;font-weight:700;color:var(--gold);background:#252112;padding:5px 9px;border-radius:8px;border:1px solid var(--gold-dark);">
-        A – B – A
-      </div>
-    </div>
+  <div class="topbar">
+    <span class="chip hot" id="chipStreak" title="Seria tygodni">🔥 0</span>
+    <span class="chip" id="chipBadges" title="Odznaki">🏆 0</span>
+    <span class="chip" id="chipXp" style="color:var(--gold)">✦ 0 XP</span>
+    <button type="button" class="profile-btn" id="profileOpenBtn" onclick="openProfileModal()">👤 Profil</button>
   </div>
+  <div id="rotationBadge" style="display:none"></div>
+  <div id="tzSubtitle" style="display:none"></div>
   <div class="tabs">
-    <button class="tab-btn active" id="navWorkoutBtn" onclick="switchTab('workout', this)">Dziennik</button>
-    <button class="tab-btn" id="navBuilderBtn" onclick="switchTab('builder', this)">+ Własne Plany</button>
-    <button class="tab-btn" id="navHistoryBtn" onclick="switchTab('history', this)">Historia i Progres</button>
+    <button class="tab-btn active" id="navWorkoutBtn" onclick="switchTab('workout', this)">Trening</button>
+    <button class="tab-btn" id="navBuilderBtn" onclick="switchTab('builder', this)">Plany</button>
+    <button class="tab-btn" id="navHistoryBtn" onclick="switchTab('history', this)">Progres</button>
+    <button class="tab-btn" id="navStatsBtn" onclick="switchTab('stats', this)">Odznaki</button>
   </div>
 </header>
 
 <div class="container">
   <!-- SEKCJA 1: DZIENNIK TRENINGOWY -->
   <div id="tab-workout" class="section active">
+    <div class="day-row"><h2 class="display" id="dayTitle">TRENING 1</h2><small id="dayPlanLbl"></small><span class="pr-tag" id="dayPrTag" style="display:none"></span></div>
+    <div class="hero" id="heroCard" onclick="switchTab('stats', document.getElementById('navStatsBtn'))"></div>
     <div class="card">
       <div class="date-bar">
         <button onclick="shiftDate(-1)">◀</button>
@@ -991,6 +1113,13 @@
     </div>
 
     <div id="customPlansContainer"></div>
+  </div>
+
+  <!-- SEKCJA 4: ODZNAKI, SERIA I STATYSTYKI -->
+  <div id="tab-stats" class="section">
+    <div class="card streak-card" id="streakBox"></div>
+    <div class="card status-panel" id="statusBox"></div>
+    <div class="card" id="badgesBox"></div>
   </div>
 
   <!-- SEKCJA 3: HISTORIA I PROGRES -->
@@ -1096,6 +1225,10 @@
       <button class="btn-secondary" onclick="closeProfileModal()">Zamknij ✕</button>
     </div>
 
+    <div style="margin-bottom:10px;">
+      <label class="field-lbl" for="profName">Imię / ksywka (na karcie postaci)</label>
+      <input type="text" id="profName" maxlength="20" placeholder="np. Saz" />
+    </div>
     <div class="profile-grid">
       <div>
         <label class="field-lbl" for="profSex">Płeć</label>
@@ -1291,46 +1424,46 @@
 
 <script>
 const ICONS = {
-  squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="22" x2="54" y2="22" stroke="#f5c518"/><circle cx="32" cy="14" r="4" fill="#fff"/><path d="M32 19 L32 35 L20 44 L22 56 M32 35 L44 44 L42 56 M22 22 L32 26 L42 22"/></svg>`,
-  deadlift: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="52" x2="56" y2="52" stroke="#f5c518"/><circle cx="12" cy="52" r="4.5" fill="#f5c518"/><circle cx="52" cy="52" r="4.5" fill="#f5c518"/><circle cx="36" cy="20" r="4" fill="#fff"/><path d="M34 24 L26 38 L22 56 M26 38 L38 44 L40 56 M32 28 L32 52"/></svg>`,
-  bench: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="42" x2="50" y2="42" stroke="#9aa3b2"/><line x1="18" y1="42" x2="18" y2="55" stroke="#9aa3b2"/><line x1="44" y1="42" x2="44" y2="55" stroke="#9aa3b2"/><line x1="18" y1="20" x2="42" y2="20" stroke="#f5c518"/><circle cx="16" cy="36" r="4" fill="#fff"/><path d="M20 38 L44 38 L52 52 M28 38 L28 20"/></svg>`,
-  pullup: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="10" x2="52" y2="10" stroke="#f5c518"/><circle cx="32" cy="22" r="4" fill="#fff"/><path d="M22 10 L26 24 L32 27 L38 24 L42 10 M32 27 L32 43 L27 56 M32 43 L37 56"/></svg>`,
-  ohp: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="14" y1="12" x2="50" y2="12" stroke="#f5c518"/><circle cx="32" cy="23" r="4" fill="#fff"/><path d="M22 12 L24 27 L32 28 L40 27 L42 12 M32 28 L32 43 L26 56 M32 43 L38 56"/></svg>`,
-  row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="42" cy="24" r="4" fill="#fff"/><path d="M39 27 L24 35 L20 54 M24 35 L32 54 M36 29 L38 44"/><line x1="28" y1="44" x2="48" y2="44" stroke="#f5c518"/></svg>`,
-  biceps: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="15" r="4" fill="#fff"/><path d="M30 20 L30 39 L25 56 M30 39 L35 56 M30 23 L36 33 L42 25"/><circle cx="43" cy="24" r="3" fill="#f5c518"/></svg>`,
-  triceps: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="44" y1="8" x2="44" y2="34" stroke="#9aa3b2"/><line x1="38" y1="34" x2="48" y2="34" stroke="#f5c518"/><circle cx="28" cy="15" r="4" fill="#fff"/><path d="M28 20 L28 39 L24 56 M28 39 L33 56 M28 23 L36 28 L43 34"/></svg>`,
-  lateral: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="15" r="4" fill="#fff"/><path d="M12 24 L32 24 L52 24 M32 24 L32 41 L26 56 M32 41 L38 56"/><circle cx="11" cy="24" r="3" fill="#f5c518"/><circle cx="53" cy="24" r="3" fill="#f5c518"/></svg>`,
+  squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="22" x2="54" y2="22" stroke="#ff8c3a"/><circle cx="32" cy="14" r="4" fill="#fff"/><path d="M32 19 L32 35 L20 44 L22 56 M32 35 L44 44 L42 56 M22 22 L32 26 L42 22"/></svg>`,
+  deadlift: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="52" x2="56" y2="52" stroke="#ff8c3a"/><circle cx="12" cy="52" r="4.5" fill="#ff8c3a"/><circle cx="52" cy="52" r="4.5" fill="#ff8c3a"/><circle cx="36" cy="20" r="4" fill="#fff"/><path d="M34 24 L26 38 L22 56 M26 38 L38 44 L40 56 M32 28 L32 52"/></svg>`,
+  bench: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="42" x2="50" y2="42" stroke="#9aa3b2"/><line x1="18" y1="42" x2="18" y2="55" stroke="#9aa3b2"/><line x1="44" y1="42" x2="44" y2="55" stroke="#9aa3b2"/><line x1="18" y1="20" x2="42" y2="20" stroke="#ff8c3a"/><circle cx="16" cy="36" r="4" fill="#fff"/><path d="M20 38 L44 38 L52 52 M28 38 L28 20"/></svg>`,
+  pullup: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="10" x2="52" y2="10" stroke="#ff8c3a"/><circle cx="32" cy="22" r="4" fill="#fff"/><path d="M22 10 L26 24 L32 27 L38 24 L42 10 M32 27 L32 43 L27 56 M32 43 L37 56"/></svg>`,
+  ohp: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="14" y1="12" x2="50" y2="12" stroke="#ff8c3a"/><circle cx="32" cy="23" r="4" fill="#fff"/><path d="M22 12 L24 27 L32 28 L40 27 L42 12 M32 28 L32 43 L26 56 M32 43 L38 56"/></svg>`,
+  row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="42" cy="24" r="4" fill="#fff"/><path d="M39 27 L24 35 L20 54 M24 35 L32 54 M36 29 L38 44"/><line x1="28" y1="44" x2="48" y2="44" stroke="#ff8c3a"/></svg>`,
+  biceps: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="15" r="4" fill="#fff"/><path d="M30 20 L30 39 L25 56 M30 39 L35 56 M30 23 L36 33 L42 25"/><circle cx="43" cy="24" r="3" fill="#ff8c3a"/></svg>`,
+  triceps: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="44" y1="8" x2="44" y2="34" stroke="#9aa3b2"/><line x1="38" y1="34" x2="48" y2="34" stroke="#ff8c3a"/><circle cx="28" cy="15" r="4" fill="#fff"/><path d="M28 20 L28 39 L24 56 M28 39 L33 56 M28 23 L36 28 L43 34"/></svg>`,
+  lateral: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="15" r="4" fill="#fff"/><path d="M12 24 L32 24 L52 24 M32 24 L32 41 L26 56 M32 41 L38 56"/><circle cx="11" cy="24" r="3" fill="#ff8c3a"/><circle cx="53" cy="24" r="3" fill="#ff8c3a"/></svg>`,
   dips: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="32" x2="20" y2="56" stroke="#9aa3b2"/><line x1="44" y1="32" x2="44" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="16" r="4" fill="#fff"/><path d="M32 21 L32 37 L28 50 M32 37 L36 50 M32 23 L20 32 M32 23 L44 32"/></svg>`,
   abs: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="30" r="4" fill="#fff"/><path d="M23 33 L34 46 L44 36 L52 48"/><line x1="10" y1="49" x2="56" y2="49" stroke="#9aa3b2"/></svg>`,
-  machine_chest: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><path d="M24 44 L24 24 L30 24" stroke="#9aa3b2"/><circle cx="29" cy="18" r="3.8" fill="#fff"/><path d="M28 22 L26 38 L36 38 L36 55 M28 27 L46 27" stroke="#f5c518"/></svg>`,
-  machine_incline: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><path d="M22 45 L30 22" stroke="#9aa3b2"/><circle cx="33" cy="17" r="3.8" fill="#fff"/><path d="M31 21 L26 37 L38 37 L38 55 M30 26 L48 16" stroke="#f5c518"/></svg>`,
-  pec_deck: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="8" x2="32" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L26 55 M32 39 L38 55 M16 26 L26 30 L32 25 L38 30 L48 26" stroke="#f5c518"/></svg>`,
-  reverse_pec_deck: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="8" x2="32" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L26 55 M32 39 L38 55 M14 20 L25 28 L32 25 L39 28 L50 20" stroke="#f5c518"/></svg>`,
-  machine_shoulder: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><circle cx="32" cy="21" r="3.8" fill="#fff"/><path d="M32 25 L32 41 L26 55 M32 41 L38 55 M22 14 L25 27 L32 27 L39 27 L42 14" stroke="#f5c518"/></svg>`,
-  machine_lateral: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="16" r="3.8" fill="#fff"/><path d="M32 20 L32 39 L26 55 M32 39 L38 55 M12 22 L24 26 L32 23 L40 26 L52 22" stroke="#f5c518"/></svg>`,
-  lat_pulldown: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="8" x2="48" y2="8" stroke="#9aa3b2"/><line x1="32" y1="8" x2="32" y2="23" stroke="#f5c518"/><line x1="18" y1="23" x2="46" y2="23" stroke="#f5c518"/><circle cx="32" cy="26" r="3.5" fill="#fff"/><path d="M20 23 L25 30 L32 31 L39 30 L44 23 M32 31 L32 44 L26 55 M32 44 L38 55"/></svg>`,
-  seated_cable_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="52" y1="10" x2="52" y2="54" stroke="#9aa3b2"/><line x1="34" y1="32" x2="52" y2="32" stroke="#f5c518"/><circle cx="25" cy="19" r="3.8" fill="#fff"/><path d="M25 23 L27 40 L42 40 L42 54 M27 28 L35 32"/></svg>`,
-  chest_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M38 22 L38 42" stroke="#9aa3b2" stroke-width="3.5"/><circle cx="29" cy="18" r="3.8" fill="#fff"/><path d="M31 22 L35 39 L28 55 M35 39 L40 55 M32 27 L46 27" stroke="#f5c518"/></svg>`,
-  tbar_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="52" x2="48" y2="26" stroke="#f5c518"/><circle cx="48" cy="26" r="4.5" fill="#f5c518"/><circle cx="34" cy="21" r="3.8" fill="#fff"/><path d="M33 25 L24 37 L20 55 M24 37 L32 55 M31 28 L38 32"/></svg>`,
-  assisted_pullup: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="14" y1="10" x2="46" y2="10" stroke="#9aa3b2"/><line x1="22" y1="47" x2="42" y2="47" stroke="#f5c518"/><circle cx="32" cy="22" r="3.8" fill="#fff"/><path d="M22 10 L26 24 L32 26 L38 24 L42 10 M32 26 L32 38 L26 47 M32 38 L38 47"/></svg>`,
-  back_ext: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M26 42 L26 24" stroke="#9aa3b2"/><circle cx="22" cy="18" r="3.8" fill="#fff"/><path d="M23 22 L28 39 L38 39 L38 55 M26 28 L34 28" stroke="#f5c518"/></svg>`,
-  leg_press: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="46" y1="14" x2="54" y2="34" stroke="#f5c518" stroke-width="3.5"/><path d="M12 44 L28 44 L22 30" stroke="#9aa3b2"/><circle cx="20" cy="25" r="3.8" fill="#fff"/><path d="M22 29 L28 42 L48 25"/></svg>`,
-  hack_squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="42" y1="10" x2="24" y2="54" stroke="#9aa3b2"/><circle cx="33" cy="21" r="3.8" fill="#fff"/><path d="M31 25 L26 38 L34 46 L34 55" stroke="#f5c518"/></svg>`,
-  pendulum_squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12 Q42 18 48 48" stroke="#f5c518" fill="none"/><circle cx="31" cy="22" r="3.8" fill="#fff"/><path d="M30 26 L26 39 L35 47 L35 55"/></svg>`,
-  leg_ext: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24 L16 42 L32 42" stroke="#9aa3b2"/><circle cx="19" cy="20" r="3.8" fill="#fff"/><path d="M20 24 L30 40 L48 34" stroke="#f5c518"/></svg>`,
-  leg_curl_lying: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="36" x2="48" y2="36" stroke="#9aa3b2"/><circle cx="16" cy="30" r="3.8" fill="#fff"/><path d="M20 33 L38 33 L46 22" stroke="#f5c518"/></svg>`,
-  leg_curl_seated: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24 L16 42 L32 42" stroke="#9aa3b2"/><circle cx="19" cy="20" r="3.8" fill="#fff"/><path d="M20 24 L30 40 L26 52" stroke="#f5c518"/></svg>`,
-  hip_abductor: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="15" r="3.8" fill="#fff"/><path d="M32 19 L32 36 M32 36 L18 48 M32 36 L46 48" stroke="#f5c518"/></svg>`,
-  hip_adductor: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="15" r="3.8" fill="#fff"/><path d="M32 19 L32 36 M22 46 L31 38 M42 46 L33 38" stroke="#f5c518"/></svg>`,
-  hip_thrust_machine: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="46" x2="26" y2="46" stroke="#9aa3b2"/><circle cx="15" cy="40" r="3.8" fill="#fff"/><path d="M18 42 L34 34 L38 54 M34 34 L46 40 L46 54" stroke="#f5c518"/></svg>`,
-  glute_kickback: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="16" r="3.8" fill="#fff"/><path d="M29 20 L31 38 L28 55 M31 38 L48 34" stroke="#f5c518"/></svg>`,
-  calf_standing: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="22" x2="42" y2="22" stroke="#f5c518"/><circle cx="32" cy="14" r="3.8" fill="#fff"/><path d="M32 18 L32 38 L28 50 L26 55 M32 38 L36 50 L38 55"/></svg>`,
-  calf_seated: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24 L16 42 L32 42" stroke="#9aa3b2"/><line x1="28" y1="34" x2="36" y2="34" stroke="#f5c518"/><circle cx="19" cy="20" r="3.8" fill="#fff"/><path d="M20 24 L30 40 L30 53"/></svg>`,
-  machine_bicep: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="34" x2="44" y2="26" stroke="#9aa3b2" stroke-width="3"/><circle cx="26" cy="16" r="3.8" fill="#fff"/><path d="M27 20 L29 39 L24 55 M29 39 L35 55 M28 25 L34 34 L42 24" stroke="#f5c518"/></svg>`,
-  machine_tricep: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="17" r="3.8" fill="#fff"/><path d="M28 21 L28 39 L23 55 M28 39 L34 55 M28 25 L36 30 L42 42" stroke="#f5c518"/></svg>`,
-  machine_ab: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 24 L18 44 L34 44" stroke="#9aa3b2"/><circle cx="28" cy="24" r="3.8" fill="#fff"/><path d="M26 28 L22 42 L34 42 L34 55 M25 31 L36 35" stroke="#f5c518"/></svg>`,
-  cable: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="11" y1="9" x2="11" y2="56" stroke="#9aa3b2"/><line x1="53" y1="9" x2="53" y2="56" stroke="#9aa3b2"/><line x1="11" y1="22" x2="26" y2="31" stroke="#f5c518"/><line x1="53" y1="22" x2="38" y2="31" stroke="#f5c518"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L27 55 M32 39 L37 55 M26 31 L32 26 L38 31"/></svg>`,
-  smith: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="9" x2="16" y2="56" stroke="#9aa3b2"/><line x1="48" y1="9" x2="48" y2="56" stroke="#9aa3b2"/><line x1="10" y1="24" x2="54" y2="24" stroke="#f5c518"/><circle cx="32" cy="16" r="3.8" fill="#fff"/><path d="M32 20 L32 36 L22 45 L24 55 M32 36 L42 45 L40 55 M22 24 L32 27 L42 24"/></svg>`
+  machine_chest: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><path d="M24 44 L24 24 L30 24" stroke="#9aa3b2"/><circle cx="29" cy="18" r="3.8" fill="#fff"/><path d="M28 22 L26 38 L36 38 L36 55 M28 27 L46 27" stroke="#ff8c3a"/></svg>`,
+  machine_incline: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><path d="M22 45 L30 22" stroke="#9aa3b2"/><circle cx="33" cy="17" r="3.8" fill="#fff"/><path d="M31 21 L26 37 L38 37 L38 55 M30 26 L48 16" stroke="#ff8c3a"/></svg>`,
+  pec_deck: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="8" x2="32" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L26 55 M32 39 L38 55 M16 26 L26 30 L32 25 L38 30 L48 26" stroke="#ff8c3a"/></svg>`,
+  reverse_pec_deck: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="8" x2="32" y2="56" stroke="#9aa3b2"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L26 55 M32 39 L38 55 M14 20 L25 28 L32 25 L39 28 L50 20" stroke="#ff8c3a"/></svg>`,
+  machine_shoulder: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="8" height="46" stroke="#9aa3b2"/><circle cx="32" cy="21" r="3.8" fill="#fff"/><path d="M32 25 L32 41 L26 55 M32 41 L38 55 M22 14 L25 27 L32 27 L39 27 L42 14" stroke="#ff8c3a"/></svg>`,
+  machine_lateral: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="16" r="3.8" fill="#fff"/><path d="M32 20 L32 39 L26 55 M32 39 L38 55 M12 22 L24 26 L32 23 L40 26 L52 22" stroke="#ff8c3a"/></svg>`,
+  lat_pulldown: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="8" x2="48" y2="8" stroke="#9aa3b2"/><line x1="32" y1="8" x2="32" y2="23" stroke="#ff8c3a"/><line x1="18" y1="23" x2="46" y2="23" stroke="#ff8c3a"/><circle cx="32" cy="26" r="3.5" fill="#fff"/><path d="M20 23 L25 30 L32 31 L39 30 L44 23 M32 31 L32 44 L26 55 M32 44 L38 55"/></svg>`,
+  seated_cable_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="52" y1="10" x2="52" y2="54" stroke="#9aa3b2"/><line x1="34" y1="32" x2="52" y2="32" stroke="#ff8c3a"/><circle cx="25" cy="19" r="3.8" fill="#fff"/><path d="M25 23 L27 40 L42 40 L42 54 M27 28 L35 32"/></svg>`,
+  chest_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M38 22 L38 42" stroke="#9aa3b2" stroke-width="3.5"/><circle cx="29" cy="18" r="3.8" fill="#fff"/><path d="M31 22 L35 39 L28 55 M35 39 L40 55 M32 27 L46 27" stroke="#ff8c3a"/></svg>`,
+  tbar_row: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="52" x2="48" y2="26" stroke="#ff8c3a"/><circle cx="48" cy="26" r="4.5" fill="#ff8c3a"/><circle cx="34" cy="21" r="3.8" fill="#fff"/><path d="M33 25 L24 37 L20 55 M24 37 L32 55 M31 28 L38 32"/></svg>`,
+  assisted_pullup: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="14" y1="10" x2="46" y2="10" stroke="#9aa3b2"/><line x1="22" y1="47" x2="42" y2="47" stroke="#ff8c3a"/><circle cx="32" cy="22" r="3.8" fill="#fff"/><path d="M22 10 L26 24 L32 26 L38 24 L42 10 M32 26 L32 38 L26 47 M32 38 L38 47"/></svg>`,
+  back_ext: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M26 42 L26 24" stroke="#9aa3b2"/><circle cx="22" cy="18" r="3.8" fill="#fff"/><path d="M23 22 L28 39 L38 39 L38 55 M26 28 L34 28" stroke="#ff8c3a"/></svg>`,
+  leg_press: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="46" y1="14" x2="54" y2="34" stroke="#ff8c3a" stroke-width="3.5"/><path d="M12 44 L28 44 L22 30" stroke="#9aa3b2"/><circle cx="20" cy="25" r="3.8" fill="#fff"/><path d="M22 29 L28 42 L48 25"/></svg>`,
+  hack_squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="42" y1="10" x2="24" y2="54" stroke="#9aa3b2"/><circle cx="33" cy="21" r="3.8" fill="#fff"/><path d="M31 25 L26 38 L34 46 L34 55" stroke="#ff8c3a"/></svg>`,
+  pendulum_squat: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12 Q42 18 48 48" stroke="#ff8c3a" fill="none"/><circle cx="31" cy="22" r="3.8" fill="#fff"/><path d="M30 26 L26 39 L35 47 L35 55"/></svg>`,
+  leg_ext: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24 L16 42 L32 42" stroke="#9aa3b2"/><circle cx="19" cy="20" r="3.8" fill="#fff"/><path d="M20 24 L30 40 L48 34" stroke="#ff8c3a"/></svg>`,
+  leg_curl_lying: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="36" x2="48" y2="36" stroke="#9aa3b2"/><circle cx="16" cy="30" r="3.8" fill="#fff"/><path d="M20 33 L38 33 L46 22" stroke="#ff8c3a"/></svg>`,
+  leg_curl_seated: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24 L16 42 L32 42" stroke="#9aa3b2"/><circle cx="19" cy="20" r="3.8" fill="#fff"/><path d="M20 24 L30 40 L26 52" stroke="#ff8c3a"/></svg>`,
+  hip_abductor: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="15" r="3.8" fill="#fff"/><path d="M32 19 L32 36 M32 36 L18 48 M32 36 L46 48" stroke="#ff8c3a"/></svg>`,
+  hip_adductor: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="15" r="3.8" fill="#fff"/><path d="M32 19 L32 36 M22 46 L31 38 M42 46 L33 38" stroke="#ff8c3a"/></svg>`,
+  hip_thrust_machine: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="46" x2="26" y2="46" stroke="#9aa3b2"/><circle cx="15" cy="40" r="3.8" fill="#fff"/><path d="M18 42 L34 34 L38 54 M34 34 L46 40 L46 54" stroke="#ff8c3a"/></svg>`,
+  glute_kickback: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="16" r="3.8" fill="#fff"/><path d="M29 20 L31 38 L28 55 M31 38 L48 34" stroke="#ff8c3a"/></svg>`,
+  calf_standing: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="22" x2="42" y2="22" stroke="#ff8c3a"/><circle cx="32" cy="14" r="3.8" fill="#fff"/><path d="M32 18 L32 38 L28 50 L26 55 M32 38 L36 50 L38 55"/></svg>`,
+  calf_seated: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 24 L16 42 L32 42" stroke="#9aa3b2"/><line x1="28" y1="34" x2="36" y2="34" stroke="#ff8c3a"/><circle cx="19" cy="20" r="3.8" fill="#fff"/><path d="M20 24 L30 40 L30 53"/></svg>`,
+  machine_bicep: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="34" x2="44" y2="26" stroke="#9aa3b2" stroke-width="3"/><circle cx="26" cy="16" r="3.8" fill="#fff"/><path d="M27 20 L29 39 L24 55 M29 39 L35 55 M28 25 L34 34 L42 24" stroke="#ff8c3a"/></svg>`,
+  machine_tricep: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="17" r="3.8" fill="#fff"/><path d="M28 21 L28 39 L23 55 M28 39 L34 55 M28 25 L36 30 L42 42" stroke="#ff8c3a"/></svg>`,
+  machine_ab: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 24 L18 44 L34 44" stroke="#9aa3b2"/><circle cx="28" cy="24" r="3.8" fill="#fff"/><path d="M26 28 L22 42 L34 42 L34 55 M25 31 L36 35" stroke="#ff8c3a"/></svg>`,
+  cable: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="11" y1="9" x2="11" y2="56" stroke="#9aa3b2"/><line x1="53" y1="9" x2="53" y2="56" stroke="#9aa3b2"/><line x1="11" y1="22" x2="26" y2="31" stroke="#ff8c3a"/><line x1="53" y1="22" x2="38" y2="31" stroke="#ff8c3a"/><circle cx="32" cy="17" r="3.8" fill="#fff"/><path d="M32 21 L32 39 L27 55 M32 39 L37 55 M26 31 L32 26 L38 31"/></svg>`,
+  smith: `<svg viewBox="0 0 64 64" width="44" height="44" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="9" x2="16" y2="56" stroke="#9aa3b2"/><line x1="48" y1="9" x2="48" y2="56" stroke="#9aa3b2"/><line x1="10" y1="24" x2="54" y2="24" stroke="#ff8c3a"/><circle cx="32" cy="16" r="3.8" fill="#fff"/><path d="M32 20 L32 36 L22 45 L24 55 M32 36 L42 45 L40 55 M22 24 L32 27 L42 24"/></svg>`
 };
 
 const EXERCISE_CATALOG = [
@@ -1522,6 +1655,7 @@ function updateProfileBmiPreview() {
 
 function openProfileModal() {
   const p = state.profile || {};
+  document.getElementById('profName').value = p.name || '';
   document.getElementById('profSex').value = p.sex || 'm';
   document.getElementById('profAge').value = p.age || '';
   document.getElementById('profWeight').value = p.weight || '';
@@ -1537,6 +1671,7 @@ function closeProfileModal() {
 
 function saveProfileFromModal() {
   state.profile = {
+    name: document.getElementById('profName').value.trim(),
     sex: document.getElementById('profSex').value || 'm',
     age: document.getElementById('profAge').value ? Number(document.getElementById('profAge').value) : '',
     weight: document.getElementById('profWeight').value ? Number(document.getElementById('profWeight').value) : '',
@@ -1694,7 +1829,7 @@ function drawWorkoutDial() {
 
   ctx.beginPath();
   ctx.arc(arcCenterX, arcCenterY, arcRadius, Math.PI * 1.15, Math.PI * 1.85);
-  ctx.strokeStyle = 'rgba(245, 197, 24, 0.55)';
+  ctx.strokeStyle = 'rgba(255, 122, 43, 0.55)';
   ctx.lineWidth = 3;
   ctx.stroke();
 
@@ -1716,7 +1851,7 @@ function drawWorkoutDial() {
     ctx.moveTo(x, yTop);
     ctx.lineTo(x, yTop + tickLen);
     ctx.strokeStyle = isMajor15
-      ? 'rgba(245, 197, 24, 0.95)'
+      ? 'rgba(255, 122, 43, 0.95)'
       : (isMajor5 ? 'rgba(243, 245, 248, 0.55)' : 'rgba(154, 163, 178, 0.28)');
     ctx.lineWidth = isMajor15 ? 2 : 1.2;
     ctx.stroke();
@@ -2062,6 +2197,7 @@ function pruneOldNotes() {
 function saveState(updateTime = true) {
   pruneOldNotes();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderHero();
   if (updateTime) {
     const el = document.getElementById('saveTimestamp');
     if (el) {
@@ -2119,6 +2255,8 @@ function switchTab(tab, btn) {
     renderHistory();
   }
   if (tab === 'workout') loadDay();
+  if (tab === 'stats') { renderHero(); renderStatsTab(); }
+  window.scrollTo(0, 0);
 }
 
 function selectDayPlan(planId) {
@@ -2272,33 +2410,42 @@ function loadDay() {
 
     const progBadge = allDone ? '<span class="badge badge-prog">Gotowe do +2.5 kg</span>' : '';
 
+    const mg = inferMuscleGroup(displayName, ex.muscle);
+    const mgClass = ['nogi', 'klatka', 'plecy', 'barki', 'biceps', 'triceps', 'brzuch'].includes(mg) ? mg : 'ogolne';
+    const setBar = rows.map(r => `<i class="${r.done ? 'on' : ''}"></i>`).join('');
+    const doneCount = rows.filter(r => r.done).length;
+
     html += `
-      <div class="ex-card">
-        <div class="ex-head">
+      <div class="ex-card mg-${mgClass} ${allDone ? 'all-done' : ''}">
+        <div class="ex-banner">
           <div class="stickman-box">${ICONS[iconKey] || ICONS.squat}</div>
-          <div class="ex-head-main">
-            <div class="ex-top-row">
-              <div class="ex-title">${displayName} ${badge} ${progBadge}</div>
-              <span class="recovery-chip ${recBadge.mode}">${recBadge.text}</span>
+          <div class="ex-chips">${badge} ${progBadge} <span class="recovery-chip ${recBadge.mode}">${recBadge.text}</span></div>
+          <div class="ex-title">${displayName}</div>
+          <div class="ex-meta">Cel: <strong>${ex.scheme}</strong> • Ostatnio: ${lastInfo} • ${doneCount}/${rows.length} serii</div>
+          <div class="set-bar">${setBar}</div>
+        </div>
+        <div class="ex-body">
+          <div style="display:grid;grid-template-columns:36px 1fr 1fr 34px;gap:6px;font-size:10px;color:var(--muted);text-align:center;margin-bottom:4px;">
+            <div>Seria</div><div>Ciężar (kg)</div><div>Powtórzenia</div><div>OK</div>
+          </div>
+          ${rowsHtml}
+          <div class="ex-footer">
+            <div>
+              ${rows.length > 1 ? `<button class="btn-del-set" onclick="removeSet('${entryKey}')">− Usuń serię</button>` : ''}
             </div>
-            <div class="ex-meta">Cel: <strong>${ex.scheme}</strong> • Ostatnio: ${lastInfo}</div>
+            <button class="btn-add-set" onclick="addSet('${entryKey}', ${targetR})">+ Dodaj serię</button>
           </div>
-        </div>
-        <div style="display:grid;grid-template-columns:36px 1fr 1fr 34px;gap:6px;font-size:10px;color:var(--muted);text-align:center;margin-bottom:4px;">
-          <div>Seria</div><div>Ciężar (kg)</div><div>Powtórzenia</div><div>OK</div>
-        </div>
-        ${rowsHtml}
-        <div class="ex-footer">
-          <div>
-            ${rows.length > 1 ? `<button class="btn-del-set" onclick="removeSet('${entryKey}')">− Usuń serię</button>` : ''}
-          </div>
-          <button class="btn-add-set" onclick="addSet('${entryKey}', ${targetR})">+ Dodaj serię</button>
         </div>
       </div>
     `;
   });
 
   listEl.innerHTML = html;
+  const planLbl = document.getElementById('dayPlanLbl');
+  if (planLbl) {
+    const cp = state.customPlans.find(p => p.id === log.planId);
+    planLbl.textContent = '· ' + (isAB ? 'Plan ' + log.planId : (cp ? cp.name : ''));
+  }
   updateStats(totalDoneSets, totalVolume, readyToProgressCount);
   saveState(false);
 }
@@ -2656,12 +2803,12 @@ function renderProgressChart() {
       const y1 = getY(pt.val1);
       const h1 = padT + plotH - y1;
       if (selectedEx === 'FULL') {
-        dataSvg += `<rect x="${cx - barW / 2}" y="${y1}" width="${barW}" height="${Math.max(2, h1)}" rx="3" fill="#f5c518"><title>${pt.date}: ${pt.detail}</title></rect>`;
-        dataSvg += `<text x="${cx}" y="${y1 - 5}" fill="#f5c518" font-size="10" font-weight="bold" text-anchor="middle">${pt.val1}${pt.isPR ? '★' : ''}</text>`;
+        dataSvg += `<rect x="${cx - barW / 2}" y="${y1}" width="${barW}" height="${Math.max(2, h1)}" rx="3" fill="#ff8c3a"><title>${pt.date}: ${pt.detail}</title></rect>`;
+        dataSvg += `<text x="${cx}" y="${y1 - 5}" fill="#ff8c3a" font-size="10" font-weight="bold" text-anchor="middle">${pt.val1}${pt.isPR ? '★' : ''}</text>`;
       } else {
         const y2 = getY(pt.val2);
         const h2 = padT + plotH - y2;
-        dataSvg += `<rect x="${cx - barW - 1}" y="${y1}" width="${barW}" height="${Math.max(2, h1)}" rx="3" fill="#f5c518"><title>${pt.date} Max: ${pt.val1} kg</title></rect>`;
+        dataSvg += `<rect x="${cx - barW - 1}" y="${y1}" width="${barW}" height="${Math.max(2, h1)}" rx="3" fill="#ff8c3a"><title>${pt.date} Max: ${pt.val1} kg</title></rect>`;
         dataSvg += `<rect x="${cx + 1}" y="${y2}" width="${barW}" height="${Math.max(2, h2)}" rx="3" fill="#2ecc71"><title>${pt.date} 1RM: ${pt.val2} kg</title></rect>`;
         dataSvg += `<text x="${cx}" y="${Math.min(y1, y2) - 5}" fill="#f3f5f8" font-size="9" font-weight="bold" text-anchor="middle">${pt.val1} (${pt.val2})${pt.isPR ? '★' : ''}</text>`;
       }
@@ -2669,7 +2816,7 @@ function renderProgressChart() {
   } else {
     if (points.length > 1) {
       const pts1 = points.map((p, i) => `${getX(i)},${getY(p.val1)}`).join(' ');
-      dataSvg += `<polyline fill="none" stroke="#f5c518" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="${pts1}" />`;
+      dataSvg += `<polyline fill="none" stroke="#ff8c3a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="${pts1}" />`;
 
       if (selectedEx !== 'FULL') {
         const pts2 = points.map((p, i) => `${getX(i)},${getY(p.val2)}`).join(' ');
@@ -2685,8 +2832,8 @@ function renderProgressChart() {
         dataSvg += `<circle cx="${cx}" cy="${cy2}" r="4.2" fill="#2ecc71" stroke="#101318" stroke-width="1.5"><title>${pt.date} — Szacowane 1RM: ${pt.val2} kg</title></circle>`;
         dataSvg += `<text x="${cx}" y="${cy2 - 7}" fill="#2ecc71" font-size="9.5" font-weight="bold" text-anchor="middle">${pt.val2}</text>`;
       }
-      dataSvg += `<circle cx="${cx}" cy="${cy1}" r="${pt.isPR ? 6 : 4.8}" fill="#f5c518" stroke="${pt.isPR ? '#fff' : '#101318'}" stroke-width="1.6"><title>${pt.date}: ${pt.detail}</title></circle>`;
-      dataSvg += `<text x="${cx}" y="${cy1 + 14}" fill="#f5c518" font-size="9.5" font-weight="bold" text-anchor="middle">${pt.val1}${pt.isPR ? ' PR' : ''}</text>`;
+      dataSvg += `<circle cx="${cx}" cy="${cy1}" r="${pt.isPR ? 6 : 4.8}" fill="#ff8c3a" stroke="${pt.isPR ? '#fff' : '#101318'}" stroke-width="1.6"><title>${pt.date}: ${pt.detail}</title></circle>`;
+      dataSvg += `<text x="${cx}" y="${cy1 + 14}" fill="#ff8c3a" font-size="9.5" font-weight="bold" text-anchor="middle">${pt.val1}${pt.isPR ? ' PR' : ''}</text>`;
     });
   }
 
@@ -3217,6 +3364,7 @@ function applyImportedData(parsed) {
   }
   saveState(true);
   updateProfileBadge();
+  if (typeof updateRestUI === 'function') updateRestUI();
   loadDay();
   populateProgressExerciseSelect();
   renderProgressChart();
@@ -3247,6 +3395,250 @@ function importJSON(e) {
     e.target.value = '';
   };
   reader.readAsText(file);
+}
+
+// =========================================================================
+// GRYWALIZACJA: POZIOM, XP, STATYSTYKI, SERIA TYGODNIOWA I ODZNAKI
+// Wszystko liczone na bieżąco z zapisanych treningów (nic nie jest kasowane).
+// =========================================================================
+const MAIN_LIFTS = ['Przysiad', 'Wyciskanie leżąc', 'Martwy ciąg', 'OHP'];
+const RANKS = [
+  { min: 1, name: 'BRĄZ' }, { min: 5, name: 'SREBRO' }, { min: 10, name: 'ZŁOTO' },
+  { min: 15, name: 'PLATYNA' }, { min: 20, name: 'DIAMENT' }, { min: 30, name: 'MISTRZ' }, { min: 40, name: 'LEGENDA' }
+];
+
+function xpToNextLevel(level) { return 300 + (level - 1) * 150; }
+
+function getISOWeekKey(dateStr) {
+  const d = parseLocalDate(dateStr);
+  const tmp = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  tmp.setDate(tmp.getDate() + 4 - (tmp.getDay() || 7));
+  return tmp.getFullYear() + '-W' + String(getISOWeekNumber(d)).padStart(2, '0');
+}
+
+function mondayOf(dateObj) {
+  const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 12);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+}
+
+function computeGame() {
+  const dates = Object.keys(state.logs).sort();
+  const bestW = {};      // najlepszy ciężar per ćwiczenie (do PR)
+  const best1RM = {};
+  let xp = 0, sessions = 0, totalTonnage = 0, prCount = 0, doneSets = 0, allSets = 0;
+  const sessionDates = [];
+  const sessionTonnage = {};
+  const prDays = {};
+
+  dates.forEach(d => {
+    const log = state.logs[d];
+    let daySets = 0, dayTon = 0, dayPR = 0;
+    Object.values(log.entries || {}).forEach(ent => {
+      const name = ent._name;
+      let exBest = 0;
+      (ent.rows || []).forEach(r => {
+        allSets++;
+        const w = Number(r.w) || 0, reps = Number(r.r) || 0;
+        if (reps <= 0) return;
+        if (r.done) {
+          daySets++;
+          doneSets++;
+          dayTon += w * reps;
+          if (w > exBest) exBest = w;
+          const e = calcEpley1RM(w, reps);
+          if (!best1RM[name] || e > best1RM[name]) best1RM[name] = e;
+        }
+      });
+      if (exBest > 0) {
+        if (bestW[name] !== undefined && exBest > bestW[name]) dayPR++;
+        if (bestW[name] === undefined || exBest > bestW[name]) bestW[name] = exBest;
+      }
+    });
+    if (daySets > 0) {
+      sessions++;
+      sessionDates.push(d);
+      sessionTonnage[d] = dayTon;
+      totalTonnage += dayTon;
+      prCount += dayPR;
+      prDays[d] = dayPR;
+      xp += 100 + daySets * 5 + Math.round(dayTon / 100) + dayPR * 50 + (log.workoutMinutes ? 20 : 0);
+    }
+  });
+
+  // poziom
+  let level = 1, rest = xp;
+  while (rest >= xpToNextLevel(level)) { rest -= xpToNextLevel(level); level++; }
+  const rank = RANKS.filter(r => level >= r.min).pop().name;
+  const rankStep = ['I', 'II', 'III', 'IV', 'V'][Math.min(4, (level - RANKS.filter(r => level >= r.min).pop().min))] || 'I';
+
+  // seria tygodniowa
+  const target = Math.max(1, Number(state.settings.weeklyTarget) || 3);
+  const perWeek = {};
+  sessionDates.forEach(d => { const k = getISOWeekKey(d); perWeek[k] = (perWeek[k] || 0) + 1; });
+  const now = new Date();
+  const thisWeekKey = getISOWeekKey(getLocalDateStr(now));
+  let streak = 0, bestStreak = 0, run = 0;
+  // najlepsza seria w historii
+  if (sessionDates.length) {
+    let cursor = mondayOf(parseLocalDate(sessionDates[0]));
+    while (cursor <= now) {
+      const k = getISOWeekKey(getLocalDateStr(cursor));
+      if ((perWeek[k] || 0) >= target) { run++; bestStreak = Math.max(bestStreak, run); }
+      else if (k !== thisWeekKey) run = 0;
+      cursor.setDate(cursor.getDate() + 7);
+    }
+    streak = run;
+  }
+  const weekDays = [];
+  const mon = mondayOf(now);
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(mon); d.setDate(mon.getDate() + i);
+    const ds = getLocalDateStr(d);
+    weekDays.push({ ds, done: sessionTonnage[ds] !== undefined, today: ds === getLocalDateStr(now) });
+  }
+  const thisWeekCount = perWeek[thisWeekKey] || 0;
+
+  // statystyki 0–99
+  const bw = Number(state.profile.weight) || 75;
+  const sumMain = MAIN_LIFTS.reduce((s, n) => s + (best1RM[n] || 0), 0);
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 28);
+  const cutoffStr = getLocalDateStr(cutoff);
+  const recent = sessionDates.filter(d => d >= cutoffStr);
+  const recentTon = recent.reduce((s, d) => s + sessionTonnage[d], 0);
+  const clamp = v => Math.max(0, Math.min(99, Math.round(v)));
+  const stats = {
+    sil: clamp(sumMain / bw * 10),
+    wyt: clamp(recent.length ? recentTon / recent.length / 100 : 0),
+    reg: clamp(recent.length / (target * 4) * 99),
+    tec: clamp(allSets ? doneSets / allSets * 99 : 0),
+    rek: prCount
+  };
+
+  return { xp, level, xpInLevel: rest, xpNeed: xpToNextLevel(level), rank, rankStep, sessions, totalTonnage, prCount,
+    streak, bestStreak, target, weekDays, thisWeekCount, stats, prDays, sessionTonnage, best1RM, bestW };
+}
+
+const BADGES = [
+  { id: 'w1', group: 'Seria', name: '4 tygodnie', icon: 'flame', test: g => g.bestStreak >= 4, prog: g => [g.bestStreak, 4] },
+  { id: 'w2', group: 'Seria', name: '8 tygodni', icon: 'flame', test: g => g.bestStreak >= 8, prog: g => [g.bestStreak, 8] },
+  { id: 'w3', group: 'Seria', name: '12 tygodni', icon: 'flame', test: g => g.bestStreak >= 12, prog: g => [g.bestStreak, 12] },
+  { id: 'w4', group: 'Seria', name: '26 tygodni', icon: 'flame', test: g => g.bestStreak >= 26, prog: g => [g.bestStreak, 26] },
+  { id: 'w5', group: 'Seria', name: '52 tygodnie', icon: 'flame', test: g => g.bestStreak >= 52, prog: g => [g.bestStreak, 52] },
+  { id: 's1', group: 'Treningi', name: 'Pierwszy trening', icon: 'bar', test: g => g.sessions >= 1, prog: g => [g.sessions, 1] },
+  { id: 's2', group: 'Treningi', name: '10 treningów', icon: 'bar', test: g => g.sessions >= 10, prog: g => [g.sessions, 10] },
+  { id: 's3', group: 'Treningi', name: '25 treningów', icon: 'bar', test: g => g.sessions >= 25, prog: g => [g.sessions, 25] },
+  { id: 's4', group: 'Treningi', name: '50 treningów', icon: 'bar', test: g => g.sessions >= 50, prog: g => [g.sessions, 50] },
+  { id: 's5', group: 'Treningi', name: '100 treningów', icon: 'bar', test: g => g.sessions >= 100, prog: g => [g.sessions, 100] },
+  { id: 't1', group: 'Tonaż', name: '10 ton', icon: 'plate', test: g => g.totalTonnage >= 10000, prog: g => [Math.round(g.totalTonnage / 1000), 10] },
+  { id: 't2', group: 'Tonaż', name: '50 ton', icon: 'plate', test: g => g.totalTonnage >= 50000, prog: g => [Math.round(g.totalTonnage / 1000), 50] },
+  { id: 't3', group: 'Tonaż', name: '100 ton', icon: 'plate', test: g => g.totalTonnage >= 100000, prog: g => [Math.round(g.totalTonnage / 1000), 100] },
+  { id: 't4', group: 'Tonaż', name: '250 ton', icon: 'plate', test: g => g.totalTonnage >= 250000, prog: g => [Math.round(g.totalTonnage / 1000), 250] },
+  { id: 'p1', group: 'Rekordy', name: 'Pierwszy rekord', icon: 'trophy', test: g => g.prCount >= 1, prog: g => [g.prCount, 1] },
+  { id: 'p2', group: 'Rekordy', name: '10 rekordów', icon: 'trophy', test: g => g.prCount >= 10, prog: g => [g.prCount, 10] },
+  { id: 'p3', group: 'Rekordy', name: '25 rekordów', icon: 'trophy', test: g => g.prCount >= 25, prog: g => [g.prCount, 25] },
+  { id: 'b1', group: 'Siła', name: 'Przysiad 100 kg', icon: 'trophy', test: g => (g.best1RM['Przysiad'] || 0) >= 100, prog: g => [Math.round(g.best1RM['Przysiad'] || 0), 100] },
+  { id: 'b2', group: 'Siła', name: 'Wyciskanie 100 kg', icon: 'trophy', test: g => (g.best1RM['Wyciskanie leżąc'] || 0) >= 100, prog: g => [Math.round(g.best1RM['Wyciskanie leżąc'] || 0), 100] },
+  { id: 'b3', group: 'Siła', name: 'Martwy 140 kg', icon: 'trophy', test: g => (g.best1RM['Martwy ciąg'] || 0) >= 140, prog: g => [Math.round(g.best1RM['Martwy ciąg'] || 0), 140] },
+  { id: 'l1', group: 'Poziom', name: 'Poziom 5', icon: 'shield', test: g => g.level >= 5, prog: g => [g.level, 5] },
+  { id: 'l2', group: 'Poziom', name: 'Poziom 10', icon: 'shield', test: g => g.level >= 10, prog: g => [g.level, 10] },
+  { id: 'l3', group: 'Poziom', name: 'Poziom 20', icon: 'shield', test: g => g.level >= 20, prog: g => [g.level, 20] }
+];
+
+const BADGE_ICONS = {
+  flame: '<path d="M50 22c5 14 20 20 20 38a20 20 0 0 1-40 0c0-10 6-16 10-20 0 7 4 10 7 10 0-13-4-20 3-28z"/>',
+  bar: '<rect x="22" y="46" width="56" height="6" rx="2"/><rect x="26" y="36" width="8" height="26" rx="2"/><rect x="66" y="36" width="8" height="26" rx="2"/>',
+  plate: '<circle cx="50" cy="50" r="20" fill="none" stroke-width="7"/><circle cx="50" cy="50" r="5"/>',
+  trophy: '<path d="M36 30h28v12a14 14 0 0 1-28 0z"/><rect x="46" y="54" width="8" height="10"/><rect x="38" y="64" width="24" height="6" rx="2"/>',
+  shield: '<path d="M35 58 L50 36 L65 58" fill="none" stroke-width="6" stroke-linecap="round"/><path d="M41 68 L50 55 L59 68" fill="none" stroke-width="5" stroke-linecap="round"/>'
+};
+
+function badgeSvg(icon, unlocked) {
+  const col = unlocked ? '#ff7a2b' : '#555';
+  return `<svg viewBox="0 0 100 100" class="badge-svg">
+    <path d="M50 6 L86 20 V52 C86 76 70 90 50 96 C30 90 14 76 14 52 V20 Z" fill="${unlocked ? 'url(#gSteelB)' : '#1b1b1e'}" stroke="${unlocked ? '#ff7a2b' : '#333'}" stroke-width="2.5"/>
+    <g fill="${col}" stroke="${col}">${BADGE_ICONS[icon]}</g></svg>`;
+}
+
+let lastGame = null;
+function renderHero() {
+  const g = lastGame = computeGame();
+  const el = document.getElementById('heroCard');
+  if (!el) return;
+  const name = (state.profile.name || '').trim() || 'Zawodnik';
+  const segs = 12, on = Math.round(g.xpInLevel / g.xpNeed * segs);
+  const unlocked = BADGES.filter(b => b.test(g)).length;
+  document.getElementById('chipStreak').textContent = '🔥 ' + g.streak;
+  document.getElementById('chipBadges').textContent = '🏆 ' + unlocked;
+  document.getElementById('chipXp').textContent = '✦ ' + g.xp.toLocaleString('pl-PL') + ' XP';
+  el.innerHTML = `
+    <svg class="hero-emblem" viewBox="0 0 200 200"><use href="#emblemSym"/></svg>
+    <div class="hero-name display">${escapeHtml(name)}</div>
+    <div class="hero-lv display"><b>LV</b><span>${g.level}</span></div>
+    <div class="xp-segs">${Array.from({ length: segs }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="xp-lbl"><span>${g.xpInLevel} / ${g.xpNeed} XP</span><span>do LV ${g.level + 1}</span></div>
+    <div class="hero-stats"><span>SIŁ<b>${g.stats.sil}</b></span><span>WYT<b>${g.stats.wyt}</b></span><span>REG<b>${g.stats.reg}</b></span><span>TEC<b>${g.stats.tec}</b></span></div>
+    <span class="hero-rank">${g.rank} ${g.rankStep}</span>`;
+  const dayTitle = document.getElementById('dayTitle');
+  if (dayTitle) {
+    const n = Object.keys(g.sessionTonnage).filter(d => d <= currentDate).length;
+    const isSession = g.sessionTonnage[currentDate] !== undefined;
+    dayTitle.innerHTML = `TRENING ${isSession ? n : n + 1}`;
+    const pr = g.prDays[currentDate] || 0;
+    document.getElementById('dayPrTag').style.display = pr ? 'inline-block' : 'none';
+    document.getElementById('dayPrTag').textContent = '+' + pr + ' PR';
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderStatsTab() {
+  const g = lastGame || computeGame();
+  const dn = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
+  const wl = n => n === 1 ? 'tydzień z rzędu' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'tygodnie z rzędu' : 'tygodni z rzędu';
+  document.getElementById('streakBox').innerHTML = `
+    <div class="streak-top"><div class="streak-big display">${g.streak}</div><div class="streak-lbl display">${wl(g.streak)}</div>
+      <div class="streak-best">Najlepsza seria: ${g.bestStreak}</div></div>
+    <div class="streak-week">
+      <div class="sw-head"><span>Ten tydzień</span><small>${g.thisWeekCount} z ${g.target} treningów</small></div>
+      <div class="sw-days">${g.weekDays.map((d, i) => `<div>${dn[i]}<i class="${d.done ? 'on' : ''} ${d.today ? 'today' : ''}">${d.done ? '✓' : ''}</i></div>`).join('')}</div>
+    </div>
+    <p class="streak-rule">Seria rośnie, gdy zrobisz <b>co najmniej
+      <select onchange="setWeeklyTarget(this.value)" class="inline-select">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === g.target ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      treningi w tygodniu</b>. Dni odpoczynku jej nie przerywają.</p>`;
+
+  const unlocked = BADGES.filter(b => b.test(g)).length;
+  document.getElementById('badgesBox').innerHTML = `
+    <div class="sec-title display">Odznaki</div>
+    <div class="sec-sub">Odblokowane: <b>${unlocked}/${BADGES.length}</b></div>
+    <div class="badge-grid">${BADGES.map(b => {
+      const ok = b.test(g); const [cur, max] = b.prog(g);
+      return `<div class="badge-item ${ok ? '' : 'lock'}">${badgeSvg(b.icon, ok)}<div class="bn">${b.name}</div>
+        ${ok ? '<div class="bp">✓</div>' : `<div class="bp">${Math.min(cur, max)}/${max}</div><div class="pbar"><i style="width:${Math.min(100, cur / max * 100)}%"></i></div>`}</div>`;
+    }).join('')}</div>`;
+
+  const rows = [['SIŁ', 'Siła (1RM głównych bojów / masa ciała)', g.stats.sil], ['WYT', 'Wytrzymałość (średni tonaż, 4 tyg.)', g.stats.wyt],
+    ['REG', 'Regularność (treningi, 4 tyg.)', g.stats.reg], ['TEC', 'Technika (zaliczone serie)', g.stats.tec], ['REK', 'Rekordy (PR)', g.stats.rek]];
+  document.getElementById('statusBox').innerHTML = `
+    <div class="sys mono">[ STATUS ZAWODNIKA ]</div>
+    <div class="prof-row"><div class="prof-av"><svg viewBox="0 0 200 200"><use href="#emblemSym"/></svg></div>
+      <div style="flex:1"><div class="mono tiny">Poziom · ${g.rank} ${g.rankStep}</div><div class="display" style="font-size:44px;line-height:1">${g.level}</div>
+      <div class="xp-segs full">${Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round(g.xpInLevel / g.xpNeed * 10) ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="xp-lbl full"><span>${g.xp} XP</span><span>${g.xpNeed - g.xpInLevel} do LV ${g.level + 1}</span></div></div></div>
+    ${rows.map(r => `<div class="stat-line"><span class="k mono">${r[0]}</span><span class="n">${r[1]}</span><span class="v display">${r[2]}</span></div>`).join('')}
+    <div class="life-row"><div><small class="mono">Treningi</small><b class="display">${g.sessions}</b></div>
+      <div><small class="mono">Tonaż</small><b class="display">${g.totalTonnage >= 1000 ? (g.totalTonnage / 1000).toFixed(1).replace('.', ',') + ' t' : Math.round(g.totalTonnage) + ' kg'}</b></div>
+      <div><small class="mono">Rekordy</small><b class="display">${g.prCount}</b></div></div>
+    <div class="xp-help">XP: 100 za trening, 5 za serię, 1 za każde 100 kg tonażu, 50 za rekord, 20 za wpisany czas treningu.</div>`;
+}
+
+function setWeeklyTarget(v) {
+  state.settings.weeklyTarget = Number(v) || 3;
+  saveState(false);
+  renderHero();
+  renderStatsTab();
 }
 
 document.getElementById('datePicker').value = currentDate;
