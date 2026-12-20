@@ -35,6 +35,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const [light, setLight] = useState(false);
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
   const [hist, setHist] = useState<string | null>(null);
+  const [timeOpen, setTimeOpen] = useState(false);
   useEffect(() => { checkUpdate().then(setUpd); }, []);
   const missions = useMemo(() => missionProgress(st, weekKey(new Date()), g.prsByWorkout), [st, g]);
   const today = todayStr();
@@ -106,8 +107,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
             </div>
           </div>
           <div className="row mb8">
-            <span className="muted small">Czas:</span>
-            {[60, 75, 90].map(m => <button key={m} className={'pill' + (minutes === m && !light ? ' on' : '')} onClick={() => { setMinutes(m); setLight(false); }}>{m}</button>)}
+            <button className="pill on" onClick={() => setTimeOpen(true)} aria-label="Czas treningu">⏱ Czas treningu: {light ? 60 : minutes} min ▾</button>
             <button className={'pill' + (light ? ' on' : '')} onClick={() => setLight(!light)} title="Tylko obowiązkowe ćwiczenia, o serię mniej">😮‍💨 Słabszy dzień</button>
             <button className="pill" onClick={() => { if (!st.activeWorkoutId) startWorkout(undefined, undefined, minutes); }}>+ Wolny</button>
           </div>
@@ -167,6 +167,15 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       </div>
 
       {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
+      {timeOpen && day && <Sheet onClose={() => setTimeOpen(false)} title="⏱ Czas treningu">
+        <p className="small muted">Ile masz dziś czasu? Obowiązkowe ćwiczenia zostają zawsze, a opcjonalne dochodzą, gdy masz więcej czasu. Wybór zostaje zapamiętany.</p>
+        {[45, 60, 75, 90, 120].map(m => { const e = applyBudget(day.exercises, m); return (
+          <div key={m} className="li" style={!light && minutes === m ? { borderColor: 'var(--or)' } : undefined} onClick={() => { setMinutes(m); setLight(false); update(x => { x.profile.minutes = m; }); setTimeOpen(false); }}>
+            <div className="ico display" style={{ background: '#2a1407', color: 'var(--or)', fontSize: 15 }}>{m}</div>
+            <div className="grow"><div className="t">{m} min</div><div className="s">{e.length} ćwiczeń · ~{estimateMinutes(e)} min · {m <= 60 ? 'tylko obowiązkowe' : m < 90 ? 'obowiązkowe + 1 opcjonalne' : 'wszystkie ćwiczenia'}</div></div>
+            {!light && minutes === m && <b className="or">✓</b>}
+          </div>); })}
+      </Sheet>}
 
       {quest && (quest.id === 'steps'
         ? <StepsSheet q={st.quests.find(x => x.id === 'steps') || quest} value={log.steps || 0} connected={st.health.connected} onClose={() => setQuest(null)} onConnect={() => { setQuest(null); go('profile'); }} />
