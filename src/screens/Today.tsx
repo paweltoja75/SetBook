@@ -13,6 +13,7 @@ import { syncHealth, type Tab } from '../App';
 import { ExerciseHistory } from './Progress';
 import { DietSection, DietScreen } from './Diet';
 import { EXTRAS, EXTRA_CATS } from '../data/extras';
+import { MinuteDial, hoursLabel } from '../ui/Dial';
 import type { Quest } from '../types';
 import { MUSCLE_LABEL } from '../data/exercises';
 
@@ -117,7 +118,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
             </div>
           </div>
           <div className="row mb8">
-            <button className="pill on" onClick={() => setTimeOpen(true)} aria-label="Czas treningu">⏱ Czas treningu: {light ? 60 : minutes} min ▾</button>
+            <button className="pill on" onClick={() => setTimeOpen(true)} aria-label="Czas treningu">⏱ Czas treningu: {light ? 60 : minutes} min ({hoursLabel(light ? 60 : minutes)}) ▾</button>
             <button className={'pill' + (light ? ' on' : '')} onClick={() => setLight(!light)} title="Tylko obowiązkowe ćwiczenia, o serię mniej">😮‍💨 Słabszy dzień</button>
             <button className="pill" onClick={() => { if (!st.activeWorkoutId) startWorkout(undefined, undefined, minutes); }}>+ Wolny</button>
           </div>
@@ -187,21 +188,27 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       </div>
 
       {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
-      {timeOpen && day && <Sheet onClose={() => setTimeOpen(false)} title="⏱ Czas treningu">
-        <p className="small muted">Ile masz dziś czasu? Obowiązkowe ćwiczenia zostają zawsze, a opcjonalne dochodzą, gdy masz więcej czasu. Wybór zostaje zapamiętany.</p>
-        {[45, 60, 75, 90, 120].map(m => { const e = applyBudget(day.exercises, m); return (
-          <div key={m} className="li" style={!light && minutes === m ? { borderColor: 'var(--or)' } : undefined} onClick={() => { setMinutes(m); setLight(false); update(x => { x.profile.minutes = m; }); setTimeOpen(false); }}>
-            <div className="ico display" style={{ background: '#2a1407', color: 'var(--or)', fontSize: 15 }}>{m}</div>
-            <div className="grow"><div className="t">{m} min</div><div className="s">{e.length} ćwiczeń · ~{estimateMinutes(e)} min · {m <= 60 ? 'tylko obowiązkowe' : m < 90 ? 'obowiązkowe + 1 opcjonalne' : 'wszystkie ćwiczenia'}</div></div>
-            {!light && minutes === m && <b className="or">✓</b>}
-          </div>); })}
-      </Sheet>}
+      {timeOpen && day && <TimeSheet day={day} value={minutes} onClose={() => setTimeOpen(false)} onSave={m => { setMinutes(m); setLight(false); update(x => { x.profile.minutes = m; }); setTimeOpen(false); }} />}
 
       {quest && (quest.id === 'steps'
         ? <StepsSheet q={st.quests.find(x => x.id === 'steps') || quest} value={log.steps || 0} connected={st.health.connected} onClose={() => setQuest(null)} onConnect={() => { setQuest(null); go('profile'); }} />
         : <QuestSheet q={quest} value={log[quest.id] || 0} onSet={v => setQ(quest, v)} onClose={() => setQuest(null)} skipped={skipped(quest)} onSkip={sk => { update(s => { const l = (s.questLog[today] ||= {}); if (sk) l['skip:' + quest.id] = 1; else delete l['skip:' + quest.id]; }); setQuest(null); toast(sk ? 'Pominięte na dziś' : 'Przywrócone'); }} />)}
       {extraOpen && <ExtraSheet onClose={() => setExtraOpen(false)} onPlan={() => { setExtraOpen(false); go('profile'); }} />}
     </>
+  );
+}
+
+function TimeSheet({ day, value, onClose, onSave }: { day: { exercises: Parameters<typeof applyBudget>[0] }; value: number; onClose: () => void; onSave: (m: number) => void }) {
+  const [m, setM] = useState(value);
+  const e = applyBudget(day.exercises, m);
+  const opt = e.filter(x => x.priority === 'opt').length;
+  return (
+    <Sheet onClose={onClose} title="⏱ Czas treningu">
+      <p className="small muted">Ile masz dziś czasu? Obowiązkowe ćwiczenia zostają zawsze, opcjonalne dochodzą, gdy masz więcej czasu.</p>
+      <MinuteDial value={m} onChange={setM} min={15} max={300} />
+      <div className="card tight small center mt8">{e.length} ćwiczeń · ~{estimateMinutes(e)} min · {opt ? `obowiązkowe + ${opt} opcjonalne` : 'tylko obowiązkowe'}</div>
+      <button className="btn or block big mt12" onClick={() => onSave(m)}>Ustaw {m} min</button>
+    </Sheet>
   );
 }
 

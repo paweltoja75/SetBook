@@ -51,7 +51,7 @@ export function Insights({ onClose }: { onClose: () => void }) {
   const ws = finishedWorkouts(st).filter(w => w.date >= last7[0]);
   const tools = (st.tools || []).filter(x => x.date >= last7[0]);
   const tMin = (k: string) => tools.filter(x => x.tool === k).reduce((a, x) => a + x.min, 0);
-  const time: [string, string, number][] = [['🏋️', 'Trening', ws.reduce((a, w) => a + Math.min(240, w.minutes || 0), 0)], ['🧘', 'Medytacja', tMin('meditate')], ['🌬️', 'Oddech', tMin('breath')], ['⏱️', 'Skupienie', tMin('focus')]];
+  const time: [string, string, number][] = [['🏋️', 'Trening', ws.reduce((a, w) => a + Math.min(360, w.minutes || 0), 0)], ['🧘', 'Medytacja', tMin('meditate')], ['🌬️', 'Oddech', tMin('breath')], ['⏱️', 'Skupienie', tMin('focus')]];
   const totalMin = time.reduce((a, x) => a + x[2], 0);
 
   // Dodatkowe statystyki: głowa i paliwo

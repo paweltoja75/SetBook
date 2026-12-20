@@ -1,3 +1,6 @@
+import { powerIndex } from '../logic/power';
+import { fmtMin, hoursLabel } from '../ui/Dial';
+import { DurationSheet } from './Workout';
 import { Insights } from './Insights';
 import { useMemo, useState } from 'react';
 import Stickman, { ExThumb } from '../ui/Stickman';
@@ -14,6 +17,8 @@ const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', '
 const short = (d: string) => { const x = parseDate(d); return x.getDate() + ' ' + MONTHS[x.getMonth()]; };
 
 export default function Progress() {
+  const [how, setHow] = useState(false);
+  const [dur, setDur] = useState<string | null>(null);
   const [insights, setInsights] = useState(false);
   const st = useStore(s => s);
   const g = useMemo(() => computeGame(st), [st]);
@@ -33,7 +38,9 @@ export default function Progress() {
     ws.forEach(w => w.exercises.forEach(e => cnt.set(e.exerciseId, (cnt.get(e.exerciseId) || 0) + 1)));
     return Array.from(cnt.entries()).sort((a, b) => b[1] - a[1]).map(([id]) => id);
   }, [ws]);
-  const sel = ex || used[0] || '';
+  const full = !ex || ex === '__all';
+  const sel = full ? (used[0] || '') : ex;
+  const power = useMemo(() => powerIndex(st), [st]);
   const selEx = sel ? getExercise(sel) : undefined;
   const series = useMemo(() => sel ? exerciseHistory(st, sel).slice().reverse().map(h => ({ x: short(h.date), y: selEx && (selEx.kind === 'weight' || selEx.kind === 'weighted_bw') ? best1RM(selEx, h.sets, bw) : bestMetric(selEx!, h.sets) })).filter(p => p.y > 0) : [], [st, sel]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -55,7 +62,7 @@ export default function Progress() {
   const days = new Set(ws.map(w => w.date));
   const first = (month.getDay() + 6) % 7;
   const dim = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const avgMin = ws.filter(w => w.minutes && w.minutes < 300).reduce((s, w, _i, a) => s + (w.minutes || 0) / a.length, 0);
+  const avgMin = ws.filter(w => w.minutes && w.minutes <= 360).reduce((s, w, _i, a) => s + (w.minutes || 0) / a.length, 0);
 
   return (
     <>
@@ -74,18 +81,38 @@ export default function Progress() {
 
       <div className="stats4 tap">
         <div onClick={() => jump('p-hist')}><b>{g.sessions}</b><small>treningów ›</small></div><div onClick={() => jump('p-ton')}><b>{fmtTon(g.totalTonnage)}</b><small>tonaż ›</small></div>
-        <div onClick={() => setPrsOpen(true)}><b>{g.prs}</b><small>rekordów ›</small></div><div onClick={() => jump('p-hist')}><b>{Math.round(avgMin) || '–'}</b><small>śr. min ›</small></div>
+        <div onClick={() => setPrsOpen(true)}><b>{g.prs}</b><small>rekordów ›</small></div><div onClick={() => jump('p-hist')}><b>{Math.round(avgMin) || '–'}</b><small>śr. min{avgMin ? ' (' + hoursLabel(Math.round(avgMin)) + ')' : ''} ›</small></div>
       </div>
 
       <div className="sec-title">Siła w czasie</div>
       <div className="card">
         {used.length ? <>
-          <div className="pills mb8">{used.slice(0, 12).map(id => <button key={id} className={'pill' + (id === sel ? ' on' : '')} onClick={() => setEx(id)}>{getExercise(id).name.split(' (')[0]}</button>)}</div>
-          <div className="tiny muted mb8">{selEx && (selEx.kind === 'weight' || selEx.kind === 'weighted_bw') ? 'Szacowany 1RM (kg) z najlepszej serii' : 'Najlepszy wynik w sesji'}</div>
-          <LineChart points={series} unit={selEx?.kind === 'bodyweight' ? '' : ' kg'} />
-          <button className="btn block mt8" onClick={() => setHist(sel)}>Historia: {selEx?.name}</button>
+          <div className="pills mb8"><button className={'pill' + (full ? ' on' : '')} onClick={() => setEx('__all')}>💪 Całe ciało</button>{used.slice(0, 12).map(id => <button key={id} className={'pill' + (!full && id === sel ? ' on' : '')} onClick={() => setEx(id)}>{getExercise(id).name.split(' (')[0]}</button>)}</div>
+          {full ? <>
+            <div className="between"><div><div className="tiny muted">INDEKS SIŁY CAŁEGO CIAŁA</div><div className="display" style={{ fontSize: 30 }}>{power.points.length ? Math.round(power.points[power.points.length - 1].index) : 100}</div></div>
+              <div style={{ textAlign: 'right' }}><div className={'chip' + (power.change4w > 1 ? ' or' : '')}>{power.change4w > 1 ? '📈 Nabierasz mocy' : power.change4w < -1 ? '📉 Spadek' : '➡️ Stabilnie'}</div><div className="tiny muted mt8">{power.change4w >= 0 ? '+' : ''}{String(power.change4w).replace('.', ',')}% w 4 tyg. · {power.changeAll >= 0 ? '+' : ''}{String(power.changeAll).replace('.', ',')}% od startu</div></div></div>
+            <LineChart points={power.points.map(p => ({ x: p.label, y: p.index }))} empty="Wykres pojawi się po treningach z dwóch różnych tygodni." />
+            {power.change4w < -1 && <div className="small mt8">Siła spada od kilku tygodni. Sprawdź sen, białko i czy nie trenujesz za często bez przerwy.</div>}
+            {power.movers.length > 0 && <div className="mt8">
+              <div className="tiny muted">NAJWIĘKSZY POSTĘP</div>
+              {power.movers.slice(0, 3).map(m => <div key={m.id} className="between small mt8" onClick={() => setHist(m.id)}><span>{m.name}</span><b className={m.pct > 0 ? 'or' : ''}>{m.pct >= 0 ? '+' : ''}{m.pct}%</b></div>)}
+              {power.movers.length > 3 && power.movers[power.movers.length - 1].pct < 0 && <><div className="tiny muted mt12">DO POPRAWY</div>{power.movers.filter(m => m.pct < 0).slice(-2).map(m => <div key={m.id} className="between small mt8" onClick={() => setHist(m.id)}><span>{m.name}</span><b>{m.pct}%</b></div>)}</>}
+            </div>}
+            <button className="btn block mt12 small" onClick={() => setHow(true)}>Jak to liczymy? ›</button>
+          </> : <>
+            <div className="tiny muted mb8">{selEx && (selEx.kind === 'weight' || selEx.kind === 'weighted_bw') ? 'Szacowany 1RM (kg) z najlepszej serii' : 'Najlepszy wynik w sesji'}</div>
+            <LineChart points={series} unit={selEx?.kind === 'bodyweight' ? '' : ' kg'} />
+            <button className="btn block mt8" onClick={() => setHist(sel)}>Historia: {selEx?.name}</button>
+          </>}
         </> : <div className="muted small">Wykresy pojawią się po pierwszym treningu.</div>}
       </div>
+      {how && <Sheet onClose={() => setHow(false)} title="Jak liczymy siłę całego ciała">
+        <p className="small"><b>1. Ciężar serii.</b> Do ćwiczeń z masą ciała doliczamy tę część masy, którą naprawdę podnosisz, plus dodatkowe kilogramy z plecaka albo gumy. Pompki to ok. 64% masy ciała (z nogami wyżej 74%, z rękami wyżej 55%). Podciąganie i dipy to ok. 95%, a przysiad bez sztangi ok. 88%.</p>
+        <p className="small"><b>2. Siła z powtórzeń.</b> Z ciężaru i liczby powtórzeń liczymy szacowany maksymalny ciężar na 1 powtórzenie (wzór Wathana). Jest dokładny także przy wielu powtórzeniach. Dzięki temu np. 15 podciągnięć bez obciążenia i 5 z +20 kg da się porównać w tych samych kilogramach.</p>
+        <p className="small"><b>3. Uczciwe sumowanie.</b> Każde ćwiczenie porównujemy tylko z nim samym (postęp w %), więc ciężki martwy ciąg nie przytłacza pompek. Co tydzień liczymy średnią zmianę ćwiczeń, które robiłeś w obu okresach. Wielostawowe mają wagę 1, izolowane 0,5. Najlepszy wynik bierzemy z 4 tygodni, żeby plan A/B się wyrównał. Start = 100.</p>
+        <p className="small"><b>Pomijamy</b> ćwiczenia na czas, cardio i gumy, bo nie znamy ich oporu.</p>
+        <p className="tiny muted">Źródła: Ebben W.P. i in. (2011), J Strength Cond Res 25(10): siły w pompkach. LeSuer D.A. i in. (1997), J Strength Cond Res 11(4): dokładność wzorów na 1RM (Wathan). Winter D.A., Biomechanics and Motor Control of Human Movement: masa segmentów ciała.</p>
+      </Sheet>}
 
       <div className="sec-title" id="p-ton">Tonaż tygodniowy (t)</div>
       <div className="card"><BarChart bars={weeks} /></div>
@@ -131,17 +158,19 @@ export default function Progress() {
       {ws.slice(0, 60).map(w => (
         <div key={w.id} className="li" onClick={() => setOpen(w)}>
           <div className="ico" style={{ background: '#2a1407', fontSize: 13, fontWeight: 900, color: 'var(--or2)' }}>{parseDate(w.date).getDate()}<br /></div>
-          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {workoutTonnage(w, st) > 0 ? fmtTon(workoutTonnage(w, st)) : w.exercises.reduce((n, e) => n + e.sets.filter(x => x.done).reduce((r, x) => r + (x.reps || 0), 0), 0) + ' powt.'}{w.minutes ? ' · ' + w.minutes + ' min' : ''}</div></div>
+          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {workoutTonnage(w, st) > 0 ? fmtTon(workoutTonnage(w, st)) : w.exercises.reduce((n, e) => n + e.sets.filter(x => x.done).reduce((r, x) => r + (x.reps || 0), 0), 0) + ' powt.'}{w.minutes ? ' · ' + fmtMin(w.minutes) : ''}</div></div>
         </div>
       ))}
       {!ws.length && <div className="card muted small">Tu pojawią się Twoje treningi.</div>}
 
       {open && <Sheet onClose={() => setOpen(null)} title={open.name + ' · ' + short(open.date)}>
-        <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.minutes ? ' · ' + open.minutes + ' min' : ''}{open.legacy ? ' · ze starej wersji' : ''}</div>
+        <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.legacy ? ' · ze starej wersji' : ''}</div>
+        <button className="btn block small mb8" onClick={() => setDur(open.id)}>⏱ Czas: {fmtMin(st.workouts.find(x => x.id === open.id)?.minutes)} · zmień</button>
         {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(x, s)).join(' · ')}</div></div></div>; })}
         {open.notes && <div className="card small mt8">📝 {open.notes}</div>}
         <DeleteButton onDelete={() => { deleteWorkout(open.id); setOpen(null); toast('Usunięto trening'); }} />
       </Sheet>}
+      {dur && <DurationSheet id={dur} value={st.workouts.find(x => x.id === dur)?.minutes || 60} onClose={() => setDur(null)} />}
       {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
       {muscle && <MuscleSheet m={muscle} sets={Math.round(vol[muscle] || 0)} rec={rec[muscle]} onClose={() => setMuscle(null)} onEx={id => { setMuscle(null); setHist(id); }} />}
       {prsOpen && <Sheet onClose={() => setPrsOpen(false)} title={'🏆 Rekordy (' + g.prs + ')'}>
