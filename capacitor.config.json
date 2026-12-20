@@ -1,6 +1,9 @@
 {
   "appId": "pl.trening.dziennik",
-  "appName": "Dziennik Treningowy",
-  "webDir": "www",
-  "bundledWebRuntime": false
+  "appName": "SetBook",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_setbook", "iconColor": "#FF6A1A" }
+  }
 }

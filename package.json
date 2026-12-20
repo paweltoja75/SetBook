@@ -1,15 +1,34 @@
 {
-  "name": "dziennik-treningowy",
+  "name": "setbook",
   "version": "3.0.0",
-  "description": "Dziennik Treningowy A/B oraz Własne Plany z mapą mięśni",
+  "description": "SetBook – dziennik i trener siłowy z grywalizacją",
   "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/cli": "^6.1.2",
-    "@capacitor/clipboard": "^6.0.0",
-    "@capacitor/core": "^6.1.2",
-    "@capacitor/filesystem": "^6.0.0",
-    "@capacitor/local-notifications": "^6.0.0",
-    "@capacitor/share": "^6.0.0"
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/clipboard": "^8.0.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/local-notifications": "^8.3.2",
+    "@capacitor/share": "^8.0.3",
+    "@capgo/capacitor-health": "^8.14.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
   }
 }

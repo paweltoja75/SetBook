@@ -1,0 +1,148 @@
+import { useMemo, useState } from 'react';
+import { useStore, update, getPlan, todayStr, getExercise } from '../store';
+import { computeGame } from '../logic/game';
+import { applyBudget, estimateMinutes, nextDay, recoveryMap } from '../logic/training';
+import { dailyTargets } from '../logic/nutrition';
+import { startWorkout } from '../logic/ops';
+import { Art, Emblem, I, NumInput, Segs, Sheet, toast } from '../ui/common';
+import { haptic } from '../native';
+import { syncHealth, type Tab } from '../App';
+import type { Quest } from '../types';
+import { MUSCLE_LABEL } from '../data/exercises';
+
+const QUEST_ART: Record<string, [string, string]> = {
+  water: ['woda', 'g-blue'], protein: ['bialko', 'g-red'], sleep: ['sen', 'g-purple'], steps: ['kroki', 'g-green'], stretch: ['mobilnosc', 'g-teal'], creatine: ['suplement', 'g-gold']
+};
+const fmtQ = (v: number, unit: string) => (unit === 'kroków' ? Math.round(v).toLocaleString('pl-PL') : String(Math.round(v * 100) / 100).replace('.', ',')) + ' ' + unit;
+
+export default function Today({ go }: { go: (t: Tab) => void }) {
+  const st = useStore(s => s);
+  const g = useMemo(() => computeGame(st), [st]);
+  const plan = getPlan(st.activePlanId, st) || st.plans[0];
+  const suggested = plan ? nextDay(st, plan) : undefined;
+  const [dayId, setDayId] = useState<string | undefined>(undefined);
+  const day = plan?.days.find(d => d.id === dayId) || suggested;
+  const [minutes, setMinutes] = useState(st.profile.minutes || 75);
+  const [quest, setQuest] = useState<Quest | null>(null);
+  const today = todayStr();
+  const log = st.questLog[today] || {};
+  const quests = st.quests.filter(q => q.active);
+  const doneQ = quests.filter(q => (log[q.id] || 0) >= q.target).length;
+  const t = dailyTargets(st.profile);
+  const exs = day ? applyBudget(day.exercises, minutes) : [];
+  const trainedToday = st.workouts.some(w => w.date === today && w.finishedAt);
+  const rec = useMemo(() => recoveryMap(st), [st]);
+  const tired = day ? Array.from(new Set(exs.map(e => getExercise(e.exerciseId, st).muscle))).filter(m => rec[m] < 60) : [];
+  const hello = (() => { const h = new Date().getHours(); return h < 5 ? 'Dobranoc' : h < 12 ? 'Dzień dobry' : h < 18 ? 'Cześć' : 'Dobry wieczór'; })();
+
+  const setQ = (q: Quest, v: number) => {
+    const before = (log[q.id] || 0) >= q.target;
+    update(s => { (s.questLog[today] ||= {})[q.id] = Math.max(0, Math.round(v * 100) / 100); });
+    if (!before && v >= q.target) { haptic('success'); toast(`${q.icon} Zadanie zaliczone! +${q.xp} XP`); }
+  };
+
+  return (
+    <>
+      <div className="topbar">
+        <span className="chip or">🔥 {g.streak.current} tydz.</span>
+        <span className="chip">⚡ LV {g.level}</span>
+        <span className="chip">❄️ {st.game.freezes}</span>
+        <button className="iconbtn ml-auto" onClick={() => go('profile')} aria-label="Profil">{I.user}</button>
+      </div>
+
+      <div className="hero">
+        <Emblem level={g.level} />
+        <div className="mono tiny muted">{hello}</div>
+        <div className="hero-name display">{st.profile.name || 'Zawodnik'}</div>
+        <div className="hero-lv display"><b>LV</b><span>{g.level}</span></div>
+        <Segs value={g.xpInLevel} max={g.xpNeed} className="half" />
+        <div className="tiny muted mt8">{g.xpInLevel} / {g.xpNeed} XP do poziomu {g.level + 1}</div>
+        <div className="hero-stats">{g.attrs.map(a => <span key={a.key}>{a.key}<b>{a.value}</b></span>)}</div>
+        <span className="rank">{g.rank} {['', 'I', 'II', 'III', 'IV', 'V'][g.rankTier]}</span>
+      </div>
+
+      <div className="arc" onClick={() => go('badges')}>
+        <span style={{ fontSize: 22 }}>{g.cls.icon}</span>
+        <div className="grow"><div className="t">SEZON: {g.season.label.toUpperCase()}</div><div className="s">{g.cls.name} · liga {g.season.tier} · {g.season.sessions}/{g.season.goal} treningów · zostało {g.season.daysLeft} dni</div></div>
+        {I.next}
+      </div>
+
+
+      <div className="sec-title">Trening na dziś</div>
+      {plan && day ? (
+        <>
+          {plan.days.length > 1 && <div className="pills mb8">{plan.days.map(d => <button key={d.id} className={'pill' + (d.id === day.id ? ' on' : '')} onClick={() => setDayId(d.id)}>{d.name}{d.id === suggested?.id ? ' ★' : ''}</button>)}</div>}
+          <div className={'task big ' + (trainedToday ? 'done' : '')} onClick={() => { if (!st.activeWorkoutId) { startWorkout(plan.id, day, minutes); haptic('medium'); } }}>
+            <div className="bg g-orange" /><div className="art"><Art k={getExercise(exs[0]?.exerciseId || '', st).muscle} size={86} /></div><div className="shade" />
+            <span className="tag or">{trainedToday ? 'ZROBIONE ✓' : 'START ▶'}</span>
+            <div className="body">
+              <div className="mono tiny" style={{ color: '#ffd2b0' }}>{plan.name}</div>
+              <h3>{day.name}</h3>
+              <div className="meta"><span>🏋️ {exs.length} ćwiczeń</span><span>⏱ ~{estimateMinutes(exs)} min</span><span>📈 {exs.filter(e => e.priority === 'req').length} obowiązkowe</span></div>
+            </div>
+          </div>
+          <div className="row mb8">
+            <span className="muted small">Czas:</span>
+            {[60, 75, 90].map(m => <button key={m} className={'pill' + (minutes === m ? ' on' : '')} onClick={() => setMinutes(m)}>{m} min</button>)}
+            <button className="pill ml-auto" onClick={() => { if (!st.activeWorkoutId) startWorkout(undefined, undefined, minutes); }}>+ Wolny</button>
+          </div>
+          <div className="card tight">
+            {exs.map((e, i) => <div key={i} className="between small" style={{ padding: '4px 0' }}><span>{getExercise(e.exerciseId, st).name}{e.priority === 'opt' && <span className="badge-mini">opc.</span>}</span><span className="muted">{e.sets}×{e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax}</span></div>)}
+            {tired.length > 0 && <div className="small mt8" style={{ color: '#ffb27a' }}>⚠️ Jeszcze się regeneruje: {tired.map(m => MUSCLE_LABEL[m]).join(', ')}. Możesz zrobić lżej albo wybrać inny dzień.</div>}
+          </div>
+        </>
+      ) : <button className="btn block" onClick={() => go('plans')}>Wybierz plan treningowy</button>}
+
+      <div className="seg">
+        <span className="sec-title" style={{ margin: 0 }}>Zadania dnia</span>
+        <span className="chip ml-auto">{doneQ}/{quests.length}</span>
+        {st.health.connected && <button className="chip" onClick={() => syncHealth(false)}>⌚ Synchronizuj</button>}
+      </div>
+      {quests.map(q => {
+        const v = log[q.id] || 0, done = v >= q.target;
+        const [art, grad] = QUEST_ART[q.id] || ['sztanga', 'g-gray'];
+        return (
+          <div key={q.id} className={'task' + (done ? ' done' : '')} onClick={() => setQuest(q)}>
+            <div className={'bg ' + grad} /><div className="art"><Art k={art} /></div><div className="shade" />
+            <div className="body"><h3>{q.title}</h3><div className="meta"><span>{fmtQ(v, q.unit)} / {fmtQ(q.target, q.unit)}</span><span>⚡ +{q.xp} XP</span>{q.id === 'steps' && st.health.today?.steps !== undefined && <span>⌚ z zegarka</span>}</div></div>
+            <button className={'check' + (done ? ' done' : '')} onClick={e => { e.stopPropagation(); setQ(q, done ? 0 : q.id === 'steps' || q.id === 'sleep' ? Math.max(v, q.target) : v + q.step >= q.target ? q.target : v + q.step); }} aria-label="Dodaj">{done ? '✓' : '+'}</button>
+            <div className="bar" style={{ width: Math.min(100, v / q.target * 100) + '%' }} />
+          </div>
+        );
+      })}
+      {!st.health.connected && <div className="card tight small muted" onClick={() => go('profile')}>⌚ Połącz Health Connect w Profilu, żeby kroki, sen i waga z zegarka wpisywały się same.</div>}
+
+      <div className="sec-title">Odżywianie na dziś</div>
+      <div className="card">
+        <div className="between"><div><div className="display" style={{ fontSize: 28 }}>{t.kcal} kcal</div><div className="muted small">{t.note}</div></div></div>
+        <div className="stats3 mt12"><div><b>{t.protein} g</b><small>białko</small></div><div><b>{t.carbs} g</b><small>węglowodany</small></div><div><b>{t.fat} g</b><small>tłuszcze</small></div></div>
+        {st.health.today?.activeKcal !== undefined && <div className="small muted mt8">🔥 Spalone dziś wg zegarka: {st.health.today.activeKcal} kcal</div>}
+      </div>
+
+      <div className="sec-title">Ten tydzień</div>
+      <div className="card">
+        <div className="between"><b>{g.streak.thisWeek} / {g.streak.target} treningów</b><span className="muted small">seria: {g.streak.current} tydz. · rekord {g.streak.best}</span></div>
+        <div className="days">{g.streak.weekDays.map((d, i) => <div key={d.date}><i className={(d.done ? 'on ' : '') + (d.today ? 'today' : '')}>{d.done ? '✓' : ''}</i>{['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'][i]}</div>)}</div>
+      </div>
+
+      {quest && <QuestSheet q={quest} value={log[quest.id] || 0} onSet={v => setQ(quest, v)} onClose={() => setQuest(null)} />}
+    </>
+  );
+}
+
+function QuestSheet({ q, value, onSet, onClose }: { q: Quest; value: number; onSet: (v: number) => void; onClose: () => void }) {
+  const quick = q.id === 'water' ? [0.25, 0.5, 1] : q.id === 'protein' ? [20, 30, 50] : q.id === 'steps' ? [1000, 2000, 5000] : [q.step, q.step * 2];
+  return (
+    <Sheet onClose={onClose} title={q.icon + ' ' + q.title}>
+      <div className="center display" style={{ fontSize: 40 }}>{fmtQ(value, q.unit)}</div>
+      <div className="center muted small">cel: {fmtQ(q.target, q.unit)} · +{q.xp} XP po zaliczeniu</div>
+      <div className="row mt16 wrap" style={{ justifyContent: 'center' }}>
+        {quick.map(n => <button key={n} className="btn" onClick={() => onSet(value + n)}>+{fmtQ(n, q.unit)}</button>)}
+        <button className="btn ghost" onClick={() => onSet(Math.max(0, value - q.step))}>−{fmtQ(q.step, q.unit)}</button>
+      </div>
+      <label className="f">Wpisz dokładnie</label>
+      <NumInput value={value || undefined} onChange={v => onSet(v || 0)} placeholder="0" />
+      <button className="btn or block mt12" onClick={() => { onSet(Math.max(value, q.target)); onClose(); }}>Zalicz zadanie</button>
+    </Sheet>
+  );
+}

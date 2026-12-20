@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
+import { useStore, update, getState, todayStr } from './store';
+import { maintainStreak } from './logic/game';
+import { refreshReminders } from './logic/ops';
+import { initNotifications, isNative } from './native';
+import { healthReadToday } from './health';
+import { I, Toast, toast } from './ui/common';
+import type { Workout } from './types';
+import Onboarding from './screens/Onboarding';
+import Today from './screens/Today';
+import WorkoutScreen, { Summary } from './screens/Workout';
+import Plans from './screens/Plans';
+import Progress from './screens/Progress';
+import Badges from './screens/Badges';
+import Profile from './screens/Profile';
+
+export type Tab = 'today' | 'plans' | 'progress' | 'badges' | 'profile';
+
+/** Pobiera dane z Health Connect i wpisuje je do zadań dnia (kroki, sen, woda). */
+export async function syncHealth(silent = true) {
+  const h = await healthReadToday();
+  if (!h) { if (!silent) toast('Brak danych z Health Connect'); return; }
+  const d = todayStr();
+  update(st => {
+    st.health.today = h;
+    const log = st.questLog[d] || (st.questLog[d] = {});
+    if (h.steps !== undefined) log.steps = Math.max(log.steps || 0, h.steps);
+    if (h.sleepH !== undefined) log.sleep = Math.max(log.sleep || 0, h.sleepH);
+    if (h.waterL !== undefined) log.water = Math.max(log.water || 0, h.waterL);
+    if (h.proteinG !== undefined) log.protein = Math.max(log.protein || 0, h.proteinG);
+    if (h.weight && !st.body.some(b => b.date === d)) { st.body.push({ date: d, weight: h.weight }); st.profile.weight = h.weight; }
+  });
+  if (!silent) toast('Zsynchronizowano z Health Connect');
+}
+
+export default function App() {
+  const onboarded = useStore(s => s.onboarded);
+  const activeId = useStore(s => s.activeWorkoutId);
+  const [tab, setTab] = useState<Tab>('today');
+  const [summary, setSummary] = useState<Workout | null>(null);
+
+  useEffect(() => {
+    let used: string | null = null;
+    update(st => { used = maintainStreak(st); });
+    if (used) toast('❄️ Zamrożenie uratowało Twoją serię za zeszły tydzień');
+    initNotifications(() => { /* dotknięcie powiadomienia otwiera aplikację */ }).then(() => refreshReminders());
+    if (getState().health.connected) syncHealth();
+    if (!isNative()) return;
+    const subs = [
+      CapApp.addListener('appStateChange', s => { if (s.isActive && getState().health.connected) syncHealth(); }),
+      CapApp.addListener('backButton', () => {
+        const bg = document.querySelector('.sheet-bg') as HTMLElement | null;
+        if (bg) { bg.click(); return; }
+        if (getState().activeWorkoutId) return;
+        setTab(t => { if (t !== 'today') return 'today'; CapApp.minimizeApp(); return t; });
+      })
+    ];
+    return () => { subs.forEach(p => p.then(h => h.remove())); };
+  }, []);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
+
+  if (!onboarded) return <><Onboarding /><Toast /></>;
+
+  const tabs: [Tab, string, JSX.Element][] = [
+    ['today', 'Dziś', I.home], ['plans', 'Plany', I.plan], ['progress', 'Progres', I.chart], ['badges', 'Liga', I.trophy], ['profile', 'Profil', I.user]
+  ];
+
+  return (
+    <>
+      <div className="app">
+        {tab === 'today' && <Today go={setTab} />}
+        {tab === 'plans' && <Plans />}
+        {tab === 'progress' && <Progress />}
+        {tab === 'badges' && <Badges />}
+        {tab === 'profile' && <Profile />}
+      </div>
+      <nav className="nav">
+        {tabs.map(([k, label, icon]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{icon}{label}</button>)}
+      </nav>
+      {activeId && <WorkoutScreen id={activeId} onFinished={w => { setSummary(w); refreshReminders(); }} />}
+      {summary && <Summary workout={summary} onClose={() => { setSummary(null); setTab('today'); }} />}
+      <Toast />
+    </>
+  );
+}
