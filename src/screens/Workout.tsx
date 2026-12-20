@@ -5,10 +5,10 @@ import { EQUIP_LABEL, MUSCLE_LABEL, type Exercise } from '../data/exercises';
 import { addSet, discardWorkout, editWorkout, finishWorkout, lastSets, makeLog } from '../logic/ops';
 import { bestMetric, fmt, fmtTon, metricLabel, personalBest, platesFor, setLabel, suggest, warmupSets, workoutTonnage, increment, type Suggestion } from '../logic/training';
 import { computeGame, workoutXp } from '../logic/game';
-import { Art, I, MUSCLE_GRAD, Sheet, Stepper, toast } from '../ui/common';
+import { I, MUSCLE_GRAD, Sheet, Stepper, toast } from '../ui/common';
 import { cancelNotifications, haptic, N_REST, notifyOngoing, notifyRestAt } from '../native';
 import Picker from './Picker';
-import Stickman from '../ui/Stickman';
+import Stickman, { ExThumb } from '../ui/Stickman';
 
 // ---------- minutnik przerwy (przetrwa przeładowanie) ----------
 let restEnd = Number(localStorage.getItem('setbook_rest') || 0);
@@ -96,7 +96,7 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
           const x = getExercise(e.exerciseId);
           const d = e.sets.filter(s => s.done);
           return <div key={e.id} className="li" onClick={() => setIdx(i)} style={i === idx ? { borderColor: 'var(--or)' } : undefined}>
-            <div className={'ico ' + MUSCLE_GRAD[x.muscle]}><Art k={x.muscle} size={30} /></div>
+            <ExThumb ex={x} />
             <div className="grow"><div className="t">{x.name}</div><div className="s">{d.length ? d.map(s => setLabel(x, s)).join(' · ') : `${e.sets.length} serii do zrobienia`}</div></div>
             <span className="muted small">{d.length}/{e.sets.length}</span>
           </div>;
@@ -320,7 +320,7 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
             <div><b>{workout.minutes}</b><small>min</small></div><div><b>{sets}</b><small>serii</small></div>
             <div><b>{fmtTon(facts?.tonnage || 0)}</b><small>tonaż</small></div><div><b>{facts?.prs.length || 0}</b><small>rekordy</small></div>
           </div>
-          <div className="small muted">Seria: {g.streak.current} tydz. · w tym tygodniu {g.streak.thisWeek}/{g.streak.target}</div>
+          <div className="small muted">🔥 Seria: {g.streak.current} {g.streak.current === 1 ? "dzień" : "dni"} w planie · w tym tygodniu {g.streak.thisWeek}/{g.streak.target}</div>
         </div>
         {facts && facts.prs.length > 0 && <>
           <div className="sec-title">🏆 Nowe rekordy</div>
@@ -331,7 +331,7 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
           {newBadges.map(b => <div key={b.badge.id} className="li pop"><div className="ico" style={{ background: '#3a1b0b' }}>{b.badge.icon}</div><div><div className="t">{b.badge.name}</div><div className="s">{b.badge.desc}</div></div></div>)}
         </>}
         <div className="sec-title">Co zrobiłeś</div>
-        {workout.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li"><div className={'ico ' + MUSCLE_GRAD[x.muscle]}><Art k={x.muscle} size={30} /></div><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => setLabel(x, s)).join(' · ')}</div></div></div>; })}
+        {workout.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li"><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => setLabel(x, s)).join(' · ')}</div></div></div>; })}
         <button className="btn or block big mt16" onClick={onClose}>Super, dalej!</button>
       </div>
     </div>

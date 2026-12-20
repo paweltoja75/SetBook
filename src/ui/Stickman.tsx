@@ -110,6 +110,11 @@ const PATTERNS: Record<string, Pattern> = {
     a: front({ head: [50, 14], sh: [43, 25], sh2: [57, 25], el: [36, 34], ha: [33, 44], el2: [64, 34], ha2: [67, 44], hip: [50, 54], kn: [48, 70], ft: [50, 84], kn2: [52, 70], ft2: [54, 84] }),
     b: front({ head: [50, 28], sh: [43, 38], sh2: [57, 38], el: [30, 32], ha: [33, 44], el2: [70, 32], ha2: [67, 44], hip: [50, 66], kn: [48, 80], ft: [50, 92], kn2: [52, 80], ft2: [54, 92] })
   },
+  burpee: {
+    gear: ['none'],
+    a: { head: [64, 56], sh: [58, 62], hip: [42, 70], el: [62, 78], ha: [66, 93], kn: [56, 72], ft: [44, 93] },
+    b: { head: [80, 60], sh: [72, 64], hip: [44, 74], el: [72, 78], ha: [72, 93], kn: [30, 84], ft: [16, 93] }
+  },
   pushup: {
     gear: ['none'],
     a: { head: [80, 60], sh: [72, 64], hip: [44, 74], el: [72, 78], ha: [72, 93], kn: [30, 84], ft: [16, 93] },
@@ -201,7 +206,7 @@ const PATTERNS: Record<string, Pattern> = {
 export function patternFor(ex: Exercise): string {
   const id = ex.id;
   const r: [RegExp, string][] = [
-    [/goblet/, 'goblet'], [/leg_press|hack|pendulum|belt_squat|calf_leg_press/, 'legpress'], [/calf/, 'calf'],
+    [/burpee/, 'burpee'], [/goblet/, 'goblet'], [/leg_press|hack|pendulum|belt_squat|calf_leg_press/, 'legpress'], [/calf/, 'calf'],
     [/squat_bw|jump_squat|pistol|shrimp|wall_sit|thruster/, 'squatBw'], [/squat/, 'squat'],
     [/lunge|bulgarian|step_up/, 'lunge'], [/rdl|stiff|good_morning|single_leg/, 'hinge'], [/swing/, 'swing'],
     [/deadlift|rack_pull|power_clean|clean/, 'deadlift'], [/hip_thrust/, 'hipThrust'], [/glute_bridge|glute_kick/, 'bridge'],
@@ -237,7 +242,7 @@ const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[
 const ease = (t: number) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
 /** Animacja w prawym górnym rogu karty ćwiczenia: ruch w górę i w dół w tempie ok. 2,4 s. */
-export default function Stickman({ ex, size = 96 }: { ex: Exercise; size?: number }) {
+export default function Stickman({ ex, size = 96, onlyVisible = false, thick = false }: { ex: Exercise; size?: number; onlyVisible?: boolean; thick?: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   const key = patternFor(ex);
   useEffect(() => {
@@ -290,15 +295,26 @@ export default function Stickman({ ex, size = 96 }: { ex: Exercise; size?: numbe
         if (q.ha2 && !gear.includes('kettlebell')) place(d2, q.ha2, w, h);
       }
       if (gear.includes('cable')) { cab.setAttribute('visibility', 'visible'); line('cab', [q.ha[0] > 50 ? 92 : 50, 0], q.ha); }
-      if (!reduce) raf = requestAnimationFrame(draw);
+      if (!reduce && running) raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
-  }, [key, ex]);
+    // Na listach animujemy tylko miniatury widoczne na ekranie, reszta stoi w pozie roboczej.
+    let running = !onlyVisible;
+    draw(start + period / 2);
+    let io: IntersectionObserver | undefined;
+    if (onlyVisible && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(([en]) => {
+        const vis = en.isIntersecting;
+        if (vis && !running) { running = true; raf = requestAnimationFrame(draw); }
+        if (!vis && running) { running = false; cancelAnimationFrame(raf); }
+      });
+      io.observe(svg);
+    }
+    return () => { running = false; cancelAnimationFrame(raf); io?.disconnect(); };
+  }, [key, ex, onlyVisible]);
 
   const p = PATTERNS[key];
   const gear = gearFor(ex, p);
-  const S = { stroke: '#f3e9dc', strokeWidth: 5, strokeLinecap: 'round' as const };
+  const S = { stroke: '#f3e9dc', strokeWidth: thick ? 7.5 : 5, strokeLinecap: 'round' as const };
   return (
     <svg ref={ref} viewBox="-4 -8 108 108" width={size} height={size} className="stickman" aria-label={'Animacja: ' + ex.name}>
       <line x1="0" y1="96" x2="100" y2="96" stroke="#3a3a40" strokeWidth="2" />
@@ -311,12 +327,17 @@ export default function Stickman({ ex, size = 96 }: { ex: Exercise; size?: numbe
       <line id="sn2" {...S} opacity=".55" /><line id="th2" {...S} opacity=".55" />
       <line id="ua2" {...S} opacity=".55" /><line id="fa2" {...S} opacity=".55" />
       <line id="sn" {...S} /><line id="th" {...S} />
-      <line id="torso" {...S} strokeWidth="7" /><line id="shl" {...S} strokeWidth="6" /><line id="neck" {...S} />
+      <line id="torso" {...S} strokeWidth={thick ? 10 : 7} /><line id="shl" {...S} strokeWidth={thick ? 8 : 6} /><line id="neck" {...S} />
       <line id="ua" {...S} /><line id="fa" {...S} />
-      <circle id="head" r="7" fill="#f3e9dc" />
-      <line id="bar" stroke="#ff6a1a" strokeWidth="3" strokeLinecap="round" />
+      <circle id="head" r={thick ? 8.5 : 7} fill="#f3e9dc" />
+      <line id="bar" stroke="#ff6a1a" strokeWidth={thick ? 4.5 : 3} strokeLinecap="round" />
       <rect id="p1" rx="1.5" fill="#ff6a1a" /><rect id="p2" rx="1.5" fill="#ff6a1a" />
       <rect id="d1" rx="1.5" fill="#ff6a1a" /><rect id="d2" rx="1.5" fill="#ff6a1a" />
     </svg>
   );
+}
+
+/** Miniatura ćwiczenia na listach: ten sam stickman, w ciemnym kafelku. */
+export function ExThumb({ ex, size = 52 }: { ex: Exercise; size?: number }) {
+  return <div className="ico stk" style={{ width: size, height: size }}><Stickman ex={ex} size={size} onlyVisible thick /></div>;
 }

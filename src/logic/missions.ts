@@ -13,11 +13,10 @@ interface WeekCtx { sessions: number; sets: number; tonnage: number; pullReps: n
 
 const TPL: Tpl[] = [
   { id: 'sets', icon: '🔁', title: g => `Zrób ${g} serii roboczych`, unit: 'serii', goals: [30, 45, 60], xp: [80, 130, 180], measure: c => c.sets },
-  { id: 'ton', icon: '🏗️', title: g => `Podnieś łącznie ${g / 1000} t`, unit: 'kg', goals: [8000, 15000, 25000], xp: [80, 140, 200], measure: c => c.tonnage },
+  { id: 'ton', icon: '🏗️', title: g => `Podnieś łącznie ${g / 1000} t`, unit: 't', goals: [8000, 15000, 25000], xp: [80, 140, 200], measure: c => c.tonnage },
   { id: 'pull', icon: '🧗', title: g => `${g} powtórzeń podciągania`, unit: 'powt.', goals: [40, 70, 100], xp: [70, 120, 170], measure: c => c.pullReps },
   { id: 'push', icon: '🙌', title: g => `${g} pompek lub dipów`, unit: 'powt.', goals: [50, 100, 150], xp: [60, 110, 160], measure: c => c.pushReps },
   { id: 'legs', icon: '🦵', title: g => `${g} serii na nogi`, unit: 'serii', goals: [8, 12, 18], xp: [70, 110, 160], measure: c => c.legSets },
-  { id: 'quests', icon: '✅', title: g => `Komplet zadań dnia ${g} razy`, unit: 'dni', goals: [3, 5, 7], xp: [70, 120, 200], measure: c => c.questDays },
   { id: 'pr', icon: '🏆', title: g => g === 1 ? 'Pobij rekord' : `Pobij ${g} rekordy`, unit: 'rekordy', goals: [1, 2, 3], xp: [80, 140, 200], measure: c => c.prs },
   { id: 'early', icon: '🌅', title: () => 'Trening przed 10:00', unit: 'trening', goals: [1, 1, 2], xp: [60, 60, 120], measure: c => c.early },
   { id: 'variety', icon: '🧭', title: g => `${g} różnych ćwiczeń w tygodniu`, unit: 'ćwiczeń', goals: [8, 12, 16], xp: [60, 100, 140], measure: c => c.exercises }

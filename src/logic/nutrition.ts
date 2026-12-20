@@ -14,7 +14,8 @@ export function dailyTargets(p: Profile): DailyTargets {
   const protein = Math.round(w * ({ sila: 1.8, masa: 2.0, redukcja: 2.2, forma: 1.6 }[p.goal]));
   const fat = Math.round(w * 0.9);
   const carbs = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4));
-  const waterL = Math.round((w * 0.035 + (p.activity === 'fizyczna' ? 0.5 : 0)) * 4) / 4;
+  // Woda: 40 ml na kg masy ciała (zasada Saza).
+  const waterL = Math.round(w * 0.04 * 10) / 10;
   const steps = p.goal === 'redukcja' ? 10000 : p.activity === 'fizyczna' ? 7000 : 8000;
   const sleepH = 7.5;
   const bmi = p.weight && p.height ? Math.round(p.weight / ((p.height / 100) ** 2) * 10) / 10 : undefined;

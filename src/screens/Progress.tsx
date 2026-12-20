@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
+import { ExThumb } from '../ui/Stickman';
 import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } from '../store';
 import { computeGame, weekKey, mondayOf } from '../logic/game';
 import { best1RM, bestMetric, exerciseHistory, fmt, fmtTon, metricLabel, recoveryMap, setLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
 import { MUSCLE_LABEL, type Muscle } from '../data/exercises';
-import { Art, BarChart, LineChart, MUSCLE_GRAD, NumInput, Sheet, toast } from '../ui/common';
+import { BarChart, LineChart, NumInput, Sheet, toast } from '../ui/common';
 import { deleteWorkout } from '../logic/ops';
 import { healthSaveWeight } from '../health';
 import type { Workout } from '../types';
@@ -90,7 +91,7 @@ export default function Progress() {
 
       <div className="sec-title">Masa ciała</div>
       <div className="card">
-        <LineChart points={st.body.slice(-30).map(b => ({ x: short(b.date), y: b.weight }))} unit=" kg" />
+        <LineChart points={st.body.slice(-30).map(b => ({ x: short(b.date), y: b.weight }))} unit=" kg" empty="Wpisz wagę co kilka dni (albo połącz zegarek), a tu pojawi się wykres." />
         <div className="row mt8">
           <NumInput value={weight} onChange={setWeight} placeholder={st.profile.weight ? fmt(st.profile.weight) + ' kg' : 'Waga dziś (kg)'} />
           <button className="btn or" onClick={() => {
@@ -122,14 +123,14 @@ export default function Progress() {
       {ws.slice(0, 60).map(w => (
         <div key={w.id} className="li" onClick={() => setOpen(w)}>
           <div className="ico" style={{ background: '#2a1407', fontSize: 13, fontWeight: 900, color: 'var(--or2)' }}>{parseDate(w.date).getDate()}<br /></div>
-          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {fmtTon(workoutTonnage(w, st))}{w.minutes ? ' · ' + w.minutes + ' min' : ''}</div></div>
+          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {workoutTonnage(w, st) > 0 ? fmtTon(workoutTonnage(w, st)) : w.exercises.reduce((n, e) => n + e.sets.filter(x => x.done).reduce((r, x) => r + (x.reps || 0), 0), 0) + ' powt.'}{w.minutes ? ' · ' + w.minutes + ' min' : ''}</div></div>
         </div>
       ))}
       {!ws.length && <div className="card muted small">Tu pojawią się Twoje treningi.</div>}
 
       {open && <Sheet onClose={() => setOpen(null)} title={open.name + ' · ' + short(open.date)}>
         <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.minutes ? ' · ' + open.minutes + ' min' : ''}{open.legacy ? ' · ze starej wersji' : ''}</div>
-        {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><div className={'ico ' + MUSCLE_GRAD[x.muscle]}><Art k={x.muscle} size={30} /></div><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(x, s)).join(' · ')}</div></div></div>; })}
+        {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(x, s)).join(' · ')}</div></div></div>; })}
         {open.notes && <div className="card small mt8">📝 {open.notes}</div>}
         <DeleteButton onDelete={() => { deleteWorkout(open.id); setOpen(null); toast('Usunięto trening'); }} />
       </Sheet>}

@@ -67,12 +67,8 @@ export function strengthTable(st: AppState): { rows: StrengthRow[]; score: numbe
 export function weekStats(st: AppState, g: GameSummary, now = new Date()) {
   const wk = weekKey(now);
   const f = g.facts.filter(x => weekKey(parseDate(x.workout.date)) === wk);
-  let questXp = 0;
-  Object.entries(st.questLog).forEach(([d, day]) => {
-    if (weekKey(parseDate(d)) !== wk) return;
-    st.quests.forEach(q => { if ((day[q.id] || 0) >= q.target) questXp += q.xp; });
-  });
-  return { week: wk, weekXp: f.reduce((s, x) => s + workoutXp(x), 0) + questXp, weekSessions: new Set(f.map(x => x.workout.date)).size, weekTonnage: Math.round(f.reduce((s, x) => s + x.tonnage, 0)) };
+  void st;
+  return { week: wk, weekXp: f.reduce((s, x) => s + workoutXp(x), 0), weekSessions: new Set(f.map(x => x.workout.date)).size, weekTonnage: Math.round(f.reduce((s, x) => s + x.tonnage, 0)) };
 }
 
 export function myCard(st: AppState): FriendCard {

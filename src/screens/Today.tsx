@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore, update, getPlan, todayStr, getExercise } from '../store';
-import { computeGame, weekKey } from '../logic/game';
+import { computeGame, dni, weekKey } from '../logic/game';
+import { WeekDots, streakHint, LEGEND } from '../ui/StreakWeek';
+import Stickman from '../ui/Stickman';
 import { missionProgress } from '../logic/missions';
 import { checkUpdate, isNewer, APK_URL, type UpdateInfo } from '../logic/update';
-import { applyBudget, estimateMinutes, nextDay, recoveryMap } from '../logic/training';
+import { applyBudget, estimateMinutes, fmtTon, nextDay, recoveryMap } from '../logic/training';
 import { dailyTargets } from '../logic/nutrition';
 import { startWorkout } from '../logic/ops';
 import { Art, Emblem, I, NumInput, Segs, Sheet, toast } from '../ui/common';
@@ -28,6 +30,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const [quest, setQuest] = useState<Quest | null>(null);
   const [light, setLight] = useState(false);
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
+  const [attrsOpen, setAttrsOpen] = useState(false);
   useEffect(() => { checkUpdate().then(setUpd); }, []);
   const missions = useMemo(() => missionProgress(st, weekKey(new Date()), g.prsByWorkout), [st, g]);
   const today = todayStr();
@@ -36,7 +39,9 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const doneQ = quests.filter(q => (log[q.id] || 0) >= q.target).length;
   const t = dailyTargets(st.profile);
   const exs = (day ? applyBudget(day.exercises, light ? 60 : minutes) : []).map(e => light ? { ...e, sets: Math.max(2, e.sets - 1) } : e);
-  const trainedToday = st.workouts.some(w => w.date === today && w.finishedAt);
+  const doneTodayW = st.workouts.filter(w => w.date === today && w.finishedAt);
+  const trainedToday = doneTodayW.length > 0;
+  const thisDayDone = !!day && doneTodayW.some(w => w.planId === plan?.id && w.dayId === day.id);
   const rec = useMemo(() => recoveryMap(st), [st]);
   const tired = day ? Array.from(new Set(exs.map(e => getExercise(e.exerciseId, st).muscle))).filter(m => rec[m] < 60) : [];
   const hello = (() => { const h = new Date().getHours(); return h < 5 ? 'Dobranoc' : h < 12 ? 'Dzień dobry' : h < 18 ? 'Cześć' : 'Dobry wieczór'; })();
@@ -44,15 +49,15 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const setQ = (q: Quest, v: number) => {
     const before = (log[q.id] || 0) >= q.target;
     update(s => { (s.questLog[today] ||= {})[q.id] = Math.max(0, Math.round(v * 100) / 100); });
-    if (!before && v >= q.target) { haptic('success'); toast(`${q.icon} Zadanie zaliczone! +${q.xp} XP`); }
+    if (!before && v >= q.target) { haptic('success'); toast(`${q.icon} Zadanie zaliczone!`); }
   };
 
   return (
     <>
       <div className="topbar">
-        <span className="chip or">🔥 {g.streak.current} tydz.</span>
+        <span className="chip or" title="Dni z rzędu trzymania planu">🔥 {g.streak.current} {dni(g.streak.current)}</span>
         <span className="chip">⚡ LV {g.level}</span>
-        <span className="chip">❄️ {st.game.freezes}</span>
+        <span className="chip" title="Zamrożenia serii">❄️ {g.streak.freezes}</span>
         <button className="iconbtn ml-auto" onClick={() => go('profile')} aria-label="Profil">{I.user}</button>
       </div>
 
@@ -63,7 +68,8 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
         <div className="hero-lv display"><b>LV</b><span>{g.level}</span></div>
         <Segs value={g.xpInLevel} max={g.xpNeed} className="half" />
         <div className="tiny muted mt8">{g.xpInLevel} / {g.xpNeed} XP do poziomu {g.level + 1}</div>
-        <div className="hero-stats">{g.attrs.map(a => <span key={a.key}>{a.key}<b>{a.value}</b></span>)}</div>
+        <div className="career">Kariera: {g.sessions} treningów · {fmtTon(g.totalTonnage)} · {g.prs} rekordów</div>
+        <div className="hero-stats" onClick={() => setAttrsOpen(true)}>{g.attrs.map(a => <span key={a.key}>{a.key}<b>{a.value}</b></span>)}</div>
         <span className="rank">{g.rank} {['', 'I', 'II', 'III', 'IV', 'V'][g.rankTier]}</span>
       </div>
 
@@ -83,9 +89,10 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       {plan && day ? (
         <>
           {plan.days.length > 1 && <div className="pills mb8">{plan.days.map(d => <button key={d.id} className={'pill' + (d.id === day.id ? ' on' : '')} onClick={() => setDayId(d.id)}>{d.name}{d.id === suggested?.id ? ' ★' : ''}</button>)}</div>}
-          <div className={'task big ' + (trainedToday ? 'done' : '')} onClick={() => { if (!st.activeWorkoutId) { startWorkout(plan.id, day, minutes, light); haptic('medium'); } }}>
-            <div className="bg g-orange" /><div className="art"><Art k={getExercise(exs[0]?.exerciseId || '', st).muscle} size={86} /></div><div className="shade" />
-            <span className="tag or">{trainedToday ? 'ZROBIONE ✓' : 'START ▶'}</span>
+          {trainedToday && !thisDayDone && <div className="small mb8" style={{ color: 'var(--green)' }}>✓ Dziś zrobione: {doneTodayW.map(w => w.name).join(', ')}. Poniżej następny trening.</div>}
+          <div className={'task big ' + (thisDayDone ? 'done' : '')} onClick={() => { if (!st.activeWorkoutId) { startWorkout(plan.id, day, minutes, light); haptic('medium'); } }}>
+            <div className="bg g-orange" /><div className="art stk-art">{exs[0] && <Stickman ex={getExercise(exs[0].exerciseId, st)} size={120} thick />}</div><div className="shade" />
+            <span className="tag or">{thisDayDone ? 'ZROBIONE ✓' : trainedToday ? 'NASTĘPNY ▶' : 'START ▶'}</span>
             <div className="body">
               <div className="mono tiny" style={{ color: '#ffd2b0' }}>{plan.name}</div>
               <h3>{day.name}</h3>
@@ -110,7 +117,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
         <div key={m.id} className={'li' + (m.done ? ' done' : '')} style={m.done ? { borderColor: 'var(--green)' } : undefined}>
           <div className="ico" style={{ background: m.done ? '#123d25' : '#2a1407' }}>{m.done ? '✓' : m.icon}</div>
           <div className="grow"><div className="t">{m.title}</div>
-            <div className="row" style={{ marginTop: 5 }}><div className="grow" style={{ height: 6, background: '#26262a', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: Math.min(100, m.cur / m.goal * 100) + '%', height: '100%', background: m.done ? 'var(--green)' : 'var(--or)' }} /></div><span className="tiny muted">{Math.min(m.cur, m.goal).toLocaleString('pl-PL')}/{m.goal.toLocaleString('pl-PL')}</span></div>
+            <div className="row" style={{ marginTop: 5 }}><div className="grow" style={{ height: 6, background: '#26262a', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: Math.min(100, m.cur / m.goal * 100) + '%', height: '100%', background: m.done ? 'var(--green)' : 'var(--or)' }} /></div><span className="tiny muted">{m.unit === 't' ? `${(Math.min(m.cur, m.goal) / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} / ${(m.goal / 1000).toLocaleString('pl-PL')} t` : `${Math.min(m.cur, m.goal).toLocaleString('pl-PL')} / ${m.goal.toLocaleString('pl-PL')}`}</span></div>
           </div>
           <b className={m.done ? 'green' : 'or'} style={{ fontSize: 12 }}>+{m.xp} XP</b>
         </div>
@@ -128,7 +135,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
         return (
           <div key={q.id} className={'task' + (done ? ' done' : '')} onClick={() => setQuest(q)}>
             <div className={'bg ' + grad} /><div className="art"><Art k={art} /></div><div className="shade" />
-            <div className="body"><h3>{q.title}</h3><div className="meta"><span>{fmtQ(v, q.unit)} / {fmtQ(q.target, q.unit)}</span><span>⚡ +{q.xp} XP</span>{q.id === 'steps' && st.health.today?.steps !== undefined && <span>⌚ z zegarka</span>}</div></div>
+            <div className="body"><h3>{q.title}</h3><div className="meta"><span>{fmtQ(v, q.unit)} / {fmtQ(q.target, q.unit)}</span>{q.id === 'steps' && st.health.today?.steps !== undefined && <span>⌚ z zegarka</span>}</div></div>
             <button className={'check' + (done ? ' done' : '')} onClick={e => { e.stopPropagation(); setQ(q, done ? 0 : q.id === 'steps' || q.id === 'sleep' ? Math.max(v, q.target) : v + q.step >= q.target ? q.target : v + q.step); }} aria-label="Dodaj">{done ? '✓' : '+'}</button>
             <div className="bar" style={{ width: Math.min(100, v / q.target * 100) + '%' }} />
           </div>
@@ -145,9 +152,16 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
 
       <div className="sec-title">Ten tydzień</div>
       <div className="card">
-        <div className="between"><b>{g.streak.thisWeek} / {g.streak.target} treningów</b><span className="muted small">seria: {g.streak.current} tydz. · rekord {g.streak.best}</span></div>
-        <div className="days">{g.streak.weekDays.map((d, i) => <div key={d.date}><i className={(d.done ? 'on ' : '') + (d.today ? 'today' : '')}>{d.done ? '✓' : ''}</i>{['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'][i]}</div>)}</div>
+        <div className="between"><b>{g.streak.thisWeek} / {g.streak.target} treningów</b><span className="muted small">🔥 {g.streak.current} {dni(g.streak.current)} · rekord {g.streak.best}</span></div>
+        <WeekDots s={g.streak} />
+        <div className="small mt8">{streakHint(g.streak)}</div>
+        <div className="tiny muted mt8">{LEGEND}</div>
       </div>
+
+      {attrsOpen && <Sheet onClose={() => setAttrsOpen(false)} title="Twoje statystyki">
+        <p className="small muted">Poziom (LV) rośnie tylko z treningów z całej kariery: każdy trening, seria, tonaż, rekord i misja tygodnia dają XP. Statystyki poniżej pokazują formę z ostatnich 4 tygodni (0–99).</p>
+        {g.attrs.map(a => <div key={a.key} className="li"><div className="ico display" style={{ background: '#2a1407', color: 'var(--or)', fontSize: 15 }}>{a.value}</div><div className="grow"><div className="t">{a.key} · {a.name}</div><div className="s">{a.hint}</div></div></div>)}
+      </Sheet>}
 
       {quest && <QuestSheet q={quest} value={log[quest.id] || 0} onSet={v => setQ(quest, v)} onClose={() => setQuest(null)} />}
     </>
@@ -159,7 +173,7 @@ function QuestSheet({ q, value, onSet, onClose }: { q: Quest; value: number; onS
   return (
     <Sheet onClose={onClose} title={q.icon + ' ' + q.title}>
       <div className="center display" style={{ fontSize: 40 }}>{fmtQ(value, q.unit)}</div>
-      <div className="center muted small">cel: {fmtQ(q.target, q.unit)} · +{q.xp} XP po zaliczeniu</div>
+      <div className="center muted small">cel: {fmtQ(q.target, q.unit)}</div>
       <div className="row mt16 wrap" style={{ justifyContent: 'center' }}>
         {quick.map(n => <button key={n} className="btn" onClick={() => onSet(value + n)}>+{fmtQ(n, q.unit)}</button>)}
         <button className="btn ghost" onClick={() => onSet(Math.max(0, value - q.step))}>−{fmtQ(q.step, q.unit)}</button>

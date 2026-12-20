@@ -53,13 +53,13 @@ export default function Profile() {
       {st.health.connected && <div className="row"><button className="btn ghost small" onClick={healthOpenSettings}>Uprawnienia Health Connect</button><button className="btn ghost small" onClick={() => update(x => { x.health.connected = false; })}>Rozłącz</button></div>}
 
       <div className="sec-title">Zadania dnia (nawyki)</div>
-      <button className="set-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setSheet('quests')}><span className="t">💧 Woda, kroki, sen, białko i własne nawyki<div className="s">{st.quests.filter(q => q.active).length} aktywne · ustaw cele i XP</div></span>{I.next}</button>
+      <button className="set-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setSheet('quests')}><span className="t">💧 Woda, kroki, sen, białko i własne nawyki<div className="s">{st.quests.filter(q => q.active).length} aktywne · ustaw cele</div></span>{I.next}</button>
 
       <div className="sec-title">Trening</div>
       <div className="set-row"><div className="t">Domyślna przerwa<div className="s">gdy plan nie mówi inaczej</div></div><div style={{ width: 150 }}><Stepper value={s.restSec} onChange={v => setS('restSec', Math.max(15, v || 90))} step={15} /></div></div>
       <div className="set-row"><div className="t">Automatyczny minutnik przerwy<div className="s">startuje po zaliczeniu serii</div></div><Toggle on={s.autoRest} onChange={v => setS('autoRest', v)} /></div>
       <div className="set-row"><div className="t">Zapas powtórzeń (RIR)<div className="s">ile powtórzeń zostało w baku; lepsze podpowiedzi ciężaru</div></div><Toggle on={s.showRir} onChange={v => setS('showRir', v)} /></div>
-      <div className="set-row"><div className="t">Cel tygodniowy<div className="s">treningów do utrzymania serii</div></div><div style={{ width: 130 }}><Stepper value={s.weeklyTarget} onChange={v => setS('weeklyTarget', Math.min(7, Math.max(1, Math.round(v || 3))))} step={1} /></div></div>
+      <div className="set-row"><div className="t">Cel tygodniowy<div className="s">treningów w tygodniu; ustala, ile dni przerwy mieści się w serii 🔥</div></div><div style={{ width: 130 }}><Stepper value={s.weeklyTarget} onChange={v => setS('weeklyTarget', Math.min(7, Math.max(1, Math.round(v || 3))))} step={1} /></div></div>
       <div className="set-row"><div className="t">Wibracje</div><Toggle on={s.vibrate} onChange={v => setS('vibrate', v)} /></div>
 
       <div className="sec-title">Powiadomienia</div>
@@ -103,7 +103,7 @@ export default function Profile() {
       {sheet === 'kcal' && <Sheet onClose={() => setSheet(null)} title="Zapotrzebowanie">
         <div className="stats3"><div><b>{t.bmr}</b><small>BMR</small></div><div><b>{t.tdee}</b><small>TDEE</small></div><div><b>{t.kcal}</b><small>cel kcal</small></div></div>
         <div className="stats3 mt8"><div><b>{t.protein} g</b><small>białko</small></div><div><b>{t.carbs} g</b><small>węgle</small></div><div><b>{t.fat} g</b><small>tłuszcz</small></div></div>
-        <p className="small muted mt12">Wzór Mifflina-St Jeora z Twoją aktywnością i liczbą treningów. {t.note} Woda: {t.waterL} l, kroki: {t.steps}, sen: {t.sleepH} h. Zmień dane w profilu, aby przeliczyć.</p>
+        <p className="small muted mt12">Wzór Mifflina-St Jeora z Twoją aktywnością i liczbą treningów. {t.note} Woda: {t.waterL} l (40 ml na kg masy ciała), kroki: {t.steps}, sen: {t.sleepH} h. Zmień dane w profilu, aby przeliczyć.</p>
       </Sheet>}
       {sheet === 'reset' && <Sheet onClose={() => setSheet(null)} title="Zacząć od nowa?">
         <p className="muted">Najpierw zapiszemy kopię wszystkich danych. Potem aplikacja wróci do ekranu powitalnego. Treningi zostaną usunięte z telefonu, ale będziesz mieć je w pliku kopii.</p>
@@ -143,17 +143,17 @@ function ProfileSheet({ onClose }: { onClose: () => void }) {
 
 function QuestsSheet({ onClose }: { onClose: () => void }) {
   const quests = useStore(s => s.quests);
+  const bw = useStore(s => s.profile.weight);
   const [title, setTitle] = useState('');
   const upd = (id: string, patch: Partial<Quest>) => update(x => { const q = x.quests.find(y => y.id === id); if (q) Object.assign(q, patch); });
   return (
     <Sheet onClose={onClose} title="Zadania dnia">
-      <p className="muted small">Każde zaliczone zadanie daje XP i buduje statystykę Dyscypliny. Kroki, sen i wodę może wpisywać zegarek przez Health Connect.</p>
+      <p className="muted small">Nawyki budują statystykę Dyscypliny (poziom LV liczy się tylko z treningów). Cel wody to zawsze 40 ml na kg Twojej masy ciała. Kroki, sen i wodę może wpisywać zegarek przez Health Connect.</p>
       {quests.map(q => (
         <div key={q.id} className="card tight">
           <div className="between"><b>{q.icon} {q.title}</b><Toggle on={q.active} onChange={v => upd(q.id, { active: v })} /></div>
           {q.active && <div className="row mt8">
-            <div className="grow"><div className="tiny muted">cel ({q.unit})</div><NumInput value={q.target} onChange={v => upd(q.id, { target: Math.max(q.step, v || q.step) })} /></div>
-            <div style={{ width: 80 }}><div className="tiny muted">XP</div><NumInput value={q.xp} onChange={v => upd(q.id, { xp: Math.min(50, Math.round(v || 5)) })} inputMode="numeric" /></div>
+            <div className="grow"><div className="tiny muted">cel ({q.unit})</div>{q.id === 'water' ? <div className="small" style={{ padding: '10px 0' }}>{q.target} l = 40 ml × {bw || 75} kg</div> : <NumInput value={q.target} onChange={v => upd(q.id, { target: Math.max(q.step, v || q.step) })} />}</div>
             {q.id.startsWith('q_') && <button className="iconbtn" style={{ marginTop: 14 }} onClick={() => update(x => { x.quests = x.quests.filter(y => y.id !== q.id); })}>{I.trash}</button>}
           </div>}
         </div>
