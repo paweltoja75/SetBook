@@ -6,12 +6,12 @@ import Stickman from '../ui/Stickman';
 import { missionProgress } from '../logic/missions';
 import { checkUpdate, isNewer, APK_URL, type UpdateInfo } from '../logic/update';
 import { applyBudget, estimateMinutes, fmtTon, nextDay, recoveryMap } from '../logic/training';
-import { dailyTargets } from '../logic/nutrition';
 import { startWorkout } from '../logic/ops';
 import { Art, Emblem, I, NumInput, Segs, Sheet, toast } from '../ui/common';
 import { haptic } from '../native';
 import { syncHealth, type Tab } from '../App';
 import { ExerciseHistory } from './Progress';
+import { DietSection } from './Diet';
 import type { Quest } from '../types';
 import { MUSCLE_LABEL } from '../data/exercises';
 
@@ -40,9 +40,9 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const missions = useMemo(() => missionProgress(st, weekKey(new Date()), g.prsByWorkout), [st, g]);
   const today = todayStr();
   const log = st.questLog[today] || {};
-  const quests = st.quests.filter(q => q.active);
+  // Białko liczy się z posiłków w sekcji „Dzisiejsza dieta”, więc nie ma osobnej karty.
+  const quests = st.quests.filter(q => q.active && q.id !== 'protein');
   const doneQ = quests.filter(q => (log[q.id] || 0) >= q.target).length;
-  const t = dailyTargets(st.profile);
   const exs = (day ? applyBudget(day.exercises, light ? 60 : minutes) : []).map(e => light ? { ...e, sets: Math.max(2, e.sets - 1) } : e);
   const doneTodayW = st.workouts.filter(w => w.date === today && w.finishedAt);
   const trainedToday = doneTodayW.length > 0;
@@ -151,12 +151,8 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       })}
       {!st.health.connected && <div className="card tight small muted" onClick={() => go('profile')}>⌚ Połącz Health Connect w Profilu, żeby kroki, sen i waga z zegarka wpisywały się same.</div>}
 
-      <div className="sec-title">Odżywianie na dziś</div>
-      <div className="card clickable" onClick={() => go('profile')}>
-        <div className="between"><div><div className="display" style={{ fontSize: 28 }}>{t.kcal} kcal</div><div className="muted small">{t.note}</div></div></div>
-        <div className="stats3 mt12"><div><b>{t.protein} g</b><small>białko</small></div><div><b>{t.carbs} g</b><small>węglowodany</small></div><div><b>{t.fat} g</b><small>tłuszcze</small></div></div>
-        {st.health.today?.activeKcal !== undefined && <div className="small muted mt8">🔥 Spalone dziś wg zegarka: {st.health.today.activeKcal} kcal</div>}
-      </div>
+      <DietSection />
+      {st.health.today?.activeKcal !== undefined && <div className="small muted mb8">🔥 Spalone dziś wg zegarka: {st.health.today.activeKcal} kcal</div>}
 
       <div className="sec-title">Ten tydzień</div>
       <div className="card clickable" onClick={() => go('badges')}>

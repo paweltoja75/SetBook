@@ -4,6 +4,7 @@ import type { Profile as P, Quest } from '../types';
 import { aiExport } from '../logic/aiExport';
 import { CURRENT_BUILD, checkUpdate, isNewer, APK_URL, CURRENT_VERSION } from '../logic/update';
 import CHANGELOG from '../changelog.json';
+import { KeySheet } from './Diet';
 import { csvExport, exportJson, importText, refreshReminders, backupNow } from '../logic/ops';
 import { dailyTargets } from '../logic/nutrition';
 import { e1rm, fmt } from '../logic/training';
@@ -16,7 +17,7 @@ import { PlatesSheet } from './Workout';
 export default function Profile() {
   const st = useStore(s => s);
   const p = st.profile, s = st.settings;
-  const [sheet, setSheet] = useState<null | 'profile' | 'quests' | 'paste' | '1rm' | 'plates' | 'kcal' | 'reset'>(null);
+  const [sheet, setSheet] = useState<null | 'profile' | 'quests' | 'aikey' | 'paste' | '1rm' | 'plates' | 'kcal' | 'reset'>(null);
   const file = useRef<HTMLInputElement>(null);
   const setS = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => update(x => { x.settings[k] = v; });
   const t = dailyTargets(p);
@@ -52,6 +53,9 @@ export default function Profile() {
         <div><b>{st.health.today.weight ?? '–'}</b><small>waga</small></div>
       </div>}
       {st.health.connected && <div className="row"><button className="btn ghost small" onClick={healthOpenSettings}>Uprawnienia Health Connect</button><button className="btn ghost small" onClick={() => update(x => { x.health.connected = false; })}>Rozłącz</button></div>}
+
+      <div className="sec-title">AI do diety</div>
+      <button className="set-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setSheet('aikey')}><span className="t">🤖 Klucz Gemini do analizy posiłków<div className="s">{st.settings.geminiKey ? 'Ustawiony · zdjęcie i głos działają' : 'Brak · potrzebny do zdjęć i głosu (darmowy)'}</div></span>{I.next}</button>
 
       <div className="sec-title">Zadania dnia (nawyki)</div>
       <button className="set-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setSheet('quests')}><span className="t">💧 Woda, kroki, sen, białko i własne nawyki<div className="s">{st.quests.filter(q => q.active).length} aktywne · ustaw cele</div></span>{I.next}</button>
@@ -106,6 +110,7 @@ export default function Profile() {
 
       {sheet === 'profile' && <ProfileSheet onClose={() => setSheet(null)} />}
       {sheet === 'quests' && <QuestsSheet onClose={() => setSheet(null)} />}
+      {sheet === 'aikey' && <KeySheet onClose={() => setSheet(null)} />}
       {sheet === 'paste' && <PasteSheet onClose={() => setSheet(null)} />}
       {sheet === '1rm' && <OneRm onClose={() => setSheet(null)} />}
       {sheet === 'plates' && <PlatesSheet initial={60} onClose={() => setSheet(null)} />}
