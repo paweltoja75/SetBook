@@ -136,6 +136,7 @@ export function Stepper({ value, onChange, placeholder, step, min = 0 }: { value
 // ---------- ikony ----------
 const svg = (d: ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
 export const I = {
+  tools: svg(<><rect x="3" y="3" width="7.5" height="7.5" rx="2" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" /></>),
   home: svg(<><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></>),
   plan: svg(<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></>),
   chart: svg(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
@@ -151,7 +152,7 @@ export const I = {
   edit: svg(<><path d="M4 20h4L19 9l-4-4L4 16z" /></>),
   info: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>),
   heart: svg(<path d="M12 20s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z" />),
-  tools: svg(<><path d="M14 6l4 4M3 21l7-7M14 6a4 4 0 1 1 4 4l-8 8-4-4z" /></>),
+  wrench: svg(<><path d="M14 6l4 4M3 21l7-7M14 6a4 4 0 1 1 4 4l-8 8-4-4z" /></>),
   flame: svg(<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 3s2-3 1-7z" />),
   bell: svg(<><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></>),
   search: svg(<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>),

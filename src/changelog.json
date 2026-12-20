@@ -1,5 +1,20 @@
 [
   {
+    "version": "3.4.0",
+    "date": "2026-12-20",
+    "title": "Narzędzia: medytacja, oddech, skupienie, dziennik",
+    "changes": [
+      "Nowa zakładka „Narzędzia” na dolnym pasku: medytacja, oddech, trening, skupienie, dieta i dziennik w jednym miejscu.",
+      "Medytacja z głosem po polsku: 4 własne sesje (przed treningiem, regeneracja po treningu, wyciszenie przed snem, szybki reset). Czyta je polski głos telefonu, z napisami, pauzą i przewijaniem zdań.",
+      "Oddech: 4·8, 4·7·8, kwadrat, koherencja i pobudzenie przed treningiem. Animowana kula, podpowiedzi głosem, 1 do 10 minut.",
+      "Skupienie: timer 15/30/45/60 min albo własny, potem przerwa 5/10/15 min, powiadomienie na koniec.",
+      "Dziennik: pytanie dnia, nastrój, wpis tekstem albo głosem, historia i seria dni z wpisem.",
+      "Dźwięki tła generowane w telefonie: deszcz, las, pianino.",
+      "Nowe zadanie dnia „Wycisz głowę” (5 min): oddech i medytacja wpisują je same.",
+      "Polecana sesja na górze dopasowuje się do dnia: po treningu regeneracja, wieczorem sen, w innym wypadku skupienie przed treningiem."
+    ]
+  },
+  {
     "version": "3.3.0",
     "date": "2026-12-20",
     "title": "Wszystko klikalne i z sensem, numeracja wersji",

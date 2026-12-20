@@ -32,6 +32,8 @@ function defaultState(): AppState {
     game: { freezes: 1, freezeUsedWeeks: [], seenBadges: [] },
     friends: [],
     meals: [],
+    tools: [],
+    journal: [],
     health: { connected: false }
   };
 }
@@ -107,6 +109,7 @@ function load(): AppState {
       const def = defaultState();
       // uzupełnij brakujące pola po aktualizacjach
       const st: AppState = { ...def, ...parsed, profile: { ...def.profile, ...parsed.profile }, settings: { ...def.settings, ...parsed.settings }, game: { ...def.game, ...parsed.game }, health: { ...def.health, ...parsed.health } };
+      DEFAULT_QUESTS.forEach(dq => { if (!st.quests.some(q => q.id === dq.id)) st.quests.push({ ...dq }); });
       PRESET_PLANS.forEach(pp => { if (!st.plans.some(p => p.id === pp.id)) st.plans.push(structuredClone(pp)); });
       return st;
     }

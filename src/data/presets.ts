@@ -98,6 +98,7 @@ export const DEFAULT_QUESTS: Quest[] = [
   { id: 'protein', title: 'Zjedz białko', icon: '🥩', target: 130, unit: 'g', step: 10, xp: 20, active: true },
   { id: 'sleep', title: 'Prześpij się', icon: '🌙', target: 7, unit: 'h', step: 0.5, xp: 20, active: true },
   { id: 'steps', title: 'Zrób kroki', icon: '👟', target: 8000, unit: 'kroków', step: 1000, xp: 15, active: true },
+  { id: 'calm', title: 'Wycisz głowę', icon: '🧘', target: 5, unit: 'min', step: 1, xp: 10, active: true },
   { id: 'stretch', title: 'Rozciąganie / mobilność', icon: '🧘', target: 10, unit: 'min', step: 5, xp: 10, active: false },
   { id: 'creatine', title: 'Kreatyna', icon: '💊', target: 1, unit: 'porcja', step: 1, xp: 5, active: false }
 ];

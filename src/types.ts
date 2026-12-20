@@ -92,7 +92,8 @@ export interface Profile {
 export interface Settings {
   restSec: number;
   homePlanId?: string; // drugi plan obok głównego, np. trening w domu
-  geminiKey?: string;  // własny darmowy klucz Gemini do analizy posiłków (nie trafia do kopii)
+  geminiKey?: string;
+  ttsVoice?: number;  // wybrany polski głos do medytacji  // własny darmowy klucz Gemini do analizy posiłków (nie trafia do kopii)
   autoRest: boolean;
   vibrate: boolean;
   remindersOn: boolean;
@@ -126,6 +127,8 @@ export interface AppState {
   activeWorkoutId?: string;
   friends: Friend[];
   meals: Meal[];
+  tools?: ToolSession[];
+  journal?: JournalEntry[];
   health: { connected: boolean; today?: { steps?: number; sleepH?: number; restingHr?: number; weight?: number; activeKcal?: number; waterL?: number; proteinG?: number; fetchedAt: number } };
 }
 
@@ -140,3 +143,7 @@ export interface FriendCard {
   best: Record<string, number>; strength?: number;
 }
 export interface Friend { card: FriendCard; importedAt: number }
+
+export type ToolKind = 'meditate' | 'breath' | 'focus';
+export interface ToolSession { id: string; tool: ToolKind; at: number; date: string; min: number; name: string }
+export interface JournalEntry { id: string; date: string; at: number; mood?: number; text: string; prompt?: string }

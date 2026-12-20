@@ -44,7 +44,7 @@ export function DietSection() {
 
   return (
     <>
-      <div className="sec-title">Dzisiejsza dieta</div>
+      <div className="sec-title" id="diet">Dzisiejsza dieta</div>
       <div className="card">
         <div className="between"><div><div className="display" style={{ fontSize: 28 }}>{Math.round(tot.kcal)} <span className="muted" style={{ fontSize: 16 }}>/ {t.kcal} kcal</span></div><div className="muted small">{t.note}</div></div></div>
         {bar(tot.kcal, t.kcal, 'Kalorie', 'kcal')}

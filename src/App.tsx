@@ -14,8 +14,9 @@ import Plans from './screens/Plans';
 import Progress from './screens/Progress';
 import Badges from './screens/Badges';
 import Profile from './screens/Profile';
+import Tools from './screens/Tools';
 
-export type Tab = 'today' | 'plans' | 'progress' | 'badges' | 'profile';
+export type Tab = 'today' | 'plans' | 'progress' | 'tools' | 'badges' | 'profile';
 
 /** Pobiera dane z Health Connect i wpisuje je do zadań dnia (kroki, sen, woda). */
 export async function syncHealth(silent = true) {
@@ -68,7 +69,7 @@ export default function App() {
   if (!onboarded) return <><Onboarding /><Toast /></>;
 
   const tabs: [Tab, string, JSX.Element][] = [
-    ['today', 'Dziś', I.home], ['plans', 'Plany', I.plan], ['progress', 'Progres', I.chart], ['badges', 'Liga', I.trophy], ['profile', 'Profil', I.user]
+    ['today', 'Dziś', I.home], ['plans', 'Plany', I.plan], ['progress', 'Progres', I.chart], ['tools', 'Narzędzia', I.tools], ['badges', 'Liga', I.trophy], ['profile', 'Profil', I.user]
   ];
 
   return (
@@ -77,6 +78,7 @@ export default function App() {
         {tab === 'today' && <Today go={setTab} />}
         {tab === 'plans' && <Plans />}
         {tab === 'progress' && <Progress />}
+        {tab === 'tools' && <Tools go={setTab} />}
         {tab === 'badges' && <Badges />}
         {tab === 'profile' && <Profile />}
       </div>

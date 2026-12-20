@@ -50,7 +50,7 @@ export function haptic(kind: 'light' | 'medium' | 'success' = 'light') {
 }
 
 // ---------- powiadomienia ----------
-export const N_WORKOUT = 1, N_REST = 2, N_REMIND = 100;
+export const N_WORKOUT = 1, N_REST = 2, N_FOCUS = 3, N_REMIND = 100;
 let notifReady: Promise<boolean> | null = null;
 
 export function initNotifications(onTap: (id: number) => void): Promise<boolean> {
@@ -91,4 +91,10 @@ export async function scheduleReminders(list: { id: number; title: string; body:
   await LocalNotifications.cancel({ notifications: Array.from({ length: 7 }, (_, i) => ({ id: N_REMIND + i })) }).catch(() => {});
   if (!list.length) return;
   LocalNotifications.schedule({ notifications: list.map(n => ({ id: n.id, channelId: 'remind', title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, smallIcon: 'ic_stat_setbook' })) }).catch(() => {});
+}
+
+export async function notifyAt(id: number, title: string, body: string, at: number) {
+  if (!(await ok())) return;
+  await LocalNotifications.cancel({ notifications: [{ id }] }).catch(() => {});
+  LocalNotifications.schedule({ notifications: [{ id, channelId: 'rest', title, body, schedule: { at: new Date(at), allowWhileIdle: true }, smallIcon: 'ic_stat_setbook' }] }).catch(() => {});
 }
