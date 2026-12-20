@@ -69,7 +69,7 @@ export default function Onboarding() {
     <>
       <h2 className="h2 display">Kim jesteś?</h2>
       <label className="f">Imię lub ksywka</label>
-      <input value={p.name} onChange={e => set('name', e.target.value)} placeholder="np. Saz" maxLength={24} />
+      <input value={p.name} onChange={e => set('name', e.target.value)} placeholder="np. Kuba" maxLength={24} />
       <label className="f">Płeć (do norm siłowych i kalorii)</label>
       <div className="grid2"><button className={'btn' + (p.sex === 'm' ? ' cream' : '')} onClick={() => set('sex', 'm')}>Mężczyzna</button><button className={'btn' + (p.sex === 'k' ? ' cream' : '')} onClick={() => set('sex', 'k')}>Kobieta</button></div>
       <div className="grid2">

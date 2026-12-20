@@ -21,7 +21,7 @@ function defaultState(): AppState {
     version: 3,
     onboarded: false,
     profile: { name: '', sex: 'm', goal: 'sila', experience: 'sredni', daysPerWeek: 3, minutes: 75, place: 'silownia', activity: 'mieszana', equipment: ['sztanga', 'hantle', 'maszyna', 'wyciag', 'drazek'], injuries: [], priorities: [], diet: 'brak' },
-    settings: { restSec: 120, autoRest: true, vibrate: true, remindersOn: true, reminderTime: '17:00', weeklyTarget: 3, showRir: false, compact: false, homePlanId: 'preset_home_ab' },
+    settings: { restSec: 120, autoRest: true, vibrate: true, remindersOn: true, reminderTime: '17:00', weeklyTarget: 3, showRir: false, compact: false },
     workouts: [],
     plans: PRESET_PLANS.map(p => structuredClone(p)),
     activePlanId: 'preset_ab',
