@@ -87,10 +87,21 @@ export interface Profile {
   priorities: string[];
   sleepAvg?: number;
   diet: 'brak' | 'wege' | 'keto' | 'inne';
+  dietGoal?: DietGoal; // cel kaloryczny z kreatora diety
 }
+export type DietGoal = 'redukcja_mocna' | 'redukcja' | 'rekompozycja' | 'utrzymanie' | 'lekka_masa' | 'masa';
+export type MealSlot = 'sniadanie' | 'obiad' | 'kolacja' | 'przekaska';
 
 export interface Settings {
   restSec: number;
+  homePlanId?: string; // drugi plan obok głównego, np. trening w domu
+  geminiKey?: string;
+  macroOverride?: { kcal: number; protein: number; carbs: number; fat: number }; // własne cele diety
+  ttsVoice?: number;
+  medTextSize?: number;
+  journeyStart?: string; // początek drogi 66 dni
+  pledgeMonth?: string;  // miesiąc, w którym złożono przysięgę sezonu
+  theme?: string;        // motyw aplikacji // rozmiar napisów w medytacji  // wybrany polski głos do medytacji  // własny darmowy klucz Gemini do analizy posiłków (nie trafia do kopii)
   autoRest: boolean;
   vibrate: boolean;
   remindersOn: boolean;
@@ -123,8 +134,15 @@ export interface AppState {
   game: GameState;
   activeWorkoutId?: string;
   friends: Friend[];
+  meals: Meal[];
+  tools?: ToolSession[];
+  extras?: { id: string; date: string; at: number; title: string; icon: string; cat: string }[]; // dodatkowe zadania odhaczone jako zrobione
+  journal?: JournalEntry[];
   health: { connected: boolean; today?: { steps?: number; sleepH?: number; restingHr?: number; weight?: number; activeKcal?: number; waterL?: number; proteinG?: number; fetchedAt: number } };
 }
+
+/** Posiłek dodany ze zdjęcia, głosu albo tekstu (wartości szacuje AI, można poprawić). */
+export interface Meal { id: string; date: string; at: number; name: string; kcal: number; protein: number; fat: number; carbs: number; source: 'photo' | 'voice' | 'text' | 'manual'; slot?: MealSlot; items?: { name: string; grams?: number; kcal: number }[] }
 
 /** Wyniki znajomego wczytane z kodu (liga bez serwera). */
 export interface FriendCard {
@@ -134,3 +152,7 @@ export interface FriendCard {
   best: Record<string, number>; strength?: number;
 }
 export interface Friend { card: FriendCard; importedAt: number }
+
+export type ToolKind = 'meditate' | 'breath' | 'focus';
+export interface ToolSession { id: string; tool: ToolKind; at: number; date: string; min: number; name: string; mood?: number; breaths?: number }
+export interface JournalEntry { id: string; date: string; at: number; mood?: number; text: string; prompt?: string }

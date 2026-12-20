@@ -23,6 +23,15 @@ export function Sheet({ onClose, children, title }: { onClose: () => void; child
   const bg = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; t: number; dy: number; on: boolean } | null>(null);
   const closing = useRef(false);
+  // Od kiedy lista stoi na samej górze. Zamykanie gestem z listy działa dopiero, gdy stoi tam chwilę (nie w trakcie przewijania).
+  const topSince = useRef(performance.now());
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onScroll = () => { topSince.current = el.scrollTop <= 0 ? performance.now() : Infinity; };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
   // Zamknięcie z animacją zjeżdżania w dół (X, tło, Esc i przeciągnięcie).
   const close = useCallback(() => {
     if (closing.current) return;
@@ -44,14 +53,17 @@ export function Sheet({ onClose, children, title }: { onClose: () => void; child
     const el = ref.current;
     if (!el || closing.current) return;
     const fromTop = (e.target as HTMLElement).closest('.sheet-head');
-    if (!fromTop && el.scrollTop > 0) return;
+    if (!fromTop && (el.scrollTop > 0 || performance.now() - topSince.current < 350)) return;
     drag.current = { y: e.touches[0].clientY, t: performance.now(), dy: 0, on: !!fromTop };
   };
   const move = (e: React.TouchEvent) => {
     const d = drag.current, el = ref.current;
     if (!d || !el) return;
     const dy = e.touches[0].clientY - d.y;
-    if (!d.on) { if (dy > 8 && el.scrollTop <= 0) { d.on = true; d.y += 8; } else if (dy < 0) { drag.current = null; return; } else return; }
+    if (!d.on) {
+      if (el.scrollTop > 0 || dy < 0) { drag.current = null; return; }
+      if (dy > 12) { d.on = true; d.y += 12; } else return;
+    }
     d.dy = Math.max(0, e.touches[0].clientY - d.y);
     el.style.transition = 'none';
     el.style.transform = `translateY(${d.dy}px)`;
@@ -124,6 +136,7 @@ export function Stepper({ value, onChange, placeholder, step, min = 0 }: { value
 // ---------- ikony ----------
 const svg = (d: ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
 export const I = {
+  tools: svg(<><rect x="3" y="3" width="7.5" height="7.5" rx="2" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" /></>),
   home: svg(<><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></>),
   plan: svg(<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></>),
   chart: svg(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
@@ -139,7 +152,7 @@ export const I = {
   edit: svg(<><path d="M4 20h4L19 9l-4-4L4 16z" /></>),
   info: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>),
   heart: svg(<path d="M12 20s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z" />),
-  tools: svg(<><path d="M14 6l4 4M3 21l7-7M14 6a4 4 0 1 1 4 4l-8 8-4-4z" /></>),
+  wrench: svg(<><path d="M14 6l4 4M3 21l7-7M14 6a4 4 0 1 1 4 4l-8 8-4-4z" /></>),
   flame: svg(<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 3s2-3 1-7z" />),
   bell: svg(<><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></>),
   search: svg(<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>),
@@ -202,8 +215,8 @@ export function LineChart({ points, height = 140, unit = '', empty = 'Za mało d
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`}>
       <path d={`${d} L ${X(points.length - 1)} ${H - 18} L ${pad} ${H - 18} Z`} fill="rgba(255,106,26,.12)" />
-      <path d={d} stroke="#ff7a2b" strokeWidth="2.5" fill="none" />
-      {points.map((p, i) => <circle key={i} cx={X(i)} cy={Y(p.y)} r="3" fill="#ff8c42" />)}
+      <path d={d} style={{ stroke: 'var(--or)' }} strokeWidth="2.5" fill="none" />
+      {points.map((p, i) => <circle key={i} cx={X(i)} cy={Y(p.y)} r="3" style={{ fill: 'var(--or2)' }} />)}
       <text x="2" y={Y(max) + 4}>{Math.round(max)}{unit}</text>
       <text x="2" y={Y(min) + 4}>{Math.round(min)}{unit}</text>
       <text x={pad} y={H - 4}>{points[0].x}</text>
@@ -212,19 +225,31 @@ export function LineChart({ points, height = 140, unit = '', empty = 'Za mało d
   );
 }
 
-export function BarChart({ bars, height = 120 }: { bars: { label: string; value: number; hi?: boolean }[]; height?: number }) {
+export function BarChart({ bars, height = 120, goal }: { bars: { label: string; value: number; hi?: boolean }[]; height?: number; goal?: number }) {
   const W = 320, H = height;
-  const max = Math.max(1, ...bars.map(b => b.value));
+  const max = Math.max(1, goal || 0, ...bars.map(b => b.value));
   const bw = (W - 10) / bars.length;
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`}>
       {bars.map((b, i) => {
         const h = b.value / max * (H - 30);
         return <g key={i}>
-          <rect x={5 + i * bw + bw * 0.18} y={H - 16 - h} width={bw * 0.64} height={Math.max(h, 2)} rx="4" fill={b.hi ? '#ff6a1a' : '#3a3a40'} />
+          <rect x={5 + i * bw + bw * 0.18} y={H - 16 - h} width={bw * 0.64} height={Math.max(h, 2)} rx="4" style={{ fill: b.hi ? 'var(--or)' : '#3a3a40' }} />
           <text x={5 + i * bw + bw / 2} y={H - 3} textAnchor="middle">{b.label}</text>
         </g>;
       })}
+      {goal ? <line x1="4" x2={W - 4} y1={H - 16 - goal / max * (H - 30)} y2={H - 16 - goal / max * (H - 30)} stroke="#f3e9dc" strokeDasharray="4 4" strokeWidth="1" opacity=".6" /> : null}
     </svg>
   );
 }
+
+/** Pełny ekran narzędzia z przyciskiem wstecz. */
+export function Full({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="full">
+      <div className="full-head"><button className="btn ghost" onClick={onClose} aria-label="Wróć">‹</button><div className="display" style={{ fontSize: 20 }}>{title}</div></div>
+      <div className="full-body">{children}</div>
+    </div>
+  );
+}
+

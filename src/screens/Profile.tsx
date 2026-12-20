@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { useStore, update, getState, uid } from '../store';
 import type { Profile as P, Quest } from '../types';
 import { aiExport } from '../logic/aiExport';
-import { checkUpdate, isNewer, APK_URL, CURRENT_VERSION } from '../logic/update';
+import { CURRENT_BUILD, checkUpdate, isNewer, APK_URL, CURRENT_VERSION } from '../logic/update';
+import CHANGELOG from '../changelog.json';
+import { KeySheet } from './Diet';
 import { csvExport, exportJson, importText, refreshReminders, backupNow } from '../logic/ops';
 import { dailyTargets } from '../logic/nutrition';
 import { e1rm, fmt } from '../logic/training';
@@ -15,10 +17,10 @@ import { PlatesSheet } from './Workout';
 export default function Profile() {
   const st = useStore(s => s);
   const p = st.profile, s = st.settings;
-  const [sheet, setSheet] = useState<null | 'profile' | 'quests' | 'paste' | '1rm' | 'plates' | 'kcal' | 'reset'>(null);
+  const [sheet, setSheet] = useState<null | 'profile' | 'quests' | 'aikey' | 'paste' | '1rm' | 'plates' | 'kcal' | 'reset'>(null);
   const file = useRef<HTMLInputElement>(null);
   const setS = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => update(x => { x.settings[k] = v; });
-  const t = dailyTargets(p);
+  const t = dailyTargets(p, s);
 
   const connectHealth = async () => {
     const a = await healthAvailable();
@@ -52,6 +54,9 @@ export default function Profile() {
       </div>}
       {st.health.connected && <div className="row"><button className="btn ghost small" onClick={healthOpenSettings}>Uprawnienia Health Connect</button><button className="btn ghost small" onClick={() => update(x => { x.health.connected = false; })}>Rozłącz</button></div>}
 
+      <div className="sec-title">AI do diety</div>
+      <button className="set-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setSheet('aikey')}><span className="t">🤖 Klucz Gemini do analizy posiłków<div className="s">{st.settings.geminiKey ? 'Ustawiony · zdjęcie i głos działają' : 'Brak · potrzebny do zdjęć i głosu (darmowy)'}</div></span>{I.next}</button>
+
       <div className="sec-title">Zadania dnia (nawyki)</div>
       <button className="set-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setSheet('quests')}><span className="t">💧 Woda, kroki, sen, białko i własne nawyki<div className="s">{st.quests.filter(q => q.active).length} aktywne · ustaw cele</div></span>{I.next}</button>
 
@@ -59,7 +64,7 @@ export default function Profile() {
       <div className="set-row"><div className="t">Domyślna przerwa<div className="s">gdy plan nie mówi inaczej</div></div><div style={{ width: 150 }}><Stepper value={s.restSec} onChange={v => setS('restSec', Math.max(15, v || 90))} step={15} /></div></div>
       <div className="set-row"><div className="t">Automatyczny minutnik przerwy<div className="s">startuje po zaliczeniu serii</div></div><Toggle on={s.autoRest} onChange={v => setS('autoRest', v)} /></div>
       <div className="set-row"><div className="t">Zapas powtórzeń (RIR)<div className="s">ile powtórzeń zostało w baku; lepsze podpowiedzi ciężaru</div></div><Toggle on={s.showRir} onChange={v => setS('showRir', v)} /></div>
-      <div className="set-row"><div className="t">Cel tygodniowy<div className="s">treningów w tygodniu; ustala, ile dni przerwy mieści się w serii 🔥</div></div><div style={{ width: 130 }}><Stepper value={s.weeklyTarget} onChange={v => setS('weeklyTarget', Math.min(7, Math.max(1, Math.round(v || 3))))} step={1} /></div></div>
+      <div className="set-row"><div className="t">Treningi w tygodniu<div className="s">to samo co w profilu; ustala misje i ile dni przerwy mieści się w serii 🔥</div></div><div style={{ width: 130 }}><Stepper value={s.weeklyTarget} onChange={v => { const n = Math.min(7, Math.max(1, Math.round(v || 3))); update(x => { x.settings.weeklyTarget = n; x.profile.daysPerWeek = n; }); }} step={1} /></div></div>
       <div className="set-row"><div className="t">Wibracje</div><Toggle on={s.vibrate} onChange={v => setS('vibrate', v)} /></div>
 
       <div className="sec-title">Powiadomienia</div>
@@ -91,12 +96,21 @@ export default function Profile() {
       <p className="tiny muted mt8">Wczytanie kopii łączy dane: treningi z kopii i z telefonu zostają. Obsługuje też pliki ze starej wersji aplikacji.</p>
       <p className="tiny muted">„Do analizy AI” tworzy plik z Twoimi treningami. Wyślij go do Claude lub innego asystenta i poproś o ocenę planu.</p>
       <div className="sec-title">Aktualizacje</div>
-      <div className="set-row"><div className="t">Wersja {CURRENT_VERSION}<div className="s">Nowa wersja instaluje się na starą, dane zostają.</div></div><button className="btn" onClick={async () => { const u = await checkUpdate(true); if (isNewer(u)) window.open(APK_URL, '_blank'); else toast(u ? 'Masz najnowszą wersję' : 'Nie udało się sprawdzić'); }}>Sprawdź</button></div>
+      <div className="set-row"><div className="t">Wersja {CURRENT_VERSION}{CURRENT_BUILD ? ` · build ${CURRENT_BUILD}` : ''}<div className="s">Nowa wersja instaluje się na starą, dane zostają.</div></div><button className="btn" onClick={async () => { const u = await checkUpdate(true); if (isNewer(u)) window.open(APK_URL, '_blank'); else toast(u ? 'Masz najnowszą wersję' : 'Nie udało się sprawdzić'); }}>Sprawdź</button></div>
+      <div className="sec-title">Co nowego</div>
+      <div className="tiny muted mb8">Numer wersji: MAJOR.MINOR.PATCH. Pierwsza cyfra rośnie przy przebudowie aplikacji, druga przy nowych funkcjach, trzecia przy samych poprawkach.</div>
+      {CHANGELOG.map((e, i) => (
+        <details key={e.version} className="card tight changelog" open={i === 0}>
+          <summary><b>{e.version}</b>{e.version === CURRENT_VERSION && <span className="badge-mini">masz tę</span>} <span className="small">{e.title}</span><div className="tiny muted">{new Date(e.date + 'T12:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })}</div></summary>
+          <ul className="small">{e.changes.map(c => <li key={c}>{c}</li>)}</ul>
+        </details>
+      ))}
       <button className="btn ghost block muted mt8" onClick={() => setSheet('reset')}>Zacznij od nowa…</button>
       <div className="center mt16" style={{ opacity: .9 }}><div style={{ display: 'inline-block' }}><Logo size={72} /></div><div className="tiny muted mt8">GainForm · zrobione dla siebie i kumpli 💪</div></div>
 
       {sheet === 'profile' && <ProfileSheet onClose={() => setSheet(null)} />}
       {sheet === 'quests' && <QuestsSheet onClose={() => setSheet(null)} />}
+      {sheet === 'aikey' && <KeySheet onClose={() => setSheet(null)} />}
       {sheet === 'paste' && <PasteSheet onClose={() => setSheet(null)} />}
       {sheet === '1rm' && <OneRm onClose={() => setSheet(null)} />}
       {sheet === 'plates' && <PlatesSheet initial={60} onClose={() => setSheet(null)} />}
@@ -136,7 +150,7 @@ function ProfileSheet({ onClose }: { onClose: () => void }) {
       <label className="f">Aktywność w ciągu dnia</label>{pills('activity', [['siedzaca', 'Siedząca'], ['mieszana', 'Mieszana'], ['fizyczna', 'Fizyczna']])}
       <label className="f">Sen (h)</label><NumInput value={p.sleepAvg} onChange={v => set('sleepAvg', v)} />
       <label className="f">Dieta</label>{pills('diet', [['brak', 'Bez ograniczeń'], ['wege', 'Wege'], ['keto', 'Keto'], ['inne', 'Inna']])}
-      <button className="btn or block big mt16" onClick={() => { update(x => { x.profile = p; }); toast('Zapisano profil'); onClose(); }}>Zapisz</button>
+      <button className="btn or block big mt16" onClick={() => { update(x => { x.profile = p; x.settings.weeklyTarget = p.daysPerWeek; }); toast('Zapisano profil'); onClose(); }}>Zapisz</button>
     </Sheet>
   );
 }

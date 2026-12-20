@@ -14,8 +14,10 @@ import Plans from './screens/Plans';
 import Progress from './screens/Progress';
 import Badges from './screens/Badges';
 import Profile from './screens/Profile';
+import Tools from './screens/Tools';
+import { applyTheme } from './logic/themes';
 
-export type Tab = 'today' | 'plans' | 'progress' | 'badges' | 'profile';
+export type Tab = 'today' | 'plans' | 'progress' | 'tools' | 'badges' | 'profile';
 
 /** Pobiera dane z Health Connect i wpisuje je do zadań dnia (kroki, sen, woda). */
 export async function syncHealth(silent = true) {
@@ -25,7 +27,7 @@ export async function syncHealth(silent = true) {
   update(st => {
     st.health.today = h;
     const log = st.questLog[d] || (st.questLog[d] = {});
-    if (h.steps !== undefined) log.steps = Math.max(log.steps || 0, h.steps);
+    if (h.steps !== undefined) log.steps = h.steps; // kroki tylko z zegarka, bez ręcznych wpisów
     if (h.sleepH !== undefined) log.sleep = Math.max(log.sleep || 0, h.sleepH);
     if (h.waterL !== undefined) log.water = Math.max(log.water || 0, h.waterL);
     if (h.proteinG !== undefined) log.protein = Math.max(log.protein || 0, h.proteinG);
@@ -44,6 +46,8 @@ export default function App() {
     const q = getState().quests.find(x => x.id === 'water');
     if (q && q.target !== t) update(st => { const w = st.quests.find(x => x.id === 'water'); if (w) w.target = t; });
   }, [weight]);
+  const theme = useStore(s => s.settings.theme);
+  useEffect(() => { applyTheme(theme); }, [theme]);
   const [tab, setTab] = useState<Tab>('today');
   const [summary, setSummary] = useState<Workout | null>(null);
 
@@ -56,6 +60,8 @@ export default function App() {
       CapApp.addListener('backButton', () => {
         const bg = document.querySelector('.sheet-bg') as HTMLElement | null;
         if (bg) { bg.click(); return; }
+        const full = document.querySelectorAll('.full-head .btn');
+        if (full.length) { (full[full.length - 1] as HTMLElement).click(); return; }
         if (getState().activeWorkoutId) return;
         setTab(t => { if (t !== 'today') return 'today'; CapApp.minimizeApp(); return t; });
       })
@@ -68,7 +74,7 @@ export default function App() {
   if (!onboarded) return <><Onboarding /><Toast /></>;
 
   const tabs: [Tab, string, JSX.Element][] = [
-    ['today', 'Dziś', I.home], ['plans', 'Plany', I.plan], ['progress', 'Progres', I.chart], ['badges', 'Liga', I.trophy], ['profile', 'Profil', I.user]
+    ['today', 'Dziś', I.home], ['plans', 'Plany', I.plan], ['progress', 'Progres', I.chart], ['tools', 'Narzędzia', I.tools], ['badges', 'Liga', I.trophy], ['profile', 'Profil', I.user]
   ];
 
   return (
@@ -77,6 +83,7 @@ export default function App() {
         {tab === 'today' && <Today go={setTab} />}
         {tab === 'plans' && <Plans />}
         {tab === 'progress' && <Progress />}
+        {tab === 'tools' && <Tools go={setTab} />}
         {tab === 'badges' && <Badges />}
         {tab === 'profile' && <Profile />}
       </div>

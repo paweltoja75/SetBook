@@ -21,7 +21,7 @@ function defaultState(): AppState {
     version: 3,
     onboarded: false,
     profile: { name: '', sex: 'm', goal: 'sila', experience: 'sredni', daysPerWeek: 3, minutes: 75, place: 'silownia', activity: 'mieszana', equipment: ['sztanga', 'hantle', 'maszyna', 'wyciag', 'drazek'], injuries: [], priorities: [], diet: 'brak' },
-    settings: { restSec: 120, autoRest: true, vibrate: true, remindersOn: true, reminderTime: '17:00', weeklyTarget: 3, showRir: false, compact: false },
+    settings: { restSec: 120, autoRest: true, vibrate: true, remindersOn: true, reminderTime: '17:00', weeklyTarget: 3, showRir: false, compact: false, homePlanId: 'preset_home_ab' },
     workouts: [],
     plans: PRESET_PLANS.map(p => structuredClone(p)),
     activePlanId: 'preset_ab',
@@ -31,6 +31,9 @@ function defaultState(): AppState {
     body: [],
     game: { freezes: 1, freezeUsedWeeks: [], seenBadges: [] },
     friends: [],
+    meals: [],
+    tools: [],
+    journal: [],
     health: { connected: false }
   };
 }
@@ -106,6 +109,7 @@ function load(): AppState {
       const def = defaultState();
       // uzupełnij brakujące pola po aktualizacjach
       const st: AppState = { ...def, ...parsed, profile: { ...def.profile, ...parsed.profile }, settings: { ...def.settings, ...parsed.settings }, game: { ...def.game, ...parsed.game }, health: { ...def.health, ...parsed.health } };
+      DEFAULT_QUESTS.forEach(dq => { if (!st.quests.some(q => q.id === dq.id)) st.quests.push({ ...dq }); });
       PRESET_PLANS.forEach(pp => { if (!st.plans.some(p => p.id === pp.id)) st.plans.push(structuredClone(pp)); });
       return st;
     }

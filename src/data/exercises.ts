@@ -58,7 +58,7 @@ export const EXERCISES: Exercise[] = [
     ['chest_press_m', 'Wyciskanie na maszynie (chest press)', 'klatka', 'maszyna', 'weight', ['triceps'], 1],
     ['incline_press_m', 'Wyciskanie na skosie na maszynie', 'klatka', 'maszyna', 'weight', ['barki'], 1],
     ['dips_chest', 'Dipy na poręczach (klatka)', 'klatka', 'poręcze', 'bodyweight', ['triceps', 'barki'], 2, 'Tułów pochylony do przodu, łokcie lekko na boki.'],
-    ['dips_weighted', 'Dipy z obciążeniem', 'klatka', 'poręcze', 'weighted_bw', ['triceps'], 3],
+    ['dips_weighted', 'Dipy z obciążeniem', 'klatka', 'poręcze', 'weighted_bw', ['triceps'], 3, 'Bez pasa: 5 lub 10 kg na gumie przy kolanach albo w plecaku.'],
     ['dips_assisted', 'Dipy na maszynie ze wspomaganiem', 'klatka', 'maszyna', 'assisted', ['triceps'], 1],
     ['pushup', 'Pompki', 'klatka', 'masa', 'bodyweight', ['triceps', 'barki'], 1],
     ['pushup_knee', 'Pompki na kolanach', 'klatka', 'masa', 'bodyweight', ['triceps'], 1],
@@ -69,6 +69,8 @@ export const EXERCISES: Exercise[] = [
     ['pushup_clap', 'Pompki z klaśnięciem', 'klatka', 'masa', 'bodyweight', ['triceps'], 2],
     ['pushup_weighted', 'Pompki z obciążeniem', 'klatka', 'masa', 'weighted_bw', ['triceps'], 2],
     ['pushup_rings', 'Pompki na kółkach', 'klatka', 'poręcze', 'bodyweight', ['barki'], 2],
+    ['pushup_handles', 'Pompki na uchwytach (podstawka do pompek)', 'klatka', 'masa', 'weighted_bw', ['triceps', 'barki'], 1, 'Uchwyty pozwalają zejść niżej niż podłoga. Ciężar: 5 lub 10 kg (2×5) w plecaku.'],
+    ['pushup_handles_decline', 'Pompki na uchwytach z nogami wyżej', 'klatka', 'masa', 'weighted_bw', ['barki', 'triceps'], 2, 'Nogi na krześle lub kanapie: mocniej pracuje górna klatka, jak wyciskanie na skosie.'],
     ['pseudo_planche_pu', 'Pompki pseudo planche', 'klatka', 'masa', 'bodyweight', ['barki'], 3],
   ], C),
   ...list([
@@ -85,6 +87,7 @@ export const EXERCISES: Exercise[] = [
   ...list([
     ['pullup', 'Podciąganie nachwytem', 'plecy', 'drazek', 'bodyweight', ['biceps'], 2, 'Pełny zwis na dole, broda nad drążek, bez bujania.'],
     ['pullup_weighted', 'Podciąganie z obciążeniem', 'plecy', 'drazek', 'weighted_bw', ['biceps'], 3],
+    ['pullup_plate_band', 'Podciąganie z talerzami (guma przy kolanach lub plecak)', 'plecy', 'drazek', 'weighted_bw', ['biceps'], 2, 'Bez pasa: talerz 5 kg albo 2×5 = 10 kg zawieszony na gumie przy kolanach albo w plecaku. Wpisz +5 lub +10 kg. Bez bujania.'],
     ['chinup', 'Podciąganie podchwytem', 'plecy', 'drazek', 'bodyweight', ['biceps'], 2],
     ['chinup_weighted', 'Podciąganie podchwytem z obciążeniem', 'plecy', 'drazek', 'weighted_bw', ['biceps'], 3],
     ['pullup_neutral', 'Podciąganie chwytem neutralnym', 'plecy', 'drazek', 'bodyweight', ['biceps'], 2],
@@ -170,6 +173,13 @@ export const EXERCISES: Exercise[] = [
     ['curl_cable_high', 'Uginanie z górnych wyciągów (pozycja kulturysty)', 'biceps', 'wyciag', 'weight', [], 2],
     ['curl_spider', 'Uginanie spider curl', 'biceps', 'hantle', 'weight', [], 2],
     ['curl_band', 'Uginanie z gumą', 'biceps', 'gumy', 'bodyweight', [], 1],
+    ['ez_row', 'Wiosłowanie sztangą łamaną w opadzie', 'plecy', 'sztanga', 'weight', ['biceps'], 1, 'Tułów pochylony, sztanga do pępka, łokcie blisko ciała.'],
+    ['ez_ohp', 'Wyciskanie sztangi łamanej nad głowę', 'barki', 'sztanga', 'weight', ['triceps'], 1, 'Brzuch i pośladki napięte, bez wyginania pleców.'],
+    ['ez_overhead_ext', 'Wyciskanie francuskie sztangą łamaną', 'triceps', 'sztanga', 'weight', [], 1, 'Łokcie wąsko i nieruchomo, ruch tylko w łokciach.'],
+    ['ez_rdl', 'Rumuński martwy ciąg sztangą łamaną', 'dwuglowe', 'sztanga', 'weight', ['posladki', 'plecy'], 1, 'Biodra w tył, plecy proste, sztanga blisko nóg. Wolno w dół.'],
+    ['band_lateral', 'Unoszenie bokiem z gumą', 'barki', 'gumy', 'bodyweight', [], 1, 'Stań na gumie, unoś ręce bokiem do wysokości barków.'],
+    ['band_pushdown', 'Prostowanie ramion z gumą zaczepioną o drążek', 'triceps', 'gumy', 'bodyweight', [], 1],
+    ['band_chest_stretch', 'Otwieranie klatki z gumą (rozciąganie)', 'klatka', 'gumy', 'time', ['barki'], 1, 'Guma za plecami lub nad głową, ramiona szeroko, spokojny oddech.'],
   ]),
   // ---------------- TRICEPS ----------------
   ...list([
@@ -208,6 +218,8 @@ export const EXERCISES: Exercise[] = [
     ['lunge_walk', 'Wykroki chodzone', 'czworoglowe', 'hantle', 'weight', ['posladki'], 1],
     ['lunge_bb', 'Wykroki ze sztangą', 'czworoglowe', 'sztanga', 'weight', ['posladki'], 2],
     ['bulgarian', 'Przysiad bułgarski', 'czworoglowe', 'hantle', 'weight', ['posladki'], 2],
+    ['bulgarian_backpack', 'Przysiad bułgarski z plecakiem', 'czworoglowe', 'masa', 'weighted_bw', ['posladki'], 2, 'Tylna noga na krześle. Ciężar: talerze w plecaku.'],
+    ['squat_backpack', 'Przysiad z plecakiem', 'czworoglowe', 'masa', 'weighted_bw', ['posladki'], 1, '5 lub 10 kg (2×5) w plecaku albo talerz trzymany przy klatce. Zejdź biodrami poniżej kolan, wolno w dół.'],
     ['step_up', 'Wejścia na skrzynię z hantlami', 'czworoglowe', 'hantle', 'weight', ['posladki'], 1],
     ['squat_bw', 'Przysiad z masą ciała', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 1],
     ['jump_squat', 'Przysiad z wyskokiem', 'czworoglowe', 'masa', 'bodyweight', ['lydki'], 1],

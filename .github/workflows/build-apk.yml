@@ -16,7 +16,6 @@ jobs:
       # Dzięki temu każda nowa wersja instaluje się NA starą i dane zostają.
       SETBOOK_KEY_PASSWORD: ${{ secrets.SETBOOK_KEY_PASSWORD }}
       VERSION_CODE: ${{ github.run_number }}
-      VERSION_NAME: 3.0.${{ github.run_number }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,6 +24,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Read version from src/changelog.json (single source, MAJOR.MINOR.PATCH)
+        run: |
+          node scripts/check-version.mjs
+          echo "VERSION_NAME=$(node scripts/check-version.mjs --print)" >> "$GITHUB_ENV"
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -71,7 +75,9 @@ jobs:
           if [ -f "$RES/values/ic_launcher_background.xml" ]; then sed -i 's/#FFFFFF/#000000/I' "$RES/values/ic_launcher_background.xml"; fi
           ls "$RES"/mipmap-xxxhdpi "$RES"/drawable-xxxhdpi
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n\n    <application#' android/app/src/main/AndroidManifest.xml
-          grep -n "uses-permission" android/app/src/main/AndroidManifest.xml
+          # mikrofon do dyktowania posiłków + widoczność systemowego rozpoznawania mowy (Android 11+)
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <queries><intent><action android:name="android.speech.RecognitionService" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n\n    <application#' android/app/src/main/AndroidManifest.xml
+          grep -n "uses-permission\|RecognitionService" android/app/src/main/AndroidManifest.xml
 
       - name: Configure signing and version
         run: |
@@ -120,6 +126,12 @@ jobs:
         run: |
           cp "GainForm-${VERSION_NAME}.apk" GainForm.apk
           gh release delete gainform-latest --yes --cleanup-tag || true
+          {
+            echo "Wersja ${VERSION_NAME} (build ${VERSION_CODE}) z commita ${GITHUB_SHA::7}. Instaluje się na poprzednią wersję bez odinstalowania (ten sam klucz podpisu)."
+            echo
+            echo "Co nowego:"
+            node scripts/check-version.mjs --notes
+          } > notes.md
           gh release create gainform-latest GainForm.apk \
             --title "GainForm ${VERSION_NAME}" \
-            --notes "Wersja ${VERSION_NAME} (build ${VERSION_CODE}) z commita ${GITHUB_SHA::7}. Instaluje się na poprzednią wersję bez odinstalowania (ten sam klucz podpisu)."
+            --notes-file notes.md

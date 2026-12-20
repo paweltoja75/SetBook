@@ -75,7 +75,9 @@ export function deleteWorkout(id: string) {
 
 // ---------- kopia zapasowa ----------
 export function exportJson(): string {
-  return JSON.stringify({ app: 'GainForm', format: 3, exportedAt: new Date().toISOString(), data: getState() }, null, 1);
+  const st = structuredClone(getState());
+  delete st.settings.geminiKey; // klucz AI zostaje tylko w telefonie
+  return JSON.stringify({ app: 'GainForm', format: 3, exportedAt: new Date().toISOString(), data: st }, null, 1);
 }
 
 export async function backupNow() {
@@ -97,6 +99,9 @@ export function importText(text: string): { ok: boolean; msg: string } {
     const ids = new Set(merged.workouts.map(w => w.id));
     cur.workouts.forEach(w => { if (!ids.has(w.id)) merged.workouts.push(w); });
     merged.workouts.sort((a, b) => a.date.localeCompare(b.date));
+    const mids = new Set((merged.meals || []).map(m => m.id));
+    merged.meals = [...(merged.meals || []), ...(cur.meals || []).filter(m => !mids.has(m.id))];
+    if (cur.settings.geminiKey) merged.settings.geminiKey = cur.settings.geminiKey;
     merged.onboarded = true;
     replaceState(merged);
     return { ok: true, msg: 'Wczytano kopię: ' + merged.workouts.length + ' treningów.' };

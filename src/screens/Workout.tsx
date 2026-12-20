@@ -71,10 +71,10 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
       <div className="wo-top">
         <div className="between">
           <button className="iconbtn" onClick={() => setConfirm('discard')} aria-label="Przerwij">{I.x}</button>
-          <div className="center"><div className="display" style={{ fontSize: 16 }}>{w.name}</div><div className="mono tiny muted">{mmss(elapsed)} · {fmtTon(workoutTonnage(w, getState()))}</div></div>
+          <div className="center"><div className="display" style={{ fontSize: 16 }}>{w.name}</div><div className="mono tiny muted">{mmss(elapsed)} · {fmtTon(workoutTonnage(w, getState()))} · {w.exercises.reduce((a, e) => a + e.sets.filter(x => x.done).length, 0)}/{w.exercises.reduce((a, e) => a + e.sets.length, 0)} serii</div></div>
           <button className="btn or" onClick={() => setConfirm('finish')}>Zakończ</button>
         </div>
-        <div className="wo-dots">{w.exercises.map((e, i) => <i key={e.id} onClick={() => setIdx(i)} className={i === idx ? 'cur' : e.sets.length && e.sets.every(s => s.done) ? 'done' : ''} />)}</div>
+        <div className="wo-dots">{w.exercises.map((e, i) => <i key={e.id} onClick={() => setIdx(i)} className={i === idx ? 'cur' : e.sets.length && e.sets.every(s => s.done) ? 'done' : ''} style={{ backgroundImage: e.sets.length ? `linear-gradient(90deg, var(--or) ${e.sets.filter(x => x.done).length / e.sets.length * 100}%, transparent 0)` : undefined }} />)}</div>
       </div>
 
       <div className="wo-body">
@@ -104,7 +104,11 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
         <textarea className="mt8" rows={2} placeholder="Notatka do treningu (samopoczucie, technika…)" value={w.notes || ''} onChange={e => editWorkout(w.id, x => { x.notes = e.target.value; })} />
       </div>
 
-      <RestBar />
+      <RestBar next={(() => {
+        const order = [...w.exercises.slice(idx), ...w.exercises.slice(0, idx)];
+        for (const e of order) { const k = e.sets.findIndex(x => !x.done); if (k >= 0) { const x = getExercise(e.exerciseId); const st = e.sets[k]; return `${x.name} ${k + 1}/${e.sets.length}${st.w || st.reps ? ' · ' + (st.w ? fmt(st.w, 2) + ' kg × ' : '') + (st.reps || '') : ''}`; } }
+        return 'ostatnia seria za Tobą, możesz kończyć';
+      })()} />
 
       {picker && <Picker title={picker === 'swap' ? 'Zamień ćwiczenie' : 'Dodaj ćwiczenia'} muscle={picker === 'swap' ? ex?.muscle : undefined} multi={picker === 'add'}
         onClose={() => setPicker(null)}
@@ -253,7 +257,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
   );
 }
 
-function RestBar() {
+function RestBar({ next }: { next?: string }) {
   const end = useRest();
   const now = useNow(250);
   const left = Math.max(0, Math.ceil((end - now) / 1000));
@@ -269,7 +273,7 @@ function RestBar() {
       <div className="bar" style={{ width: (restTotal ? (1 - left / restTotal) * 100 : 0) + '%' }} />
       <div className="row" style={{ maxWidth: 560, margin: '0 auto' }}>
         <div className="clock">{left === 0 ? 'START!' : mmss(left)}</div>
-        <div className="grow small muted">{left === 0 ? 'Koniec przerwy, czas na serię' : 'Przerwa'}</div>
+        <div className="grow small muted">{left === 0 ? 'Koniec przerwy, czas na serię' : 'Przerwa'}{next && <div className="tiny" style={{ color: 'var(--cream)' }}>Następna: {next}</div>}</div>
         <button className="btn" onClick={() => setRest(Math.max(Date.now(), end - 15000), restTotal)}>−15</button>
         <button className="btn" onClick={() => setRest(end + 15000, restTotal + 15)}>+15</button>
         <button className="btn cream" onClick={() => setRest(0, 0)}>Pomiń</button>

@@ -1,16 +1,17 @@
 {
   "name": "setbook",
-  "version": "3.0.0",
+  "version": "3.5.0",
   "description": "GainForm – dziennik i trener siłowy z grywalizacją",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/check-version.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor-community/text-to-speech": "^8.0.2",
     "@capacitor/android": "^8.7.1",
     "@capacitor/app": "^8.1.2",
     "@capacitor/cli": "^8.7.1",
@@ -21,6 +22,7 @@
     "@capacitor/local-notifications": "^8.3.2",
     "@capacitor/share": "^8.0.3",
     "@capgo/capacitor-health": "^8.14.1",
+    "@capgo/capacitor-speech-recognition": "^8.6.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

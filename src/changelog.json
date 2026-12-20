@@ -1,0 +1,97 @@
+[
+  {
+    "version": "3.5.0",
+    "date": "2026-12-20",
+    "title": "Pełna dieta, analiza, droga 66 dni, sezon z motywami",
+    "changes": [
+      "Dieta: pełny ekran z wyborem dnia w tygodniu, posiłki według pory (śniadanie, obiad, kolacja, przekąska) i ręczny wpis z porcjami.",
+      "Dieta: wykres tygodnia dla kalorii, białka, węgli i tłuszczu z linią celu oraz porównanie z poprzednim tygodniem.",
+      "Dieta: własne cele albo przywrócenie sugerowanych, kreator celu w 4 krokach (redukcja, mocna redukcja, czysta masa, masa, rekompozycja, utrzymanie) z czasem dojścia do wagi docelowej.",
+      "Dieta: tygodniowa analiza AI (co idzie dobrze, co poprawić, dwie zamiany).",
+      "Narzędzia: ekran „Sesja zakończona” ze statystykami i nastrojem po sesji, historia każdego narzędzia, seria dni.",
+      "Oddech: odliczanie 3-2-1, licznik oddechów, kroki fazy, wyciszenie głosu, znacznik ostatnio używanej techniki.",
+      "Medytacja: cały tekst sesji do podglądu, skok do zdania i suwak rozmiaru napisów.",
+      "Dziś: zadania w zakładkach Do zrobienia / Zrobione / Pominięte, pomijanie zadania na dziś i 30 dodatkowych zadań z biblioteki (ciało, głowa, nauka, praca, dyscyplina) albo własne.",
+      "Progres → Analiza: typ zawodnika z 7 statystykami (nowe Głowa i Paliwo), czas zainwestowany w tygodniu, wykres wykonanych zadań, najsłabsza statystyka z podpowiedzią.",
+      "Droga 66 dni: siatka dni, rozdziały od Startu do Legendy.",
+      "Trening: na pasku przerwy widać następną serię, na górze licznik serii i postęp każdego ćwiczenia.",
+      "Sezon: przysięga gracza na start miesiąca, pasek do następnej ligi, XP dziennie i motywy kolorów odblokowywane ligami (Stal, Złoto, Lód, Ametyst) oraz poziomem 10 (Krew)."
+    ]
+  },
+  {
+    "version": "3.4.0",
+    "date": "2026-12-20",
+    "title": "Narzędzia: medytacja, oddech, skupienie, dziennik",
+    "changes": [
+      "Nowa zakładka „Narzędzia” na dolnym pasku: medytacja, oddech, trening, skupienie, dieta i dziennik w jednym miejscu.",
+      "Medytacja z głosem po polsku: 4 własne sesje (przed treningiem, regeneracja po treningu, wyciszenie przed snem, szybki reset). Czyta je polski głos telefonu, z napisami, pauzą i przewijaniem zdań.",
+      "Oddech: 4·8, 4·7·8, kwadrat, koherencja i pobudzenie przed treningiem. Animowana kula, podpowiedzi głosem, 1 do 10 minut.",
+      "Skupienie: timer 15/30/45/60 min albo własny, potem przerwa 5/10/15 min, powiadomienie na koniec.",
+      "Dziennik: pytanie dnia, nastrój, wpis tekstem albo głosem, historia i seria dni z wpisem.",
+      "Dźwięki tła generowane w telefonie: deszcz, las, pianino.",
+      "Nowe zadanie dnia „Wycisz głowę” (5 min): oddech i medytacja wpisują je same.",
+      "Polecana sesja na górze dopasowuje się do dnia: po treningu regeneracja, wieczorem sen, w innym wypadku skupienie przed treningiem."
+    ]
+  },
+  {
+    "version": "3.3.0",
+    "date": "2026-12-20",
+    "title": "Wszystko klikalne i z sensem, numeracja wersji",
+    "changes": [
+      "Nowa sekcja „Dzisiejsza dieta” zamiast „Zjedz białko”: zdjęcie talerza (📷), notatka głosowa (🎤) albo wpis (✍️). AI Gemini liczy kcal, białko, węglowodany i tłuszcze, pokazuje ile to % dziennej normy i dodaje posiłek do dnia.",
+      "Klucz AI (darmowy z Google AI Studio) ustawiasz w Profil → AI do diety. Zostaje tylko w telefonie i nie trafia do kopii.",
+      "Numer wersji w formacie MAJOR.MINOR.PATCH i ta lista zmian w Profilu",
+      "Kroki tylko z zegarka (Health Connect): nie da się ich wpisać ręcznie, można zmienić tylko cel",
+      "Plan domowy obok A/B: gotowy „Dom A/B” pod drążek 3w1, poręcze, podstawkę do pompek, sztangę łamaną 2×5 kg i gumy; dni z 🏠 są na ekranie Dziś",
+      "Panel zamyka się gestem z listy tylko wtedy, gdy lista stoi na samej górze",
+      "„🏠 Dopasuj do domu” przy każdym planie: podmienia ćwiczenia na wykonalne w domu (talerze w plecaku, sztanga łamana, gumy, drążek, poręcze); nowe podciąganie z talerzem 5 kg na gumie przy kolanach",
+      "Przycisk „⏱ Czas treningu” zamiast 60/75/90: wybierasz 45–120 min i widzisz, ile ćwiczeń wejdzie",
+      "Dziś: 🔥 i ❄ prowadzą do serii w Lidze, LV i karta poziomu do Progresu",
+      "Ćwiczenia z planu otwierają kartę ćwiczenia: stickman, technika, rekord, 1RM i historia",
+      "Misje mówią, ile zostało; usunięta plakietka rangi, która dublowała poziom",
+      "Progres: kafelki prowadzą do historii i tonażu, nowa lista wszystkich rekordów",
+      "Progres: objętość i regeneracja w jednej liście partii, z kartą partii i podpowiedzią",
+      "Liga: porównanie „Ty vs kumpel”, poziomy siły otwierają dany bój",
+      "Cel tygodniowy i treningi w tygodniu w profilu to teraz jedno ustawienie"
+    ]
+  },
+  {
+    "version": "3.2.0",
+    "date": "2026-12-20",
+    "title": "Poziom z treningów, seria dni, stickman na listach",
+    "changes": [
+      "Poziom (LV) liczony tylko z treningów z całej kariery",
+      "🔥 Seria to dni z rzędu w planie; dłuższą przerwę ratuje ❄ zamrożenie (1 na miesiąc)",
+      "Woda: 40 ml na kg masy ciała, cel zmienia się razem z wagą",
+      "Miniatury ćwiczeń na listach pokazują stickmana danego ćwiczenia",
+      "Panele zamykają się przeciągnięciem w dół, z animacją",
+      "„Zrobione” tylko przy dniu, który faktycznie dziś zrobiłeś"
+    ]
+  },
+  {
+    "version": "3.1.0",
+    "date": "2026-12-20",
+    "title": "Ranking świata, misje i stickman",
+    "changes": [
+      "Ranking świata: przysiad, wyciskanie i martwy na tle prawdziwych ludzi (FitnessVolt, OpenPowerlifting)",
+      "Misje tygodnia z XP",
+      "Przycisk „Słabszy dzień”: krótszy i lżejszy trening",
+      "Baner „Nowa wersja” i sprawdzanie aktualizacji w Profilu",
+      "Eksport treningów do analizy AI",
+      "Animowany stickman pokazuje ruch każdego ćwiczenia podczas treningu"
+    ]
+  },
+  {
+    "version": "3.0.0",
+    "date": "2026-12-20",
+    "title": "GainForm: aplikacja zbudowana od nowa",
+    "changes": [
+      "Nowa nazwa GainForm i logo na ikonie, w powiadomieniach i w aplikacji",
+      "Gotowe plany (w tym A/B) i własne plany, ponad 200 ćwiczeń",
+      "Puste serie podpowiadają ciężar, ale nic nie wpisują same",
+      "Woda, kroki, sen, białko, nawyki i Health Connect",
+      "Liga ze znajomymi przez kody, poziomy siły, odznaki",
+      "Stare treningi przeniesione automatycznie, nic nie ginie"
+    ]
+  }
+]
