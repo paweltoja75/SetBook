@@ -1,0 +1,56 @@
+[
+  {
+    "version": "3.3.0",
+    "date": "2026-12-20",
+    "title": "Wszystko klikalne i z sensem, numeracja wersji",
+    "changes": [
+      "Numer wersji w formacie MAJOR.MINOR.PATCH i ta lista zmian w Profilu",
+      "Dziś: 🔥 i ❄ prowadzą do serii w Lidze, LV i karta poziomu do Progresu",
+      "Ćwiczenia z planu otwierają kartę ćwiczenia: stickman, technika, rekord, 1RM i historia",
+      "Misje mówią, ile zostało; usunięta plakietka rangi, która dublowała poziom",
+      "Progres: kafelki prowadzą do historii i tonażu, nowa lista wszystkich rekordów",
+      "Progres: objętość i regeneracja w jednej liście partii, z kartą partii i podpowiedzią",
+      "Liga: porównanie „Ty vs kumpel”, poziomy siły otwierają dany bój",
+      "Cel tygodniowy i treningi w tygodniu w profilu to teraz jedno ustawienie"
+    ]
+  },
+  {
+    "version": "3.2.0",
+    "date": "2026-12-20",
+    "title": "Poziom z treningów, seria dni, stickman na listach",
+    "changes": [
+      "Poziom (LV) liczony tylko z treningów z całej kariery",
+      "🔥 Seria to dni z rzędu w planie; dłuższą przerwę ratuje ❄ zamrożenie (1 na miesiąc)",
+      "Woda: 40 ml na kg masy ciała, cel zmienia się razem z wagą",
+      "Miniatury ćwiczeń na listach pokazują stickmana danego ćwiczenia",
+      "Panele zamykają się przeciągnięciem w dół, z animacją",
+      "„Zrobione” tylko przy dniu, który faktycznie dziś zrobiłeś"
+    ]
+  },
+  {
+    "version": "3.1.0",
+    "date": "2026-12-20",
+    "title": "Ranking świata, misje i stickman",
+    "changes": [
+      "Ranking świata: przysiad, wyciskanie i martwy na tle prawdziwych ludzi (FitnessVolt, OpenPowerlifting)",
+      "Misje tygodnia z XP",
+      "Przycisk „Słabszy dzień”: krótszy i lżejszy trening",
+      "Baner „Nowa wersja” i sprawdzanie aktualizacji w Profilu",
+      "Eksport treningów do analizy AI",
+      "Animowany stickman pokazuje ruch każdego ćwiczenia podczas treningu"
+    ]
+  },
+  {
+    "version": "3.0.0",
+    "date": "2026-12-20",
+    "title": "GainForm: aplikacja zbudowana od nowa",
+    "changes": [
+      "Nowa nazwa GainForm i logo na ikonie, w powiadomieniach i w aplikacji",
+      "Gotowe plany (w tym A/B) i własne plany, ponad 200 ćwiczeń",
+      "Puste serie podpowiadają ciężar, ale nic nie wpisują same",
+      "Woda, kroki, sen, białko, nawyki i Health Connect",
+      "Liga ze znajomymi przez kody, poziomy siły, odznaki",
+      "Stare treningi przeniesione automatycznie, nic nie ginie"
+    ]
+  }
+]

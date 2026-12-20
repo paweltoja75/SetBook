@@ -266,3 +266,8 @@ label.f { display: block; font-size: 11px; font-weight: 800; color: var(--muted)
 .stats4.tap > div:active, .tap-row:active, .clickable:active { opacity: .7; }
 button.chip { font: inherit; font-size: 12px; font-weight: 800; color: var(--cream); cursor: pointer; }
 button.chip.or { color: var(--or2); }
+.changelog summary { cursor: pointer; list-style: none; }
+.changelog summary::-webkit-details-marker { display: none; }
+.changelog summary b { color: var(--or); margin-right: 6px; }
+.changelog ul { margin: 8px 0 2px; padding-left: 18px; color: var(--text); }
+.changelog li { margin: 4px 0; }

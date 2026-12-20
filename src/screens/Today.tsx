@@ -75,7 +75,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
 
       {isNewer(upd) && <div className="arc" style={{ borderColor: 'var(--or)' }} onClick={() => window.open(APK_URL, '_blank')}>
         <span style={{ fontSize: 22 }}>⬇️</span>
-        <div className="grow"><div className="t">NOWA WERSJA GAINFORM</div><div className="s">Build {upd!.build} jest gotowy. Dotknij, aby pobrać i zainstalować na obecną wersję. Dane zostają.</div></div>
+        <div className="grow"><div className="t">NOWA WERSJA GAINFORM</div><div className="s">Wersja {upd!.version || 'nowa'} (build {upd!.build}) jest gotowa. Dotknij, aby pobrać i zainstalować na obecną wersję. Dane zostają. Co nowego: Profil → Co nowego.</div></div>
       </div>}
 
       <div className="arc" onClick={() => go('badges')}>

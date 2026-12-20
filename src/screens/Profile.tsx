@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { useStore, update, getState, uid } from '../store';
 import type { Profile as P, Quest } from '../types';
 import { aiExport } from '../logic/aiExport';
-import { checkUpdate, isNewer, APK_URL, CURRENT_VERSION } from '../logic/update';
+import { CURRENT_BUILD, checkUpdate, isNewer, APK_URL, CURRENT_VERSION } from '../logic/update';
+import CHANGELOG from '../changelog.json';
 import { csvExport, exportJson, importText, refreshReminders, backupNow } from '../logic/ops';
 import { dailyTargets } from '../logic/nutrition';
 import { e1rm, fmt } from '../logic/training';
@@ -91,7 +92,15 @@ export default function Profile() {
       <p className="tiny muted mt8">Wczytanie kopii łączy dane: treningi z kopii i z telefonu zostają. Obsługuje też pliki ze starej wersji aplikacji.</p>
       <p className="tiny muted">„Do analizy AI” tworzy plik z Twoimi treningami. Wyślij go do Claude lub innego asystenta i poproś o ocenę planu.</p>
       <div className="sec-title">Aktualizacje</div>
-      <div className="set-row"><div className="t">Wersja {CURRENT_VERSION}<div className="s">Nowa wersja instaluje się na starą, dane zostają.</div></div><button className="btn" onClick={async () => { const u = await checkUpdate(true); if (isNewer(u)) window.open(APK_URL, '_blank'); else toast(u ? 'Masz najnowszą wersję' : 'Nie udało się sprawdzić'); }}>Sprawdź</button></div>
+      <div className="set-row"><div className="t">Wersja {CURRENT_VERSION}{CURRENT_BUILD ? ` · build ${CURRENT_BUILD}` : ''}<div className="s">Nowa wersja instaluje się na starą, dane zostają.</div></div><button className="btn" onClick={async () => { const u = await checkUpdate(true); if (isNewer(u)) window.open(APK_URL, '_blank'); else toast(u ? 'Masz najnowszą wersję' : 'Nie udało się sprawdzić'); }}>Sprawdź</button></div>
+      <div className="sec-title">Co nowego</div>
+      <div className="tiny muted mb8">Numer wersji: MAJOR.MINOR.PATCH. Pierwsza cyfra rośnie przy przebudowie aplikacji, druga przy nowych funkcjach, trzecia przy samych poprawkach.</div>
+      {CHANGELOG.map((e, i) => (
+        <details key={e.version} className="card tight changelog" open={i === 0}>
+          <summary><b>{e.version}</b>{e.version === CURRENT_VERSION && <span className="badge-mini">masz tę</span>} <span className="small">{e.title}</span><div className="tiny muted">{new Date(e.date + 'T12:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })}</div></summary>
+          <ul className="small">{e.changes.map(c => <li key={c}>{c}</li>)}</ul>
+        </details>
+      ))}
       <button className="btn ghost block muted mt8" onClick={() => setSheet('reset')}>Zacznij od nowa…</button>
       <div className="center mt16" style={{ opacity: .9 }}><div style={{ display: 'inline-block' }}><Logo size={72} /></div><div className="tiny muted mt8">GainForm · zrobione dla siebie i kumpli 💪</div></div>
 
