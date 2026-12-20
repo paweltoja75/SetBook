@@ -1,0 +1,136 @@
+import type { Exercise } from './data/exercises';
+
+export type SetType = 'warmup' | 'work' | 'drop' | 'failure';
+
+export interface SetEntry {
+  id: string;
+  w?: number;      // kg (dla weighted_bw: dociążenie, dla assisted: odciążenie)
+  reps?: number;
+  sec?: number;    // ćwiczenia na czas
+  km?: number;     // cardio
+  rir?: number;    // zapas powtórzeń (opcjonalnie)
+  type: SetType;
+  done: boolean;
+}
+
+export interface ExerciseLog {
+  id: string;
+  exerciseId: string;
+  sets: SetEntry[];
+  note?: string;
+  target?: { sets: number; repMin: number; repMax: number };
+}
+
+export interface Workout {
+  id: string;
+  date: string;            // YYYY-MM-DD (lokalnie)
+  name: string;
+  planId?: string;
+  dayId?: string;
+  startedAt?: number;
+  finishedAt?: number;
+  minutes?: number;
+  notes?: string;
+  exercises: ExerciseLog[];
+  legacy?: boolean;        // przeniesione ze starej wersji
+}
+
+export interface PlanExercise {
+  exerciseId: string;
+  sets: number;
+  repMin: number;
+  repMax: number;
+  priority: 'req' | 'opt';
+  restSec?: number;
+}
+
+export interface PlanDay {
+  id: string;
+  name: string;
+  exercises: PlanExercise[];
+}
+
+export interface Plan {
+  id: string;
+  name: string;
+  description?: string;
+  days: PlanDay[];
+  preset?: boolean;
+}
+
+export interface Quest {
+  id: string;
+  title: string;
+  icon: string;
+  target: number;
+  unit: string;
+  step: number;
+  xp: number;
+  active: boolean;
+}
+
+export interface Profile {
+  name: string;
+  sex: 'm' | 'k';
+  age?: number;
+  weight?: number;
+  height?: number;
+  goal: 'sila' | 'masa' | 'redukcja' | 'forma';
+  experience: 'poczatkujacy' | 'sredni' | 'zaawansowany';
+  daysPerWeek: number;
+  minutes: number;
+  place: 'silownia' | 'dom' | 'kalistenika';
+  activity: 'siedzaca' | 'mieszana' | 'fizyczna';
+  targetWeight?: number;
+  equipment: string[];
+  injuries: string[];
+  priorities: string[];
+  sleepAvg?: number;
+  diet: 'brak' | 'wege' | 'keto' | 'inne';
+}
+
+export interface Settings {
+  restSec: number;
+  autoRest: boolean;
+  vibrate: boolean;
+  remindersOn: boolean;
+  reminderTime: string;
+  weeklyTarget: number;
+  showRir: boolean;
+  compact: boolean;
+  lastBackupAt?: number;
+}
+
+export interface GameState {
+  freezes: number;
+  freezeUsedWeeks: string[];
+  lastFreezeGrantMonth?: string;
+  seenBadges: string[];
+}
+
+export interface AppState {
+  version: 3;
+  onboarded: boolean;
+  profile: Profile;
+  settings: Settings;
+  workouts: Workout[];
+  plans: Plan[];
+  activePlanId: string;
+  customExercises: Exercise[];
+  quests: Quest[];
+  questLog: Record<string, Record<string, number>>; // data → questId → wartość
+  body: { date: string; weight: number }[];
+  game: GameState;
+  activeWorkoutId?: string;
+  friends: Friend[];
+  health: { connected: boolean; today?: { steps?: number; sleepH?: number; restingHr?: number; weight?: number; activeKcal?: number; waterL?: number; proteinG?: number; fetchedAt: number } };
+}
+
+/** Wyniki znajomego wczytane z kodu (liga bez serwera). */
+export interface FriendCard {
+  v: 1; id: string; name: string; at: number; week: string;
+  level: number; xp: number; weekXp: number; weekSessions: number; weekTonnage: number;
+  streak: number; sessions: number; prs: number; tonnage: number; cls: string;
+  best: Record<string, number>; strength?: number;
+}
+export interface Friend { card: FriendCard; importedAt: number }

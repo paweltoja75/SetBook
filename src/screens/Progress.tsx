@@ -1,0 +1,166 @@
+import { useMemo, useState } from 'react';
+import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } from '../store';
+import { computeGame, weekKey, mondayOf } from '../logic/game';
+import { best1RM, bestMetric, exerciseHistory, fmt, fmtTon, metricLabel, recoveryMap, setLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
+import { MUSCLE_LABEL, type Muscle } from '../data/exercises';
+import { Art, BarChart, LineChart, MUSCLE_GRAD, NumInput, Sheet, toast } from '../ui/common';
+import { deleteWorkout } from '../logic/ops';
+import { healthSaveWeight } from '../health';
+import type { Workout } from '../types';
+
+const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const short = (d: string) => { const x = parseDate(d); return x.getDate() + ' ' + MONTHS[x.getMonth()]; };
+
+export default function Progress() {
+  const st = useStore(s => s);
+  const g = useMemo(() => computeGame(st), [st]);
+  const ws = useMemo(() => finishedWorkouts(st).slice().sort((a, b) => b.date.localeCompare(a.date)), [st]);
+  const [ex, setEx] = useState<string>('');
+  const [open, setOpen] = useState<Workout | null>(null);
+  const [hist, setHist] = useState<string | null>(null);
+  const [weight, setWeight] = useState<number | undefined>(undefined);
+  const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const bw = st.profile.weight || 75;
+
+  const used = useMemo(() => {
+    const cnt = new Map<string, number>();
+    ws.forEach(w => w.exercises.forEach(e => cnt.set(e.exerciseId, (cnt.get(e.exerciseId) || 0) + 1)));
+    return Array.from(cnt.entries()).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  }, [ws]);
+  const sel = ex || used[0] || '';
+  const selEx = sel ? getExercise(sel) : undefined;
+  const series = useMemo(() => sel ? exerciseHistory(st, sel).slice().reverse().map(h => ({ x: short(h.date), y: selEx && (selEx.kind === 'weight' || selEx.kind === 'weighted_bw') ? best1RM(selEx, h.sets, bw) : bestMetric(selEx!, h.sets) })).filter(p => p.y > 0) : [], [st, sel]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const weeks = useMemo(() => {
+    const out: { label: string; value: number; hi?: boolean }[] = [];
+    const mon = mondayOf(new Date());
+    for (let i = 7; i >= 0; i--) {
+      const d = new Date(mon); d.setDate(d.getDate() - i * 7);
+      const k = weekKey(d);
+      const ton = ws.filter(w => weekKey(parseDate(w.date)) === k).reduce((s, w) => s + workoutTonnage(w, st), 0);
+      out.push({ label: d.getDate() + '.' + (d.getMonth() + 1), value: Math.round(ton / 100) / 10, hi: i === 0 });
+    }
+    return out;
+  }, [ws, st]);
+
+  const vol = useMemo(() => weeklySetsPerMuscle(st), [st]);
+  const rec = useMemo(() => recoveryMap(st), [st]);
+  const muscles: Muscle[] = ['klatka', 'plecy', 'barki', 'biceps', 'triceps', 'brzuch', 'czworoglowe', 'dwuglowe', 'posladki', 'lydki', 'kaptury', 'przedramiona'];
+  const days = new Set(ws.map(w => w.date));
+  const first = (month.getDay() + 6) % 7;
+  const dim = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const avgMin = ws.filter(w => w.minutes && w.minutes < 300).reduce((s, w, _i, a) => s + (w.minutes || 0) / a.length, 0);
+
+  return (
+    <>
+      <div className="topbar"><h1 className="h2 display">Progres</h1></div>
+
+      <div className="panel">
+        <div className="row"><span style={{ fontSize: 34 }}>{g.cls.icon}</span><div><div className="mono tiny or">TWÓJ TYP ZAWODNIKA</div><div className="display h3">{g.cls.name}</div></div></div>
+        <p className="small muted">{g.cls.why}</p>
+        {g.attrs.map(a => <div key={a.key} className="attr"><span className="k">{a.key}</span><span className="n">{a.name}<div className="tiny muted">{a.hint}</div></span><span className="v display">{a.value}</span></div>)}
+      </div>
+
+      <div className="stats4">
+        <div><b>{g.sessions}</b><small>treningów</small></div><div><b>{fmtTon(g.totalTonnage)}</b><small>tonaż</small></div>
+        <div><b>{g.prs}</b><small>rekordów</small></div><div><b>{Math.round(avgMin) || '–'}</b><small>śr. min</small></div>
+      </div>
+
+      <div className="sec-title">Siła w czasie</div>
+      <div className="card">
+        {used.length ? <>
+          <div className="pills mb8">{used.slice(0, 12).map(id => <button key={id} className={'pill' + (id === sel ? ' on' : '')} onClick={() => setEx(id)}>{getExercise(id).name.split(' (')[0]}</button>)}</div>
+          <div className="tiny muted mb8">{selEx && (selEx.kind === 'weight' || selEx.kind === 'weighted_bw') ? 'Szacowany 1RM (kg) z najlepszej serii' : 'Najlepszy wynik w sesji'}</div>
+          <LineChart points={series} unit={selEx?.kind === 'bodyweight' ? '' : ' kg'} />
+          <button className="btn block mt8" onClick={() => setHist(sel)}>Historia: {selEx?.name}</button>
+        </> : <div className="muted small">Wykresy pojawią się po pierwszym treningu.</div>}
+      </div>
+
+      <div className="sec-title">Tonaż tygodniowy (t)</div>
+      <div className="card"><BarChart bars={weeks} /></div>
+
+      <div className="sec-title">Objętość w tym tygodniu</div>
+      <div className="card">
+        <div className="tiny muted mb8">Serie robocze na partię. Dla wzrostu mięśni celuj w 10–20 serii tygodniowo.</div>
+        {muscles.map(m => { const v = Math.round(vol[m] || 0); return <div key={m} className="row small" style={{ padding: '3px 0' }}><span style={{ width: 96 }}>{MUSCLE_LABEL[m]}</span><div className="grow" style={{ height: 8, background: '#26262a', borderRadius: 4, overflow: 'hidden' }}><div style={{ width: Math.min(100, v / 20 * 100) + '%', height: '100%', background: v >= 10 ? 'var(--green)' : 'var(--or)' }} /></div><b style={{ width: 28, textAlign: 'right' }}>{v}</b></div>; })}
+      </div>
+
+      <div className="sec-title">Regeneracja mięśni</div>
+      <div className="body-map">{muscles.map(m => { const r = rec[m]; const c = r >= 85 ? 'var(--green)' : r >= 55 ? '#e0b000' : 'var(--red)'; return <div key={m} style={{ borderColor: c }}><span className="muted">{MUSCLE_LABEL[m]}</span><b style={{ color: c }}>{r}%</b></div>; })}</div>
+
+      <div className="sec-title">Masa ciała</div>
+      <div className="card">
+        <LineChart points={st.body.slice(-30).map(b => ({ x: short(b.date), y: b.weight }))} unit=" kg" />
+        <div className="row mt8">
+          <NumInput value={weight} onChange={setWeight} placeholder={st.profile.weight ? fmt(st.profile.weight) + ' kg' : 'Waga dziś (kg)'} />
+          <button className="btn or" onClick={() => {
+            if (!weight) return;
+            const d = todayStr();
+            update(s => { s.body = s.body.filter(b => b.date !== d); s.body.push({ date: d, weight }); s.body.sort((a, b) => a.date.localeCompare(b.date)); s.profile.weight = weight; });
+            if (st.health.connected) healthSaveWeight(weight);
+            setWeight(undefined); toast('Zapisano wagę');
+          }}>Zapisz</button>
+        </div>
+        {st.profile.targetWeight && st.profile.weight && <div className="small muted mt8">Cel: {fmt(st.profile.targetWeight)} kg · zostało {fmt(Math.abs(st.profile.targetWeight - st.profile.weight))} kg</div>}
+      </div>
+
+      <div className="sec-title">Kalendarz</div>
+      <div className="card">
+        <div className="between mb8">
+          <button className="btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
+          <b>{['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'][month.getMonth()]} {month.getFullYear()}</b>
+          <button className="btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button>
+        </div>
+        <div className="cal">
+          {['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'].map(d => <div key={d} className="empty tiny">{d}</div>)}
+          {Array.from({ length: first }, (_, i) => <div key={'e' + i} className="empty" />)}
+          {Array.from({ length: dim }, (_, i) => { const ds = todayStr(new Date(month.getFullYear(), month.getMonth(), i + 1)); return <div key={ds} className={(days.has(ds) ? 'on ' : '') + (ds === todayStr() ? 'today' : '')} onClick={() => { const w = ws.find(x => x.date === ds); if (w) setOpen(w); }}>{i + 1}</div>; })}
+        </div>
+      </div>
+
+      <div className="sec-title">Historia treningów</div>
+      {ws.slice(0, 60).map(w => (
+        <div key={w.id} className="li" onClick={() => setOpen(w)}>
+          <div className="ico" style={{ background: '#2a1407', fontSize: 13, fontWeight: 900, color: 'var(--or2)' }}>{parseDate(w.date).getDate()}<br /></div>
+          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {fmtTon(workoutTonnage(w, st))}{w.minutes ? ' · ' + w.minutes + ' min' : ''}</div></div>
+        </div>
+      ))}
+      {!ws.length && <div className="card muted small">Tu pojawią się Twoje treningi.</div>}
+
+      {open && <Sheet onClose={() => setOpen(null)} title={open.name + ' · ' + short(open.date)}>
+        <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.minutes ? ' · ' + open.minutes + ' min' : ''}{open.legacy ? ' · ze starej wersji' : ''}</div>
+        {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><div className={'ico ' + MUSCLE_GRAD[x.muscle]}><Art k={x.muscle} size={30} /></div><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(x, s)).join(' · ')}</div></div></div>; })}
+        {open.notes && <div className="card small mt8">📝 {open.notes}</div>}
+        <DeleteButton onDelete={() => { deleteWorkout(open.id); setOpen(null); toast('Usunięto trening'); }} />
+      </Sheet>}
+      {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
+    </>
+  );
+}
+
+function DeleteButton({ onDelete }: { onDelete: () => void }) {
+  const [sure, setSure] = useState(false);
+  return sure ? <button className="btn danger block mt12" onClick={onDelete}>Na pewno usuń ten trening</button> : <button className="btn ghost block mt12 muted" onClick={() => setSure(true)}>Usuń trening…</button>;
+}
+
+export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => void }) {
+  const st = useStore(s => s);
+  const ex = getExercise(id, st);
+  const h = exerciseHistory(st, id);
+  const bw = st.profile.weight || 75;
+  const best = h.reduce((m, x) => Math.max(m, bestMetric(ex, x.sets)), -Infinity);
+  const best1 = h.reduce((m, x) => Math.max(m, best1RM(ex, x.sets, bw)), 0);
+  return (
+    <Sheet onClose={onClose} title={ex.name}>
+      <div className="muted small">{MUSCLE_LABEL[ex.muscle]}{ex.tip ? ' · ' + ex.tip : ''}</div>
+      <div className="stats3 mt12">
+        <div><b>{h.length ? metricLabel(ex, best) : '–'}</b><small>rekord</small></div>
+        <div><b>{best1 ? fmt(best1) : '–'}</b><small>szac. 1RM</small></div>
+        <div><b>{h.length}</b><small>sesji</small></div>
+      </div>
+      <div className="mt12"><LineChart points={h.slice().reverse().map(x => ({ x: short(x.date), y: ex.kind === 'weight' || ex.kind === 'weighted_bw' ? best1RM(ex, x.sets, bw) : bestMetric(ex, x.sets) }))} /></div>
+      {h.map(x => <div key={x.workoutId} className="li"><div className="grow"><div className="t">{short(x.date)}</div><div className="s">{x.sets.map(s => (s.type === 'warmup' ? 'R ' : '') + setLabel(ex, s)).join(' · ')}</div></div></div>)}
+      {!h.length && <div className="muted small mt12">Jeszcze nie robiłeś tego ćwiczenia.</div>}
+    </Sheet>
+  );
+}

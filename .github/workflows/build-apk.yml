@@ -22,20 +22,20 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Choose signing key
         id: key
         run: |
           if [ -n "$SETBOOK_KEY_PASSWORD" ]; then
             echo "SETBOOK_KEYSTORE=$GITHUB_WORKSPACE/android-signing/setbook-release.p12" >> "$GITHUB_ENV"
-            echo "name=Dziennik-Treningowy-APK" >> "$GITHUB_OUTPUT"
+            echo "name=GainForm-APK" >> "$GITHUB_OUTPUT"
           else
             if [ "${GITHUB_REF_NAME}" = "main" ] || [ "${GITHUB_REF_NAME}" = "master" ]; then
               echo "::error::Brak sekretu SETBOOK_KEY_PASSWORD. Dodaj go w Settings > Secrets and variables > Actions."
@@ -49,20 +49,25 @@ jobs:
             echo "name=TEST-NIE-INSTALUJ-APK" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install dependencies & create Android project
+      - name: Install dependencies, build app & create Android project
         run: |
           npm install
+          npm run build
           npx cap add android
+          # Health Connect wymaga Androida 8.0+ (API 26)
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 26/' android/variables.gradle
+          grep -n "minSdkVersion\|compileSdkVersion\|targetSdkVersion" android/variables.gradle
           npx cap sync android
+          ls android/app/src/main/assets/public/privacypolicy.html
 
-      - name: Notification icon and permissions
+      - name: App icons, notification icon and permissions
         run: |
-          mkdir -p android/app/src/main/res/drawable
-          cat > android/app/src/main/res/drawable/ic_stat_setbook.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-            <path android:fillColor="#FFFFFFFF" android:pathData="M2,10h2v4H2zM20,10h2v4h-2zM5,7h3v10H5zM16,7h3v10h-3zM8,11h8v2H8z"/>
-          </vector>
-          EOF
+          # logo GainForm: ikony aplikacji, ikona powiadomień, ekran startowy
+          RES=android/app/src/main/res
+          cp -r android-res/mipmap-* android-res/drawable-* "$RES/"
+          find "$RES" -name 'splash.png' -exec cp android-res/splash.png {} \;
+          if [ -f "$RES/values/ic_launcher_background.xml" ]; then sed -i 's/#FFFFFF/#000000/I' "$RES/values/ic_launcher_background.xml"; fi
+          ls "$RES"/mipmap-xxxhdpi "$RES"/drawable-xxxhdpi
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n\n    <application#' android/app/src/main/AndroidManifest.xml
           grep -n "uses-permission" android/app/src/main/AndroidManifest.xml
 
@@ -82,7 +87,7 @@ jobs:
               }
               defaultConfig {
                   versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
-                  versionName System.getenv("VERSION_NAME") ?: "2.0"
+                  versionName System.getenv("VERSION_NAME") ?: "3.0"
               }
               buildTypes {
                   release {
@@ -98,10 +103,10 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/SetBook-${VERSION_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/GainForm-${VERSION_NAME}.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.key.outputs.name }}
-          path: SetBook-*.apk
+          path: GainForm-*.apk

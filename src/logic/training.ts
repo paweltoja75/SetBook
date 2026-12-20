@@ -1,0 +1,242 @@
+import type { AppState, Workout, SetEntry, PlanExercise, Plan, PlanDay } from '../types';
+import { getExercise, finishedWorkouts, parseDate, todayStr } from '../store';
+import type { Exercise, Muscle } from '../data/exercises';
+
+export const e1rm = (w: number, reps: number) => (w <= 0 || reps <= 0) ? 0 : reps === 1 ? w : Math.round(w * (1 + reps / 30) * 10) / 10;
+export const fmt = (n: number | undefined, d = 1) => n === undefined || isNaN(n) ? '–' : (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
+export const fmtTon = (kg: number) => kg >= 1000 ? fmt(kg / 1000, 1) + ' t' : Math.round(kg) + ' kg';
+export const isCounted = (s: SetEntry) => s.done && s.type !== 'warmup';
+
+/** Efektywny ciężar serii do tonażu i rekordów (masa ciała + dociążenie / − odciążenie). */
+export function effectiveLoad(ex: Exercise, s: SetEntry, bodyweight: number): number {
+  const w = s.w || 0;
+  if (ex.kind === 'weight') return w;
+  if (ex.kind === 'weighted_bw') return bodyweight + w;
+  if (ex.kind === 'assisted') return Math.max(0, bodyweight - w);
+  if (ex.kind === 'bodyweight') return bodyweight * (ex.muscle === 'klatka' ? 0.65 : 1) + w;
+  return 0;
+}
+
+export function setTonnage(ex: Exercise, s: SetEntry, bw: number) {
+  // Tonaż = ciężar zewnętrzny × powtórzenia (jak w starej wersji i w Strong/Hevy); masa ciała się nie dolicza.
+  void bw;
+  if (!s.done || ex.kind === 'time' || ex.kind === 'cardio' || ex.kind === 'assisted') return 0;
+  return (s.w || 0) * (s.reps || 0);
+}
+
+export function workoutTonnage(w: Workout, st: AppState) {
+  const bw = st.profile.weight || 75;
+  return w.exercises.reduce((t, el) => { const ex = getExercise(el.exerciseId, st); return t + el.sets.reduce((a, s) => a + setTonnage(ex, s, bw), 0); }, 0);
+}
+
+export interface ExerciseSession { date: string; workoutId: string; sets: SetEntry[] }
+
+export function exerciseHistory(st: AppState, exerciseId: string, beforeDate?: string, excludeWorkoutId?: string): ExerciseSession[] {
+  const out: ExerciseSession[] = [];
+  const ws = finishedWorkouts(st).slice().sort((a, b) => b.date.localeCompare(a.date) || (b.finishedAt || 0) - (a.finishedAt || 0));
+  for (const w of ws) {
+    if (beforeDate && w.date > beforeDate) continue;
+    if (excludeWorkoutId && w.id === excludeWorkoutId) continue;
+    for (const el of w.exercises) {
+      if (el.exerciseId !== exerciseId) continue;
+      const sets = el.sets.filter(s => s.done);
+      if (sets.length) out.push({ date: w.date, workoutId: w.id, sets });
+    }
+  }
+  return out;
+}
+
+/** Główna miara siły ćwiczenia: najlepszy ciężar (weight), dociążenie, powtórzenia lub czas. */
+export function bestMetric(ex: Exercise, sets: SetEntry[]): number {
+  const counted = sets.filter(isCounted);
+  if (!counted.length) return 0;
+  if (ex.kind === 'weight' || ex.kind === 'weighted_bw') return Math.max(...counted.map(s => s.w || 0));
+  if (ex.kind === 'assisted') return -Math.min(...counted.map(s => s.w || 0));
+  if (ex.kind === 'bodyweight') return Math.max(...counted.map(s => s.reps || 0));
+  if (ex.kind === 'time') return Math.max(...counted.map(s => s.sec || 0));
+  return Math.max(...counted.map(s => s.km || 0));
+}
+
+export function best1RM(ex: Exercise, sets: SetEntry[], bw: number) {
+  return Math.max(0, ...sets.filter(isCounted).map(s => e1rm(effectiveLoad(ex, s, bw), s.reps || 0)));
+}
+
+export function personalBest(st: AppState, exerciseId: string, excludeWorkoutId?: string): number {
+  const ex = getExercise(exerciseId, st);
+  let best = -Infinity;
+  exerciseHistory(st, exerciseId, undefined, excludeWorkoutId).forEach(h => { best = Math.max(best, bestMetric(ex, h.sets)); });
+  return best === -Infinity ? NaN : best;
+}
+
+export function metricLabel(ex: Exercise, v: number): string {
+  if (isNaN(v)) return '–';
+  if (ex.kind === 'weight') return fmt(v) + ' kg';
+  if (ex.kind === 'weighted_bw') return '+' + fmt(v) + ' kg';
+  if (ex.kind === 'assisted') return '−' + fmt(-v) + ' kg';
+  if (ex.kind === 'bodyweight') return v + ' powt.';
+  if (ex.kind === 'time') return v + ' s';
+  return fmt(v) + ' km';
+}
+
+export function setLabel(ex: Exercise, s: SetEntry): string {
+  if (ex.kind === 'time') return (s.sec || 0) + ' s';
+  if (ex.kind === 'cardio') return (s.sec ? Math.round(s.sec / 60) + ' min' : '') + (s.km ? ' ' + fmt(s.km) + ' km' : '');
+  if (ex.kind === 'bodyweight') return s.w ? '+' + fmt(s.w) + '×' + (s.reps || 0) : (s.reps || 0) + ' powt.';
+  const w = ex.kind === 'weighted_bw' ? '+' + fmt(s.w || 0) : ex.kind === 'assisted' ? '−' + fmt(s.w || 0) : fmt(s.w || 0);
+  return w + '×' + (s.reps || 0);
+}
+
+// ---------- silnik progresji ----------
+export interface Suggestion { w?: number; reps?: number; sec?: number; kind: 'up' | 'same' | 'down' | 'reps' | 'new'; text: string }
+
+export function increment(ex: Exercise): number {
+  if (ex.equip === 'sztanga' || ex.equip === 'smith') return ex.compound && (ex.muscle === 'czworoglowe' || ex.muscle === 'plecy' || ex.muscle === 'posladki' || ex.muscle === 'dwuglowe') ? 5 : 2.5;
+  if (ex.equip === 'hantle' || ex.equip === 'kettlebell') return 2;
+  if (ex.equip === 'maszyna' || ex.equip === 'wyciag') return ex.compound ? 5 : 2.5;
+  return 2.5;
+}
+
+function workingSets(sets: SetEntry[]): { w: number; sets: SetEntry[] } {
+  const work = sets.filter(s => s.type === 'work' || s.type === 'failure');
+  const cnt = new Map<number, number>();
+  work.forEach(s => cnt.set(s.w || 0, (cnt.get(s.w || 0) || 0) + 1));
+  let bw = 0, bc = 0;
+  cnt.forEach((c, w) => { if (c > bc || (c === bc && w > bw)) { bw = w; bc = c; } });
+  return { w: bw, sets: work.filter(s => (s.w || 0) === bw) };
+}
+
+export function suggest(st: AppState, pe: Pick<PlanExercise, 'exerciseId' | 'sets' | 'repMin' | 'repMax'>, excludeWorkoutId?: string): Suggestion {
+  const ex = getExercise(pe.exerciseId, st);
+  const hist = exerciseHistory(st, pe.exerciseId, undefined, excludeWorkoutId);
+  if (!hist.length) {
+    if (ex.kind === 'time') return { sec: pe.repMin, kind: 'new', text: 'Pierwszy raz: zacznij od ' + pe.repMin + ' s' };
+    if (ex.kind === 'bodyweight') return { reps: pe.repMin, kind: 'new', text: 'Pierwszy raz: ' + pe.repMin + '–' + pe.repMax + ' powt.' };
+    return { reps: pe.repMax, kind: 'new', text: 'Pierwszy raz: dobierz ciężar na ' + pe.repMax + ' powt. z zapasem 2' };
+  }
+  const last = hist[0];
+  if (ex.kind === 'time') {
+    const best = Math.max(...last.sets.map(s => s.sec || 0));
+    const next = best >= pe.repMax ? best + 5 : best + 5;
+    return { sec: next, kind: 'reps', text: 'Ostatnio ' + best + ' s → spróbuj ' + next + ' s' };
+  }
+  if (ex.kind === 'cardio') return { kind: 'same', text: 'Ostatnio: ' + last.sets.map(s => setLabel(ex, s)).join(', ') };
+  if (ex.kind === 'bodyweight') {
+    const work = last.sets.filter(isCounted);
+    const allTop = work.length >= pe.sets && work.every(s => (s.reps || 0) >= pe.repMax);
+    const best = Math.max(0, ...work.map(s => s.reps || 0));
+    if (allTop) return { reps: pe.repMax, kind: 'up', text: 'Wszystkie serie na ' + pe.repMax + ': czas na trudniejszy wariant lub dociążenie' };
+    return { reps: Math.min(pe.repMax, best + 1), kind: 'reps', text: '+1 powtórzenie względem ostatniego razu (' + best + ')' };
+  }
+  const { w, sets } = workingSets(last.sets);
+  const inc = increment(ex);
+  const allTop = sets.length >= pe.sets && sets.every(s => (s.reps || 0) >= pe.repMax);
+  const failed = sets.some(s => (s.reps || 0) < pe.repMin);
+  let failedBefore = false;
+  if (hist[1]) {
+    const prev = workingSets(hist[1].sets);
+    failedBefore = prev.w === w && prev.sets.some(s => (s.reps || 0) < pe.repMin);
+  }
+  const lowRir = sets.some(s => s.rir !== undefined && s.rir <= 0);
+  const highRir = sets.length > 0 && sets.every(s => s.rir !== undefined && s.rir >= 3);
+  if (ex.kind === 'assisted') {
+    if (allTop) return { w: Math.max(0, w - inc), reps: pe.repMin, kind: 'up', text: 'Mniej odciążenia: −' + fmt(inc) + ' kg' };
+    return { w, reps: pe.repMax, kind: 'same', text: 'To samo odciążenie, dobij do ' + pe.sets + '×' + pe.repMax };
+  }
+  if (allTop || highRir) {
+    const nw = Math.round((w + inc) / 0.5) * 0.5;
+    return { w: nw, reps: pe.repMin, kind: 'up', text: '+' + fmt(inc) + ' kg: ostatnio ' + sets.length + '×' + pe.repMax + ' na ' + fmt(w) + ' kg' + (highRir ? ' z dużym zapasem' : '') };
+  }
+  if (failed && (failedBefore || lowRir)) {
+    const nw = Math.max(0, Math.round(w * 0.9 / 2.5) * 2.5);
+    return { w: nw, reps: pe.repMax, kind: 'down', text: 'Lżej o 10%: dwa razy poniżej ' + pe.repMin + ' powt.' };
+  }
+  const best = Math.max(0, ...sets.map(s => s.reps || 0));
+  return { w, reps: Math.min(pe.repMax, Math.max(pe.repMin, best)), kind: 'same', text: 'Ten sam ciężar: dobij do ' + pe.sets + '×' + pe.repMax };
+}
+
+// ---------- rotacja planu ----------
+export function nextDay(st: AppState, plan: Plan): PlanDay {
+  const last = finishedWorkouts(st).filter(w => w.planId === plan.id).sort((a, b) => b.date.localeCompare(a.date) || (b.finishedAt || 0) - (a.finishedAt || 0))[0];
+  if (!last) return plan.days[0];
+  const idx = plan.days.findIndex(d => d.id === last.dayId);
+  return plan.days[(idx + 1) % plan.days.length] || plan.days[0];
+}
+
+/** 60 min = obowiązkowe, 75 = + jedno opcjonalne, 90+ = wszystko */
+export function applyBudget(exs: PlanExercise[], minutes: number): PlanExercise[] {
+  if (minutes >= 90) return exs;
+  const req = exs.filter(e => e.priority === 'req');
+  const opt = exs.filter(e => e.priority === 'opt');
+  if (minutes <= 60) return req.length ? req : exs.slice(0, 4);
+  return req.concat(opt.slice(0, 1));
+}
+
+export function estimateMinutes(exs: PlanExercise[]): number {
+  return Math.round(exs.reduce((t, e) => t + e.sets * ((e.restSec || 120) / 60 + 0.8), 0) + 5);
+}
+
+// ---------- objętość i regeneracja partii ----------
+export const MUSCLE_RECOVERY_H: Record<Muscle, number> = {
+  klatka: 60, plecy: 60, barki: 48, biceps: 48, triceps: 48, przedramiona: 36, brzuch: 36, posladki: 72,
+  czworoglowe: 72, dwuglowe: 72, lydki: 36, kaptury: 48, calosc: 48
+};
+
+/** Procent regeneracji 0–100 dla każdej partii, liczony z serii z ostatnich 7 dni. */
+export function recoveryMap(st: AppState, now = Date.now()): Record<Muscle, number> {
+  const fatigue: Partial<Record<Muscle, number>> = {};
+  finishedWorkouts(st).forEach(w => {
+    const t = w.finishedAt || parseDate(w.date).getTime();
+    const hours = (now - t) / 3.6e6;
+    if (hours > 24 * 7 || hours < 0) return;
+    w.exercises.forEach(el => {
+      const ex = getExercise(el.exerciseId, st);
+      const n = el.sets.filter(isCounted).length;
+      if (!n) return;
+      const add = (m: Muscle, f: number) => {
+        const rec = MUSCLE_RECOVERY_H[m];
+        const left = Math.max(0, 1 - hours / rec);
+        fatigue[m] = (fatigue[m] || 0) + n * f * left * 14;
+      };
+      add(ex.muscle, 1);
+      ex.secondary.forEach(m => add(m, 0.5));
+    });
+  });
+  const out = {} as Record<Muscle, number>;
+  (Object.keys(MUSCLE_RECOVERY_H) as Muscle[]).forEach(m => { out[m] = Math.max(0, Math.round(100 - Math.min(100, fatigue[m] || 0))); });
+  return out;
+}
+
+/** Serie robocze na partię w bieżącym tygodniu (pn–nd). */
+export function weeklySetsPerMuscle(st: AppState, ref = new Date()): Record<string, number> {
+  const mon = new Date(ref); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  const from = todayStr(mon);
+  const out: Record<string, number> = {};
+  finishedWorkouts(st).filter(w => w.date >= from).forEach(w => w.exercises.forEach(el => {
+    const ex = getExercise(el.exerciseId, st);
+    const n = el.sets.filter(isCounted).length;
+    out[ex.muscle] = (out[ex.muscle] || 0) + n;
+    ex.secondary.forEach(m => { out[m] = (out[m] || 0) + n * 0.5; });
+  }));
+  return out;
+}
+
+export function platesFor(total: number, bar: number, plates = [25, 20, 15, 10, 5, 2.5, 1.25]) {
+  let side = (total - bar) / 2;
+  if (side < 0) return null;
+  const out: number[] = [];
+  plates.forEach(p => { while (side >= p - 1e-9) { out.push(p); side -= p; } });
+  return { out, rest: Math.round(side * 100) / 100 };
+}
+
+export function warmupSets(workW: number, ex: Exercise): { w: number; reps: number }[] {
+  if (ex.kind !== 'weight' || workW < 20) return [];
+  const bar = ex.equip === 'sztanga' ? 20 : 0;
+  const step = ex.equip === 'hantle' ? 2 : 2.5;
+  const res: { w: number; reps: number }[] = [];
+  if (bar && workW > 40) res.push({ w: bar, reps: 10 });
+  [[0.4, 8], [0.6, 5], [0.8, 3], [0.9, 1]].forEach(([p, r]) => {
+    const w = Math.round(workW * p / step) * step;
+    if (w > (res[res.length - 1]?.w || 0) && w < workW && w >= (bar || 2)) res.push({ w, reps: r });
+  });
+  return workW < 50 ? res.slice(-2) : res;
+}

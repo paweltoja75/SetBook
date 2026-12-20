@@ -1,0 +1,191 @@
+import { useRef, useState } from 'react';
+import { useStore, update, getState, uid } from '../store';
+import type { Profile as P, Quest } from '../types';
+import { csvExport, exportJson, importText, refreshReminders, backupNow } from '../logic/ops';
+import { dailyTargets } from '../logic/nutrition';
+import { e1rm, fmt } from '../logic/training';
+import { copyText, saveOrShare, isNative } from '../native';
+import { healthAvailable, healthConnect, healthOpenSettings } from '../health';
+import { syncHealth } from '../App';
+import { I, Logo, NumInput, Sheet, Stepper, Toggle, toast } from '../ui/common';
+import { PlatesSheet } from './Workout';
+
+export default function Profile() {
+  const st = useStore(s => s);
+  const p = st.profile, s = st.settings;
+  const [sheet, setSheet] = useState<null | 'profile' | 'quests' | 'paste' | '1rm' | 'plates' | 'kcal' | 'reset'>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const setS = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => update(x => { x.settings[k] = v; });
+  const t = dailyTargets(p);
+
+  const connectHealth = async () => {
+    const a = await healthAvailable();
+    if (!a.ok) { toast(a.reason || 'Health Connect niedostępny', 5000); return; }
+    const ok = await healthConnect();
+    update(x => { x.health.connected = ok; });
+    if (ok) { toast('Połączono z Health Connect ⌚'); syncHealth(); } else toast('Nie przyznano dostępu. Możesz to zmienić w ustawieniach Health Connect.', 5000);
+  };
+  const onFile = async (f?: File) => { if (!f) return; const r = importText(await f.text()); toast(r.msg, 4000); };
+  const date = new Date().toISOString().slice(0, 10);
+
+  return (
+    <>
+      <div className="topbar"><h1 className="h2 display">Profil</h1></div>
+      <div className="card" onClick={() => setSheet('profile')}>
+        <div className="between"><div><div className="display h3">{p.name || 'Zawodnik'}</div><div className="small muted">{p.sex === 'k' ? 'Kobieta' : 'Mężczyzna'}{p.age ? ' · ' + p.age + ' lat' : ''}{p.weight ? ' · ' + fmt(p.weight) + ' kg' : ''}{p.height ? ' · ' + p.height + ' cm' : ''}</div></div><span className="chip">{I.edit} Edytuj</span></div>
+        <div className="small mt8">Cel: <b>{{ sila: 'Siła', masa: 'Masa', redukcja: 'Redukcja', forma: 'Forma' }[p.goal]}</b> · {p.daysPerWeek}× w tygodniu · {p.minutes} min · {{ poczatkujacy: 'początkujący', sredni: 'średni', zaawansowany: 'zaawansowany' }[p.experience]}</div>
+        <div className="stats3 mt8"><div><b>{t.kcal}</b><small>kcal</small></div><div><b>{t.protein} g</b><small>białka</small></div><div><b>{t.bmi ?? '–'}</b><small>BMI</small></div></div>
+      </div>
+
+      <div className="sec-title">Zegarek i zdrowie</div>
+      <div className="set-row">
+        <div className="t">⌚ Health Connect<div className="s">{st.health.connected ? `Połączono${st.health.today ? ' · ostatnio ' + new Date(st.health.today.fetchedAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : ''}` : 'Kroki, sen, tętno i waga z zegarka (Samsung, Garmin, Xiaomi, Fitbit…) przez Health Connect'}</div></div>
+        {st.health.connected ? <button className="btn" onClick={() => syncHealth(false)}>Synchronizuj</button> : <button className="btn or" onClick={connectHealth}>Połącz</button>}
+      </div>
+      {st.health.today && <div className="stats4">
+        <div><b>{st.health.today.steps !== undefined ? Math.round(st.health.today.steps / 100) / 10 + 'k' : '–'}</b><small>kroki</small></div>
+        <div><b>{st.health.today.sleepH ?? '–'}</b><small>sen h</small></div>
+        <div><b>{st.health.today.restingHr ?? '–'}</b><small>tętno spocz.</small></div>
+        <div><b>{st.health.today.weight ?? '–'}</b><small>waga</small></div>
+      </div>}
+      {st.health.connected && <div className="row"><button className="btn ghost small" onClick={healthOpenSettings}>Uprawnienia Health Connect</button><button className="btn ghost small" onClick={() => update(x => { x.health.connected = false; })}>Rozłącz</button></div>}
+
+      <div className="sec-title">Zadania dnia (nawyki)</div>
+      <button className="set-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setSheet('quests')}><span className="t">💧 Woda, kroki, sen, białko i własne nawyki<div className="s">{st.quests.filter(q => q.active).length} aktywne · ustaw cele i XP</div></span>{I.next}</button>
+
+      <div className="sec-title">Trening</div>
+      <div className="set-row"><div className="t">Domyślna przerwa<div className="s">gdy plan nie mówi inaczej</div></div><div style={{ width: 150 }}><Stepper value={s.restSec} onChange={v => setS('restSec', Math.max(15, v || 90))} step={15} /></div></div>
+      <div className="set-row"><div className="t">Automatyczny minutnik przerwy<div className="s">startuje po zaliczeniu serii</div></div><Toggle on={s.autoRest} onChange={v => setS('autoRest', v)} /></div>
+      <div className="set-row"><div className="t">Zapas powtórzeń (RIR)<div className="s">ile powtórzeń zostało w baku; lepsze podpowiedzi ciężaru</div></div><Toggle on={s.showRir} onChange={v => setS('showRir', v)} /></div>
+      <div className="set-row"><div className="t">Cel tygodniowy<div className="s">treningów do utrzymania serii</div></div><div style={{ width: 130 }}><Stepper value={s.weeklyTarget} onChange={v => setS('weeklyTarget', Math.min(7, Math.max(1, Math.round(v || 3))))} step={1} /></div></div>
+      <div className="set-row"><div className="t">Wibracje</div><Toggle on={s.vibrate} onChange={v => setS('vibrate', v)} /></div>
+
+      <div className="sec-title">Powiadomienia</div>
+      <div className="set-row"><div className="t">Przypomnienie o treningu<div className="s">codziennie, chyba że już ćwiczyłeś</div></div><Toggle on={s.remindersOn} onChange={v => { setS('remindersOn', v); setTimeout(() => refreshReminders(), 200); }} /></div>
+      {s.remindersOn && <div className="set-row"><div className="t">Godzina</div><input type="time" value={s.reminderTime} style={{ width: 120 }} onChange={e => { setS('reminderTime', e.target.value); setTimeout(() => refreshReminders(), 200); }} /></div>}
+      <div className="tiny muted">W trakcie treningu na pasku powiadomień widać aktualne ćwiczenie i serię, a koniec przerwy daje sygnał nawet przy zablokowanym ekranie.</div>
+
+      <div className="sec-title">Narzędzia</div>
+      <div className="stats3">
+        <button className="btn" onClick={() => setSheet('1rm')}>🧮<br />1RM</button>
+        <button className="btn" onClick={() => setSheet('plates')}>🏋️<br />Talerze</button>
+        <button className="btn" onClick={() => setSheet('kcal')}>🍽️<br />Kalorie</button>
+      </div>
+
+      <div className="sec-title">Twoje dane</div>
+      <div className="card small">
+        <b>Dane są tylko na tym telefonie.</b> Aktualizacje aplikacji ich nie kasują. Po każdym treningu GainForm zapisuje też kopię w Dokumentach (GainForm/gainform-kopia.json){s.lastBackupAt ? `, ostatnio ${new Date(s.lastBackupAt).toLocaleString('pl-PL')}` : ''}. Treningi nigdy nie są usuwane automatycznie.
+      </div>
+      <div className="stats2">
+        <button className="btn" onClick={() => saveOrShare(`gainform-kopia-${date}.json`, exportJson(), 'application/json')}>💾 Zapisz kopię</button>
+        <button className="btn" onClick={() => file.current?.click()}>📂 Wczytaj kopię</button>
+        <button className="btn" onClick={async () => { await copyText(exportJson()); toast('Skopiowano dane do schowka'); }}>📋 Kopiuj jako tekst</button>
+        <button className="btn" onClick={() => setSheet('paste')}>📥 Wklej tekst</button>
+        <button className="btn" onClick={() => saveOrShare(`gainform-treningi-${date}.csv`, csvExport(getState()), 'text/csv')}>📊 Eksport CSV</button>
+        {isNative() && <button className="btn" onClick={async () => { await backupNow(); toast('Zapisano kopię w Dokumentach'); }}>🔄 Kopia teraz</button>}
+      </div>
+      <input ref={file} type="file" accept=".json,application/json,text/plain" hidden onChange={e => onFile(e.target.files?.[0])} />
+      <p className="tiny muted mt8">Wczytanie kopii łączy dane: treningi z kopii i z telefonu zostają. Obsługuje też pliki ze starej wersji aplikacji.</p>
+      <button className="btn ghost block muted mt8" onClick={() => setSheet('reset')}>Zacznij od nowa…</button>
+      <div className="center mt16" style={{ opacity: .9 }}><div style={{ display: 'inline-block' }}><Logo size={72} /></div><div className="tiny muted mt8">GainForm · zrobione dla siebie i kumpli 💪</div></div>
+
+      {sheet === 'profile' && <ProfileSheet onClose={() => setSheet(null)} />}
+      {sheet === 'quests' && <QuestsSheet onClose={() => setSheet(null)} />}
+      {sheet === 'paste' && <PasteSheet onClose={() => setSheet(null)} />}
+      {sheet === '1rm' && <OneRm onClose={() => setSheet(null)} />}
+      {sheet === 'plates' && <PlatesSheet initial={60} onClose={() => setSheet(null)} />}
+      {sheet === 'kcal' && <Sheet onClose={() => setSheet(null)} title="Zapotrzebowanie">
+        <div className="stats3"><div><b>{t.bmr}</b><small>BMR</small></div><div><b>{t.tdee}</b><small>TDEE</small></div><div><b>{t.kcal}</b><small>cel kcal</small></div></div>
+        <div className="stats3 mt8"><div><b>{t.protein} g</b><small>białko</small></div><div><b>{t.carbs} g</b><small>węgle</small></div><div><b>{t.fat} g</b><small>tłuszcz</small></div></div>
+        <p className="small muted mt12">Wzór Mifflina-St Jeora z Twoją aktywnością i liczbą treningów. {t.note} Woda: {t.waterL} l, kroki: {t.steps}, sen: {t.sleepH} h. Zmień dane w profilu, aby przeliczyć.</p>
+      </Sheet>}
+      {sheet === 'reset' && <Sheet onClose={() => setSheet(null)} title="Zacząć od nowa?">
+        <p className="muted">Najpierw zapiszemy kopię wszystkich danych. Potem aplikacja wróci do ekranu powitalnego. Treningi zostaną usunięte z telefonu, ale będziesz mieć je w pliku kopii.</p>
+        <button className="btn danger block" onClick={async () => { await saveOrShare(`gainform-kopia-${date}.json`, exportJson(), 'application/json'); localStorage.setItem('setbook_v3_przed_resetem', exportJson()); localStorage.removeItem('setbook_v3'); location.reload(); }}>Zapisz kopię i zacznij od nowa</button>
+      </Sheet>}
+    </>
+  );
+}
+
+function ProfileSheet({ onClose }: { onClose: () => void }) {
+  const cur = useStore(s => s.profile);
+  const [p, setP] = useState<P>(cur);
+  const set = <K extends keyof P>(k: K, v: P[K]) => setP(x => ({ ...x, [k]: v }));
+  const pills = <K extends keyof P>(k: K, opts: [P[K], string][]) => <div className="row wrap">{opts.map(([v, l]) => <button key={String(v)} className={'pill' + (p[k] === v ? ' on' : '')} onClick={() => set(k, v)}>{l}</button>)}</div>;
+  return (
+    <Sheet onClose={onClose} title="Twój profil">
+      <label className="f">Imię</label><input value={p.name} onChange={e => set('name', e.target.value)} maxLength={24} />
+      <label className="f">Płeć</label>{pills('sex', [['m', 'Mężczyzna'], ['k', 'Kobieta']])}
+      <div className="stats2 mt8" style={{ gap: 8 }}>
+        <div><label className="f">Wiek</label><NumInput value={p.age} onChange={v => set('age', v)} inputMode="numeric" /></div>
+        <div><label className="f">Wzrost (cm)</label><NumInput value={p.height} onChange={v => set('height', v)} inputMode="numeric" /></div>
+        <div><label className="f">Waga (kg)</label><NumInput value={p.weight} onChange={v => set('weight', v)} /></div>
+        <div><label className="f">Waga docelowa</label><NumInput value={p.targetWeight} onChange={v => set('targetWeight', v)} /></div>
+      </div>
+      <label className="f">Cel</label>{pills('goal', [['sila', 'Siła'], ['masa', 'Masa'], ['redukcja', 'Redukcja'], ['forma', 'Forma']])}
+      <label className="f">Doświadczenie</label>{pills('experience', [['poczatkujacy', 'Początkujący'], ['sredni', 'Średni'], ['zaawansowany', 'Zaawansowany']])}
+      <label className="f">Treningi w tygodniu</label>{pills('daysPerWeek', [[2, '2×'], [3, '3×'], [4, '4×'], [5, '5×'], [6, '6×']])}
+      <label className="f">Długość treningu</label>{pills('minutes', [[45, '45'], [60, '60'], [75, '75'], [90, '90 min']])}
+      <label className="f">Miejsce</label>{pills('place', [['silownia', 'Siłownia'], ['dom', 'Dom'], ['kalistenika', 'Kalistenika']])}
+      <label className="f">Aktywność w ciągu dnia</label>{pills('activity', [['siedzaca', 'Siedząca'], ['mieszana', 'Mieszana'], ['fizyczna', 'Fizyczna']])}
+      <label className="f">Sen (h)</label><NumInput value={p.sleepAvg} onChange={v => set('sleepAvg', v)} />
+      <label className="f">Dieta</label>{pills('diet', [['brak', 'Bez ograniczeń'], ['wege', 'Wege'], ['keto', 'Keto'], ['inne', 'Inna']])}
+      <button className="btn or block big mt16" onClick={() => { update(x => { x.profile = p; }); toast('Zapisano profil'); onClose(); }}>Zapisz</button>
+    </Sheet>
+  );
+}
+
+function QuestsSheet({ onClose }: { onClose: () => void }) {
+  const quests = useStore(s => s.quests);
+  const [title, setTitle] = useState('');
+  const upd = (id: string, patch: Partial<Quest>) => update(x => { const q = x.quests.find(y => y.id === id); if (q) Object.assign(q, patch); });
+  return (
+    <Sheet onClose={onClose} title="Zadania dnia">
+      <p className="muted small">Każde zaliczone zadanie daje XP i buduje statystykę Dyscypliny. Kroki, sen i wodę może wpisywać zegarek przez Health Connect.</p>
+      {quests.map(q => (
+        <div key={q.id} className="card tight">
+          <div className="between"><b>{q.icon} {q.title}</b><Toggle on={q.active} onChange={v => upd(q.id, { active: v })} /></div>
+          {q.active && <div className="row mt8">
+            <div className="grow"><div className="tiny muted">cel ({q.unit})</div><NumInput value={q.target} onChange={v => upd(q.id, { target: Math.max(q.step, v || q.step) })} /></div>
+            <div style={{ width: 80 }}><div className="tiny muted">XP</div><NumInput value={q.xp} onChange={v => upd(q.id, { xp: Math.min(50, Math.round(v || 5)) })} inputMode="numeric" /></div>
+            {q.id.startsWith('q_') && <button className="iconbtn" style={{ marginTop: 14 }} onClick={() => update(x => { x.quests = x.quests.filter(y => y.id !== q.id); })}>{I.trash}</button>}
+          </div>}
+        </div>
+      ))}
+      <label className="f">Własny nawyk (zaliczany jednym dotknięciem)</label>
+      <div className="row"><input value={title} onChange={e => setTitle(e.target.value)} placeholder="np. Bez słodyczy, 5 porcji warzyw, medytacja" /><button className="btn or" onClick={() => {
+        if (!title.trim()) return;
+        update(x => { x.quests.push({ id: 'q_' + uid(), title: title.trim(), icon: '⭐', target: 1, unit: 'raz', step: 1, xp: 10, active: true }); });
+        setTitle('');
+      }}>Dodaj</button></div>
+    </Sheet>
+  );
+}
+
+function PasteSheet({ onClose }: { onClose: () => void }) {
+  const [t, setT] = useState('');
+  return (
+    <Sheet onClose={onClose} title="Wklej kopię jako tekst">
+      <p className="muted small">Wklej tekst skopiowany z GainForm (nowej lub starej wersji). Dane zostaną połączone z tymi na telefonie.</p>
+      <textarea rows={8} value={t} onChange={e => setT(e.target.value)} placeholder='{"app":"GainForm", …}' />
+      <button className="btn or block big mt12" onClick={() => { const r = importText(t); toast(r.msg, 4000); if (r.ok) onClose(); }}>Wczytaj</button>
+    </Sheet>
+  );
+}
+
+function OneRm({ onClose }: { onClose: () => void }) {
+  const [w, setW] = useState<number | undefined>(80);
+  const [r, setR] = useState<number | undefined>(5);
+  const one = e1rm(w || 0, r || 0);
+  return (
+    <Sheet onClose={onClose} title="Kalkulator 1RM">
+      <div className="stats2" style={{ gap: 8 }}>
+        <div><label className="f">Ciężar (kg)</label><Stepper value={w} onChange={setW} step={2.5} /></div>
+        <div><label className="f">Powtórzenia</label><Stepper value={r} onChange={setR} step={1} /></div>
+      </div>
+      <div className="center display mt16" style={{ fontSize: 44, color: 'var(--or2)' }}>{fmt(one)} kg</div>
+      <div className="center muted small">szacowany maks na 1 powtórzenie (Epley)</div>
+      <div className="card mt12">{[95, 90, 85, 80, 75, 70, 65, 60].map(p => <div key={p} className="between small" style={{ padding: '3px 0' }}><span>{p}%</span><b>{fmt(Math.round(one * p / 100 / 2.5) * 2.5)} kg</b><span className="muted">~{Math.max(1, Math.round((100 / p - 1) * 30))} powt.</span></div>)}</div>
+    </Sheet>
+  );
+}
