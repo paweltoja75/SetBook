@@ -973,6 +973,7 @@
   .life-row b { display: block; font-size: 22px; color: var(--gold); margin-top: 4px; }
   .xp-help { font-size: 11px; color: var(--muted); margin-top: 12px; }
 </style>
+<link rel="stylesheet" href="css/setbook3.css" />
 </head>
 <body>
 
@@ -1002,7 +1003,8 @@
   <div id="rotationBadge" style="display:none"></div>
   <div id="tzSubtitle" style="display:none"></div>
   <div class="tabs">
-    <button class="tab-btn active" id="navWorkoutBtn" onclick="switchTab('workout', this)">Trening</button>
+    <button class="tab-btn active" id="navTodayBtn" onclick="switchTab('today', this)">Dziś</button>
+    <button class="tab-btn" id="navWorkoutBtn" onclick="switchTab('workout', this)">Dziennik</button>
     <button class="tab-btn" id="navBuilderBtn" onclick="switchTab('builder', this)">Plany</button>
     <button class="tab-btn" id="navHistoryBtn" onclick="switchTab('history', this)">Progres</button>
     <button class="tab-btn" id="navStatsBtn" onclick="switchTab('stats', this)">Odznaki</button>
@@ -1011,9 +1013,15 @@
 
 <div class="container">
   <!-- SEKCJA 1: DZIENNIK TRENINGOWY -->
-  <div id="tab-workout" class="section active">
-    <div class="day-row"><h2 class="display" id="dayTitle">TRENING 1</h2><small id="dayPlanLbl"></small><span class="pr-tag" id="dayPrTag" style="display:none"></span></div>
+  <!-- SEKCJA 0: DZIŚ -->
+  <div id="tab-today" class="section active">
+    <div class="today-head"><h2 class="display" id="todayTitle">DZIŚ</h2><small id="todayDate"></small></div>
     <div class="hero" id="heroCard" onclick="switchTab('stats', document.getElementById('navStatsBtn'))"></div>
+    <div id="todayContent"></div>
+  </div>
+
+  <div id="tab-workout" class="section">
+    <div class="day-row"><h2 class="display" id="dayTitle">TRENING 1</h2><small id="dayPlanLbl"></small><span class="pr-tag" id="dayPrTag" style="display:none"></span></div>
     <div class="card">
       <div class="date-bar">
         <button onclick="shiftDate(-1)">◀</button>
@@ -1264,7 +1272,49 @@
       BMI: — (uzupełnij wagę i wzrost). Znaczniki w prawym górnym rogu kafelków podpowiadają orientacyjnie czas do kolejnego mocnego bodźca dla danej partii — nic nie blokują i możesz trenować według własnego uznania.
     </div>
 
+    <div class="profile-grid" style="margin-top:10px;">
+      <div><label class="field-lbl" for="profRemindOn">Przypomnienie o treningu</label>
+        <select id="profRemindOn"><option value="1">Włączone</option><option value="0">Wyłączone</option></select></div>
+      <div><label class="field-lbl" for="profRemindTime">Godzina przypomnienia</label>
+        <input type="time" id="profRemindTime" value="17:00" /></div>
+    </div>
+
     <button class="btn-primary" onclick="saveProfileFromModal()">Zapisz profil</button>
+  </div>
+</div>
+
+<!-- TRYB TRENINGU -->
+<div id="workoutOverlay" class="wo-overlay">
+  <div class="wo-top">
+    <button class="wo-x" onclick="closeWorkoutOverlay()" title="Zminimalizuj">⌄</button>
+    <div class="wo-t"><b class="display" id="woTitle">Trening</b><div class="wo-dots" id="woDots"></div></div>
+    <span class="wo-clock" id="woClock">0:00</span>
+  </div>
+  <div class="wo-body" id="woBody"></div>
+</div>
+
+<!-- PODSUMOWANIE TRENINGU -->
+<div id="summaryOverlay" class="sum-overlay"><div class="sum-box" id="summaryBody"></div></div>
+
+<!-- KALKULATORY -->
+<div id="toolsModal" class="modal-backdrop" style="z-index:55" onclick="if(event.target===this)closeToolsModal()">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="color:var(--gold);font-size:15px;">🧮 Kalkulatory</strong>
+      <button class="btn-secondary" onclick="closeToolsModal()">Zamknij ✕</button>
+    </div>
+    <div class="field-lbl">Kalkulator talerzy</div>
+    <div class="tool-row">
+      <div><label class="field-lbl" for="toolWeight">Ciężar całkowity (kg)</label><input type="number" id="toolWeight" inputmode="decimal" oninput="renderTools()" /></div>
+      <div><label class="field-lbl" for="toolBar">Gryf</label><select id="toolBar" onchange="renderTools()"><option value="20">20 kg (olimpijski)</option><option value="15">15 kg</option><option value="10">10 kg</option><option value="0">bez gryfu</option></select></div>
+    </div>
+    <div id="plateResult"></div>
+    <div class="field-lbl" style="margin-top:14px;">Szacowane 1RM (wzór Epleya)</div>
+    <div class="tool-row">
+      <div><label class="field-lbl" for="rmWeight">Ciężar (kg)</label><input type="number" id="rmWeight" inputmode="decimal" oninput="renderTools()" /></div>
+      <div><label class="field-lbl" for="rmReps">Powtórzenia</label><input type="number" id="rmReps" inputmode="numeric" oninput="renderTools()" /></div>
+    </div>
+    <div id="rmResult"></div>
   </div>
 </div>
 
@@ -1656,6 +1706,8 @@ function updateProfileBmiPreview() {
 function openProfileModal() {
   const p = state.profile || {};
   document.getElementById('profName').value = p.name || '';
+  document.getElementById('profRemindOn').value = state.settings.remindersOn === false ? '0' : '1';
+  document.getElementById('profRemindTime').value = state.settings.reminderTime || '17:00';
   document.getElementById('profSex').value = p.sex || 'm';
   document.getElementById('profAge').value = p.age || '';
   document.getElementById('profWeight').value = p.weight || '';
@@ -1678,6 +1730,9 @@ function saveProfileFromModal() {
     height: document.getElementById('profHeight').value ? Number(document.getElementById('profHeight').value) : '',
     activity: document.getElementById('profActivity').value || 'moderate'
   };
+  state.settings.remindersOn = document.getElementById('profRemindOn').value !== '0';
+  state.settings.reminderTime = document.getElementById('profRemindTime').value || '17:00';
+  if (typeof notifyRescheduleReminders === 'function') notifyRescheduleReminders();
   saveState(true);
   updateProfileBadge();
   closeProfileModal();
@@ -3651,5 +3706,7 @@ updateProfileBadge();
 updateRestUI();
 loadDay();
 </script>
+<script src="js/setbook3.js"></script>
+<script src="js/notify.js"></script>
 </body>
 </html>

@@ -14,7 +14,7 @@ jobs:
       # Dzięki temu każda nowa wersja instaluje się NA starą i dane zostają.
       SETBOOK_KEY_PASSWORD: ${{ secrets.SETBOOK_KEY_PASSWORD }}
       VERSION_CODE: ${{ github.run_number }}
-      VERSION_NAME: 2.0.${{ github.run_number }}
+      VERSION_NAME: 3.0.${{ github.run_number }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -54,6 +54,17 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
+
+      - name: Notification icon and permissions
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          cat > android/app/src/main/res/drawable/ic_stat_setbook.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M2,10h2v4H2zM20,10h2v4h-2zM5,7h3v10H5zM16,7h3v10h-3zM8,11h8v2H8z"/>
+          </vector>
+          EOF
+          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n\n    <application#' android/app/src/main/AndroidManifest.xml
+          grep -n "uses-permission" android/app/src/main/AndroidManifest.xml
 
       - name: Configure signing and version
         run: |
