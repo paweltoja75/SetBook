@@ -76,7 +76,7 @@ jobs:
           ls "$RES"/mipmap-xxxhdpi "$RES"/drawable-xxxhdpi
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n\n    <application#' android/app/src/main/AndroidManifest.xml
           # mikrofon do dyktowania posiłków + widoczność systemowego rozpoznawania mowy (Android 11+)
-          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>\n\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <queries><intent><action android:name="android.speech.RecognitionService" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n\n    <application#' android/app/src/main/AndroidManifest.xml
           grep -n "uses-permission\|RecognitionService" android/app/src/main/AndroidManifest.xml
 
       - name: Configure signing and version
