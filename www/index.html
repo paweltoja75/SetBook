@@ -1042,15 +1042,16 @@
         <div style="flex:1;min-width:200px;">
           <h3 style="margin:0 0 4px 0;font-size:15px;color:#fff;">Kopia zapasowa i eksport danych</h3>
           <div style="font-size:12px;color:var(--muted);">
-            Pobierz wszystkie treningi do pliku JSON (z notatkami i profilem) lub arkusza CSV (Excel / Google Sheets).
+            Zapisz lub wyślij wszystkie treningi jako plik JSON (z notatkami i profilem) lub arkusz CSV (Excel / Google Sheets). Możesz też skopiować dane jako tekst.
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn-secondary" onclick="exportJSON()">Eksport JSON</button>
           <button class="btn-secondary" onclick="exportCSV()">Eksport CSV</button>
+          <button class="btn-secondary" onclick="openBackupTextModal()">Kopiuj / wklej dane</button>
           <label class="btn-secondary" style="border-color:var(--gold-dark);color:var(--gold);cursor:pointer;">
             Import JSON
-            <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+            <input type="file" accept=".json,application/json,text/plain" style="display:none;" onchange="importJSON(event)" />
           </label>
         </div>
       </div>
@@ -1069,6 +1070,25 @@
 </div>
 
 <!-- MODAL: PROFIL I TRYB PRACY -->
+<div id="backupTextModal" class="modal-backdrop" onclick="if(event.target===this)closeBackupTextModal()">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="color:var(--gold);font-size:15px;">💾 Kopia danych jako tekst</strong>
+      <button class="btn-secondary" onclick="closeBackupTextModal()">Zamknij ✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+      Poniżej są wszystkie Twoje dane (treningi, plany, profil). Skopiuj je i zapisz np. w notatkach lub wyślij sobie mailem.
+      Aby przywrócić dane, wklej tutaj wcześniej zapisany tekst i naciśnij „Przywróć z tekstu”.
+    </div>
+    <textarea id="backupTextArea" spellcheck="false" style="width:100%;min-height:260px;box-sizing:border-box;background:#0b0b0b;color:#ddd;border:1px solid var(--gold-dark);border-radius:8px;padding:8px;font-family:monospace;font-size:11px;"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+      <button class="btn-secondary" onclick="copyBackupText()">Kopiuj do schowka</button>
+      <button class="btn-secondary" onclick="shareBackupText()">Udostępnij…</button>
+      <button class="btn-secondary" style="border-color:var(--gold-dark);color:var(--gold);" onclick="restoreFromBackupText()">Przywróć z tekstu</button>
+    </div>
+  </div>
+</div>
+
 <div id="profileModal" class="modal-backdrop" onclick="if(event.target===this)closeProfileModal()">
   <div class="modal-box">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -3042,37 +3062,176 @@ function renderHistory() {
   }).join('');
 }
 
-function exportJSON() {
-  const payload = {
+// =========================================================================
+// EKSPORT / IMPORT — działa w przeglądarce oraz w aplikacji Android (Capacitor)
+// W WebView Androida link <a download> z Blob nic nie robi, dlatego w aplikacji
+// zapisujemy plik przez @capacitor/filesystem i otwieramy systemowe „Udostępnij”.
+// =========================================================================
+function getCapPlugin(name) {
+  const cap = window.Capacitor;
+  if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
+  return (cap.Plugins && cap.Plugins[name]) || null;
+}
+
+function buildBackupJSONText() {
+  return JSON.stringify({
     exportedAt: new Date().toISOString(),
     app: 'Dziennik Treningowy A/B + Własne Plany',
     ...state
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  }, null, 2);
+}
+
+function utf8ToBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+async function saveOrShareFile(fileName, text, mimeType) {
+  const Filesystem = getCapPlugin('Filesystem');
+  const Share = getCapPlugin('Share');
+  // BOM dla CSV, żeby Excel poprawnie pokazał polskie znaki
+  const content = mimeType.startsWith('text/csv') ? '\uFEFF' + text : text;
+  if (Filesystem) {
+    try {
+      const res = await Filesystem.writeFile({ path: fileName, data: utf8ToBase64(content), directory: 'CACHE' });
+      if (Share) {
+        try {
+          await Share.share({ title: fileName, url: res.uri, dialogTitle: 'Zapisz lub wyślij kopię' });
+        } catch (shareErr) {
+          // użytkownik zamknął okno udostępniania — to nie jest błąd
+        }
+      } else {
+        await Filesystem.writeFile({ path: fileName, data: utf8ToBase64(content), directory: 'DOCUMENTS', recursive: true });
+        showToast('Zapisano: Dokumenty/' + fileName);
+      }
+      return;
+    } catch (err) {
+      console.error('Eksport natywny nie powiódł się', err);
+      showToast('Nie udało się zapisać pliku — skopiuj dane jako tekst.');
+      openBackupTextModal();
+      return;
+    }
+  }
+  // Przeglądarka
+  const blob = new Blob([content], { type: mimeType });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'dziennik-treningowy-' + currentDate + '.json';
+  a.download = fileName;
+  document.body.appendChild(a);
   a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function exportJSON() {
+  saveOrShareFile('dziennik-treningowy-' + currentDate + '.json', buildBackupJSONText(), 'application/json');
+}
+
+function csvCell(v) {
+  const str = String(v == null ? '' : v);
+  return /[;"\r\n]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str;
 }
 
 function exportCSV() {
-  let rows = ['Data;Plan;Czas_treningu_min;Cwiczenie;Seria;Ciezar_kg;Powtorzenia;Szacowane_1RM_Epley;Zaliczona;Notatka_dnia'];
+  const rows = ['Data;Plan;Czas_treningu_min;Cwiczenie;Seria;Ciezar_kg;Powtorzenia;Szacowane_1RM_Epley;Zaliczona;Notatka_dnia'];
   Object.keys(state.logs).sort().forEach(d => {
     const l = state.logs[d];
-    const cleanNote = (l.notes || '').replace(/[\r\n;]+/g, ' ');
+    const cleanNote = (l.notes || '').replace(/[\r\n]+/g, ' ');
     const wMin = (typeof l.workoutMinutes === 'number') ? l.workoutMinutes : '';
     Object.values(l.entries || {}).forEach(ent => {
       (ent.rows || []).forEach((r, i) => {
         const e1rm = calcEpley1RM(r.w, r.r);
-        rows.push(`${d};${l.planId};${wMin};${ent._name};${i + 1};${r.w};${r.r};${e1rm};${r.done ? 'TAK' : 'NIE'};${cleanNote}`);
+        rows.push([d, l.planId, wMin, ent._name, i + 1, r.w, r.r, e1rm, r.done ? 'TAK' : 'NIE', cleanNote].map(csvCell).join(';'));
       });
     });
   });
-  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'dziennik-treningowy-' + currentDate + '.csv';
-  a.click();
+  saveOrShareFile('dziennik-treningowy-' + currentDate + '.csv', rows.join('\n'), 'text/csv;charset=utf-8');
+}
+
+function openBackupTextModal() {
+  document.getElementById('backupTextArea').value = buildBackupJSONText();
+  document.getElementById('backupTextModal').classList.add('open');
+}
+
+function closeBackupTextModal() {
+  document.getElementById('backupTextModal').classList.remove('open');
+}
+
+async function copyBackupText() {
+  const ta = document.getElementById('backupTextArea');
+  const Clipboard = getCapPlugin('Clipboard');
+  try {
+    if (Clipboard) {
+      await Clipboard.write({ string: ta.value });
+    } else if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(ta.value);
+    } else {
+      throw new Error('no clipboard api');
+    }
+    showToast('Skopiowano dane do schowka');
+  } catch {
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand && document.execCommand('copy');
+    showToast(ok ? 'Skopiowano dane do schowka' : 'Zaznaczono tekst — skopiuj go ręcznie');
+  }
+}
+
+async function shareBackupText() {
+  const text = document.getElementById('backupTextArea').value;
+  const Share = getCapPlugin('Share');
+  try {
+    if (Share) {
+      await Share.share({ title: 'Kopia dziennika treningowego', text });
+    } else if (navigator.share) {
+      await navigator.share({ title: 'Kopia dziennika treningowego', text });
+    } else {
+      copyBackupText();
+    }
+  } catch {
+    // anulowane
+  }
+}
+
+function applyImportedData(parsed) {
+  if (!parsed || typeof parsed !== 'object' || !parsed.logs || typeof parsed.logs !== 'object') {
+    showToast('Brak danych treningowych w pliku/tekście.');
+    return false;
+  }
+  const count = Object.keys(parsed.logs).length;
+  if (!confirm(`Zastąpić obecne dane danymi z kopii (${count} dni treningowych)?`)) return false;
+  // automatyczna kopia bieżących danych przed nadpisaniem
+  try { localStorage.setItem(STORAGE_KEY + '_before_import', JSON.stringify(state)); } catch {}
+  state.logs = parsed.logs;
+  if (Array.isArray(parsed.customPlans)) {
+    state.customPlans = parsed.customPlans;
+  }
+  if (parsed.profile && typeof parsed.profile === 'object') {
+    state.profile = { ...state.profile, ...parsed.profile };
+  }
+  if (parsed.settings && typeof parsed.settings === 'object') {
+    state.settings = { ...state.settings, ...parsed.settings };
+  }
+  saveState(true);
+  updateProfileBadge();
+  loadDay();
+  populateProgressExerciseSelect();
+  renderProgressChart();
+  renderHistory();
+  showToast('Dane, profil oraz notatki zaimportowane pomyślnie!');
+  return true;
+}
+
+function restoreFromBackupText() {
+  const raw = document.getElementById('backupTextArea').value.trim();
+  try {
+    if (applyImportedData(JSON.parse(raw))) closeBackupTextModal();
+  } catch {
+    showToast('To nie jest poprawny tekst kopii (JSON).');
+  }
 }
 
 function importJSON(e) {
@@ -3081,26 +3240,11 @@ function importJSON(e) {
   const reader = new FileReader();
   reader.onload = ev => {
     try {
-      const parsed = JSON.parse(ev.target.result);
-      if (parsed && parsed.logs) {
-        state.logs = parsed.logs;
-        if (Array.isArray(parsed.customPlans)) {
-          state.customPlans = parsed.customPlans;
-        }
-        if (parsed.profile && typeof parsed.profile === 'object') {
-          state.profile = { ...state.profile, ...parsed.profile };
-        }
-        saveState(true);
-        updateProfileBadge();
-        loadDay();
-        populateProgressExerciseSelect();
-        renderProgressChart();
-        renderHistory();
-        showToast('Dane, profil oraz notatki zaimportowane pomyślnie!');
-      }
+      applyImportedData(JSON.parse(String(ev.target.result).replace(/^\uFEFF/, '')));
     } catch {
       showToast('Nieprawidłowy plik JSON.');
     }
+    e.target.value = '';
   };
   reader.readAsText(file);
 }
