@@ -10,6 +10,7 @@ import { I, MUSCLE_GRAD, Sheet, Stepper, toast } from '../ui/common';
 import { cancelNotifications, haptic, N_REST, notifyOngoing, notifyRestAt, playRestEnd } from '../native';
 import Picker from './Picker';
 import Stickman, { ExThumb } from '../ui/Stickman';
+import { syncWorkoutHr } from '../App';
 
 // ---------- minutnik przerwy (przetrwa przeładowanie) ----------
 let restEnd = Number(localStorage.getItem('setbook_rest') || 0);
@@ -328,6 +329,7 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
             <div onClick={() => setDur(true)} style={{ cursor: 'pointer' }}><b>{mins}</b><small>min ({hoursLabel(mins || 0)}) ✎</small></div><div><b>{sets}</b><small>serii</small></div>
             <div><b>{fmtTon(facts?.tonnage || 0)}</b><small>tonaż</small></div><div><b>{facts?.prs.length || 0}</b><small>rekordy</small></div>
           </div>
+          <HrBlock id={workout.id} />
           <button className="btn block mt8 small" onClick={() => setDur(true)}>⏱ Ustaw czas z zegarka</button>
           <div className="small muted">🔥 Seria: {g.streak.current} {g.streak.current === 1 ? "dzień" : "dni"} w planie · w tym tygodniu {g.streak.thisWeek}/{g.streak.target}</div>
         </div>
@@ -343,6 +345,27 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
         {workout.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li"><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => setLabel(x, s)).join(' · ')}</div></div></div>; })}
         <button className="btn or block big mt16" onClick={onClose}>Super, dalej!</button>
       </div>
+    </div>
+  );
+}
+
+/** Tętno i kalorie z zegarka dla treningu. Gdy zegarek nagrał trening, można przejąć jego czas. */
+export function HrBlock({ id }: { id: string }) {
+  const w = useStore(s => s.workouts.find(x => x.id === id));
+  const connected = useStore(s => s.health.connected);
+  const [busy, setBusy] = useState(false);
+  if (!connected || !w) return null;
+  const hr = w.hr;
+  const fetchHr = async () => { setBusy(true); await syncWorkoutHr(id, false); setBusy(false); };
+  return (
+    <div className="mt8">
+      {hr && (hr.avg || hr.kcal) ? <div className="stats3">
+        <div><b>{hr.avg ?? '–'}</b><small>❤️ śr. tętno</small></div>
+        <div><b>{hr.max ?? '–'}</b><small>max tętno</small></div>
+        <div><b>{hr.kcal ?? '–'}</b><small>🔥 kcal</small></div>
+      </div> : null}
+      {hr?.watchMin && hr.watchMin !== w.minutes && <button className="btn block small mt8" onClick={() => { update(s => { const x = s.workouts.find(y => y.id === id); if (x) x.minutes = hr.watchMin; }); toast('Zapisano czas z zegarka: ' + fmtMin(hr.watchMin)); }}>⌚ Zegarek nagrał {fmtMin(hr.watchMin)} · użyj tego czasu</button>}
+      {!(hr && (hr.avg || hr.kcal)) && <button className="btn block small" disabled={busy} onClick={fetchHr}>{busy ? 'Pobieram…' : '❤️ Pobierz tętno i kalorie z zegarka'}</button>}
     </div>
   );
 }
