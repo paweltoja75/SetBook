@@ -28,7 +28,7 @@ export async function syncHealth(silent = true) {
     st.health.today = h;
     const log = st.questLog[d] || (st.questLog[d] = {});
     if (h.steps !== undefined) log.steps = h.steps; // kroki tylko z zegarka, bez ręcznych wpisów
-    if (h.sleepH !== undefined) log.sleep = Math.max(log.sleep || 0, h.sleepH);
+    if (h.sleepH !== undefined) log.sleep = h.sleepH; // sen z zegarka (Health Connect)
     if (h.waterL !== undefined) log.water = Math.max(log.water || 0, h.waterL);
     if (h.proteinG !== undefined) log.protein = Math.max(log.protein || 0, h.proteinG);
     if (h.weight && !st.body.some(b => b.date === d)) { st.body.push({ date: d, weight: h.weight }); st.profile.weight = h.weight; }

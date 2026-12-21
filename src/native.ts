@@ -62,7 +62,9 @@ export function initNotifications(onTap: (id: number) => void): Promise<boolean>
       if (p.display !== 'granted') p = await LocalNotifications.requestPermissions();
       if (p.display !== 'granted') return false;
       await LocalNotifications.createChannel({ id: 'workout', name: 'Trening w toku', importance: 2, visibility: 1, vibration: false });
-      await LocalNotifications.createChannel({ id: 'rest', name: 'Koniec przerwy', importance: 5, visibility: 1, vibration: true });
+      // kanał z własnym dźwiękiem końca przerwy (res/raw/koniec_przerwy.mp3); kanałów nie da się zmienić, więc nowy id
+      await LocalNotifications.createChannel({ id: 'rest2', name: 'Koniec przerwy', importance: 5, visibility: 1, vibration: true, sound: 'koniec_przerwy.mp3' });
+      LocalNotifications.deleteChannel({ id: 'rest' }).catch(() => {});
       await LocalNotifications.createChannel({ id: 'remind', name: 'Przypomnienia', importance: 3, visibility: 1 });
       LocalNotifications.addListener('localNotificationActionPerformed', ev => onTap(ev.notification.id));
       return true;
@@ -80,7 +82,7 @@ export async function notifyOngoing(title: string, body: string) {
 export async function notifyRestAt(at: number) {
   if (!(await ok())) return;
   await LocalNotifications.cancel({ notifications: [{ id: N_REST }] }).catch(() => {});
-  LocalNotifications.schedule({ notifications: [{ id: N_REST, channelId: 'rest', title: 'Koniec przerwy 💪', body: 'Czas na kolejną serię.', schedule: { at: new Date(at), allowWhileIdle: true }, smallIcon: 'ic_stat_setbook' }] }).catch(() => {});
+  LocalNotifications.schedule({ notifications: [{ id: N_REST, channelId: 'rest2', title: 'Koniec przerwy 💪', body: 'Czas na kolejną serię.', schedule: { at: new Date(at), allowWhileIdle: true }, smallIcon: 'ic_stat_setbook' }] }).catch(() => {});
 }
 export async function cancelNotifications(ids: number[]) {
   if (!(await ok())) return;
@@ -96,5 +98,17 @@ export async function scheduleReminders(list: { id: number; title: string; body:
 export async function notifyAt(id: number, title: string, body: string, at: number) {
   if (!(await ok())) return;
   await LocalNotifications.cancel({ notifications: [{ id }] }).catch(() => {});
-  LocalNotifications.schedule({ notifications: [{ id, channelId: 'rest', title, body, schedule: { at: new Date(at), allowWhileIdle: true }, smallIcon: 'ic_stat_setbook' }] }).catch(() => {});
+  LocalNotifications.schedule({ notifications: [{ id, channelId: 'rest2', title, body, schedule: { at: new Date(at), allowWhileIdle: true }, smallIcon: 'ic_stat_setbook' }] }).catch(() => {});
+}
+
+let restAudio: HTMLAudioElement | null = null;
+/** Dźwięk końca przerwy między seriami (w aplikacji). */
+export async function playRestEnd() {
+  // Na telefonie z włączonymi powiadomieniami ten sam dźwięk gra powiadomienie końca przerwy, więc nie dublujemy.
+  if (isNative() && notifReady && await notifReady) return;
+  try {
+    restAudio ||= new Audio('sounds/koniec-przerwy.mp3');
+    restAudio.currentTime = 0;
+    restAudio.play().catch(() => {});
+  } catch { /* brak dźwięku */ }
 }

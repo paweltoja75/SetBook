@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.7.0",
+    "date": "2026-12-21",
+    "title": "Sen z zegarka i dźwięk końca przerwy",
+    "changes": [
+      "Sen wpisuje się sam z zegarka przez Health Connect, przy otwarciu aplikacji i przyciskiem ⌚ przy zadaniu. Nakładające się fazy snu nie liczą się podwójnie.",
+      "Koniec przerwy między seriami gra nowy dźwięk, także na zablokowanym telefonie w powiadomieniu."
+    ]
+  },
+  {
     "version": "3.6.1",
     "date": "2026-12-20",
     "title": "Czysta aplikacja dla nowych osób",

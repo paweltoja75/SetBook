@@ -7,7 +7,7 @@ import { addSet, discardWorkout, editWorkout, finishWorkout, lastSets, makeLog }
 import { bestMetric, fmt, fmtTon, metricLabel, personalBest, platesFor, setLabel, suggest, warmupSets, workoutTonnage, increment, type Suggestion } from '../logic/training';
 import { computeGame, workoutXp } from '../logic/game';
 import { I, MUSCLE_GRAD, Sheet, Stepper, toast } from '../ui/common';
-import { cancelNotifications, haptic, N_REST, notifyOngoing, notifyRestAt } from '../native';
+import { cancelNotifications, haptic, N_REST, notifyOngoing, notifyRestAt, playRestEnd } from '../native';
 import Picker from './Picker';
 import Stickman, { ExThumb } from '../ui/Stickman';
 
@@ -264,7 +264,7 @@ function RestBar({ next }: { next?: string }) {
   const left = Math.max(0, Math.ceil((end - now) / 1000));
   const [alarmed, setAlarmed] = useState(false);
   useEffect(() => {
-    if (end && left === 0 && !alarmed) { setAlarmed(true); haptic('success'); }
+    if (end && left === 0 && !alarmed) { setAlarmed(true); haptic('success'); if (now - end < 3000) playRestEnd(); }
     if (left > 0 && alarmed) setAlarmed(false);
   }, [left, end, alarmed]);
   if (!end) return null;

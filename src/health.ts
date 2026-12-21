@@ -52,8 +52,12 @@ export async function healthReadToday(): Promise<HealthToday | null> {
     const sStart = new Date(start); sStart.setHours(-6);
     const sEnd = new Date(start); sEnd.setHours(12);
     const r = await Health.readSamples({ dataType: 'sleep', startDate: sStart.toISOString(), endDate: sEnd.toISOString(), limit: 500 });
-    const ms = r.samples.filter(s => !s.sleepState || ['asleep', 'rem', 'deep', 'light'].includes(s.sleepState))
-      .reduce((t, s) => t + (new Date(s.endDate).getTime() - new Date(s.startDate).getTime()), 0);
+    // Zegarki zapisują sesję snu i jej fazy naraz: scalamy nakładające się odcinki, żeby nie liczyć snu podwójnie.
+    const iv = r.samples.filter(s => !s.sleepState || ['asleep', 'rem', 'deep', 'light', 'sleeping'].includes(s.sleepState))
+      .map(s => [new Date(s.startDate).getTime(), new Date(s.endDate).getTime()] as [number, number]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
+    let ms = 0, cs = 0, ce = 0;
+    for (const [a, b] of iv) { if (a > ce) { ms += ce - cs; cs = a; ce = b; } else ce = Math.max(ce, b); }
+    ms += ce - cs;
     if (ms > 0) out.sleepH = Math.round(ms / 3.6e5) / 10;
   } catch { /* brak danych */ }
   try {

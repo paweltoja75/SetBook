@@ -70,7 +70,7 @@ jobs:
         run: |
           # logo GainForm: ikony aplikacji, ikona powiadomień, ekran startowy
           RES=android/app/src/main/res
-          cp -r android-res/mipmap-* android-res/drawable-* "$RES/"
+          cp -r android-res/mipmap-* android-res/drawable-* android-res/raw "$RES/"
           find "$RES" -name 'splash.png' -exec cp android-res/splash.png {} \;
           if [ -f "$RES/values/ic_launcher_background.xml" ]; then sed -i 's/#FFFFFF/#000000/I' "$RES/values/ic_launcher_background.xml"; fi
           ls "$RES"/mipmap-xxxhdpi "$RES"/drawable-xxxhdpi

@@ -165,9 +165,11 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
         return (
           <div key={q.id} className={'task' + (done ? ' done' : '')} onClick={() => setQuest(q)}>
             <div className={'bg ' + grad} /><div className="art"><Art k={art} /></div><div className="shade" />
-            <div className="body"><h3>{q.title}</h3><div className="meta"><span>{fmtQ(v, q.unit)} / {fmtQ(q.target, q.unit)}</span>{q.id === 'steps' && st.health.today?.steps !== undefined && <span>⌚ z zegarka</span>}</div></div>
+            <div className="body"><h3>{q.title}</h3><div className="meta"><span>{fmtQ(v, q.unit)} / {fmtQ(q.target, q.unit)}</span>{(q.id === 'steps' && st.health.today?.steps !== undefined || q.id === 'sleep' && st.health.today?.sleepH !== undefined) && <span>⌚ z zegarka</span>}</div></div>
             {q.id === 'steps'
               ? <button className={'check' + (done ? ' done' : '')} onClick={e => { e.stopPropagation(); if (st.health.connected) syncHealth(false); else go('profile'); }} aria-label="Pobierz kroki z zegarka">{done ? '✓' : '⌚'}</button>
+              : q.id === 'sleep' && st.health.connected
+              ? <button className={'check' + (done ? ' done' : '')} onClick={e => { e.stopPropagation(); syncHealth(false); }} aria-label="Pobierz sen z zegarka">{done ? '✓' : '⌚'}</button>
               : <button className={'check' + (done ? ' done' : '')} onClick={e => { e.stopPropagation(); setQ(q, done ? 0 : q.id === 'sleep' ? Math.max(v, q.target) : v + q.step >= q.target ? q.target : v + q.step); }} aria-label="Dodaj">{done ? '✓' : '+'}</button>}
             <div className="bar" style={{ width: Math.min(100, v / q.target * 100) + '%' }} />
           </div>
