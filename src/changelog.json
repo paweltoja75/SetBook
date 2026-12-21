@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.6.1",
+    "date": "2026-12-20",
+    "title": "Czysta aplikacja dla nowych osób",
+    "changes": [
+      "Nowa instalacja startuje bez planu domowego ustawionego z góry. Każdy wybiera go sam w Planach. Twoje ustawienia zostają bez zmian.",
+      "Usunięte osobiste przykłady z tekstów w aplikacji."
+    ]
+  },
+  {
     "version": "3.6.0",
     "date": "2026-12-20",
     "title": "Pokrętło czasu treningu i siła całego ciała",

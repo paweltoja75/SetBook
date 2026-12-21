@@ -26,7 +26,7 @@ export function dailyTargets(p: Profile, settings?: Pick<Settings, 'macroOverrid
   let carbs = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4));
   const o = settings?.macroOverride;
   if (o) { kcal = o.kcal; protein = o.protein; fat = o.fat; carbs = o.carbs; }
-  // Woda: 40 ml na kg masy ciała (zasada Saza).
+  // Woda: 40 ml na kg masy ciała.
   const waterL = Math.round(w * 0.04 * 10) / 10;
   const steps = p.goal === 'redukcja' ? 10000 : p.activity === 'fizyczna' ? 7000 : 8000;
   const sleepH = 7.5;

@@ -1,4 +1,4 @@
-// Dopasowanie dowolnego planu do domowego sprzętu Saza:
+// Dopasowanie dowolnego planu do domowego sprzętu (drążek, poręcze, gumy, sztanga łamana):
 // drążek 3w1 z poręczami i oparciem, podstawka do pompek z uchwytami, sztanga łamana z 2×5 kg,
 // gumy oporowe i plecak na talerze (dociążenie pompek, dipów, przysiadów, podciągania).
 import type { Plan } from '../types';
