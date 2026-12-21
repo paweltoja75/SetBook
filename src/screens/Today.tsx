@@ -16,6 +16,7 @@ import { EXTRAS, EXTRA_CATS } from '../data/extras';
 import { MinuteDial, hoursLabel } from '../ui/Dial';
 import type { Quest } from '../types';
 import { MUSCLE_LABEL } from '../data/exercises';
+import { HealthScreen, ReadinessCard } from './Health';
 
 const QUEST_ART: Record<string, [string, string]> = {
   water: ['woda', 'g-blue'], protein: ['bialko', 'g-red'], sleep: ['sen', 'g-purple'], steps: ['kroki', 'g-green'], stretch: ['mobilnosc', 'g-teal'], creatine: ['suplement', 'g-gold']
@@ -26,6 +27,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const [qTab, setQTab] = useState<'todo' | 'done' | 'skip'>('todo');
   const [extraOpen, setExtraOpen] = useState(false);
   const [dietFull, setDietFull] = useState(false);
+  const [healthOpen, setHealthOpen] = useState(false);
   const st = useStore(s => s);
   const g = useMemo(() => computeGame(st), [st]);
   const plan = getPlan(st.activePlanId, st) || st.plans[0];
@@ -99,6 +101,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
         {I.next}
       </div>
 
+      <ReadinessCard onOpen={() => setHealthOpen(true)} onLight={() => { setLight(true); toast('Słabszy dzień: same obowiązkowe ćwiczenia, o serię mniej'); }} />
 
       <div className="sec-title">Trening na dziś</div>
       {plan && day ? (
@@ -179,7 +182,8 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
 
       <DietSection compact onFull={() => setDietFull(true)} />
       {dietFull && <DietScreen onClose={() => setDietFull(false)} />}
-      {st.health.today?.activeKcal !== undefined && <div className="small muted mb8">🔥 Spalone dziś wg zegarka: {st.health.today.activeKcal} kcal</div>}
+      {healthOpen && <HealthScreen onClose={() => setHealthOpen(false)} />}
+      {st.health.today?.activeKcal !== undefined && <div className="small muted mb8 clickable" onClick={() => setHealthOpen(true)}>🔥 Spalone dziś wg zegarka: {st.health.today.activeKcal} kcal{st.health.today.totalKcal ? ` aktywnie · ${st.health.today.totalKcal} kcal łącznie` : ''} ›</div>}
 
       <div className="sec-title">Ten tydzień</div>
       <div className="card clickable" onClick={() => go('badges')}>

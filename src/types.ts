@@ -33,6 +33,7 @@ export interface Workout {
   notes?: string;
   exercises: ExerciseLog[];
   legacy?: boolean;        // przeniesione ze starej wersji
+  hr?: WorkoutHr;          // tętno i kalorie z zegarka
 }
 
 export interface PlanExercise {
@@ -138,8 +139,20 @@ export interface AppState {
   tools?: ToolSession[];
   extras?: { id: string; date: string; at: number; title: string; icon: string; cat: string }[]; // dodatkowe zadania odhaczone jako zrobione
   journal?: JournalEntry[];
-  health: { connected: boolean; today?: { steps?: number; sleepH?: number; restingHr?: number; weight?: number; activeKcal?: number; waterL?: number; proteinG?: number; fetchedAt: number } };
+  health: { connected: boolean; permsV?: number; today?: HealthToday; days?: Record<string, HealthDay>; daysAt?: number };
 }
+
+/** Dzisiejsze dane z zegarka (Health Connect). */
+export interface HealthToday {
+  steps?: number; distanceKm?: number; floors?: number; activeKcal?: number; totalKcal?: number;
+  sleepH?: number; deepMin?: number; remMin?: number; lightMin?: number; awakeMin?: number; bedAt?: number; wakeAt?: number;
+  restingHr?: number; hrv?: number; spo2?: number; respRate?: number; vo2max?: number; bodyFat?: number; weight?: number;
+  waterL?: number; proteinG?: number; fetchedAt: number;
+}
+/** Jeden dzień z historii zegarka (do normy i wykresów). */
+export interface HealthDay { steps?: number; sleepH?: number; deepMin?: number; rhr?: number; hrv?: number }
+/** Tętno z zegarka w czasie treningu. */
+export interface WorkoutHr { avg?: number; max?: number; kcal?: number; watchMin?: number; samples: number; at: number }
 
 /** Posiłek dodany ze zdjęcia, głosu albo tekstu (wartości szacuje AI, można poprawić). */
 export interface Meal { id: string; date: string; at: number; name: string; kcal: number; protein: number; fat: number; carbs: number; source: 'photo' | 'voice' | 'text' | 'manual'; slot?: MealSlot; items?: { name: string; grams?: number; kcal: number }[] }

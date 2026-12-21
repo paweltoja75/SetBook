@@ -1,6 +1,6 @@
 import { powerIndex } from '../logic/power';
 import { fmtMin, hoursLabel } from '../ui/Dial';
-import { DurationSheet } from './Workout';
+import { DurationSheet, HrBlock } from './Workout';
 import { Insights } from './Insights';
 import { useMemo, useState } from 'react';
 import Stickman, { ExThumb } from '../ui/Stickman';
@@ -158,7 +158,7 @@ export default function Progress() {
       {ws.slice(0, 60).map(w => (
         <div key={w.id} className="li" onClick={() => setOpen(w)}>
           <div className="ico" style={{ background: '#2a1407', fontSize: 13, fontWeight: 900, color: 'var(--or2)' }}>{parseDate(w.date).getDate()}<br /></div>
-          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {workoutTonnage(w, st) > 0 ? fmtTon(workoutTonnage(w, st)) : w.exercises.reduce((n, e) => n + e.sets.filter(x => x.done).reduce((r, x) => r + (x.reps || 0), 0), 0) + ' powt.'}{w.minutes ? ' · ' + fmtMin(w.minutes) : ''}</div></div>
+          <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {workoutTonnage(w, st) > 0 ? fmtTon(workoutTonnage(w, st)) : w.exercises.reduce((n, e) => n + e.sets.filter(x => x.done).reduce((r, x) => r + (x.reps || 0), 0), 0) + ' powt.'}{w.minutes ? ' · ' + fmtMin(w.minutes) : ''}{w.hr?.avg ? ' · ❤️ ' + w.hr.avg : ''}</div></div>
         </div>
       ))}
       {!ws.length && <div className="card muted small">Tu pojawią się Twoje treningi.</div>}
@@ -166,6 +166,7 @@ export default function Progress() {
       {open && <Sheet onClose={() => setOpen(null)} title={open.name + ' · ' + short(open.date)}>
         <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.legacy ? ' · ze starej wersji' : ''}</div>
         <button className="btn block small mb8" onClick={() => setDur(open.id)}>⏱ Czas: {fmtMin(st.workouts.find(x => x.id === open.id)?.minutes)} · zmień</button>
+        <HrBlock id={open.id} />
         {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(x, s)).join(' · ')}</div></div></div>; })}
         {open.notes && <div className="card small mt8">📝 {open.notes}</div>}
         <DeleteButton onDelete={() => { deleteWorkout(open.id); setOpen(null); toast('Usunięto trening'); }} />

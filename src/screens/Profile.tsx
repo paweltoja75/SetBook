@@ -9,7 +9,8 @@ import { csvExport, exportJson, importText, refreshReminders, backupNow } from '
 import { dailyTargets } from '../logic/nutrition';
 import { e1rm, fmt } from '../logic/training';
 import { copyText, saveOrShare, isNative } from '../native';
-import { healthAvailable, healthConnect, healthOpenSettings } from '../health';
+import { HEALTH_PERMS_V, healthAvailable, healthConnect, healthOpenSettings } from '../health';
+import { HealthScreen } from './Health';
 import { syncHealth } from '../App';
 import { I, Logo, NumInput, Sheet, Stepper, Toggle, toast } from '../ui/common';
 import { PlatesSheet } from './Workout';
@@ -18,6 +19,7 @@ export default function Profile() {
   const st = useStore(s => s);
   const p = st.profile, s = st.settings;
   const [sheet, setSheet] = useState<null | 'profile' | 'quests' | 'aikey' | 'paste' | '1rm' | 'plates' | 'kcal' | 'reset'>(null);
+  const [healthFull, setHealthFull] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const setS = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => update(x => { x.settings[k] = v; });
   const t = dailyTargets(p, s);
@@ -26,7 +28,7 @@ export default function Profile() {
     const a = await healthAvailable();
     if (!a.ok) { toast(a.reason || 'Health Connect niedostępny', 5000); return; }
     const ok = await healthConnect();
-    update(x => { x.health.connected = ok; });
+    update(x => { x.health.connected = ok; if (ok) x.health.permsV = HEALTH_PERMS_V; });
     if (ok) { toast('Połączono z Health Connect ⌚'); syncHealth(); } else toast('Nie przyznano dostępu. Możesz to zmienić w ustawieniach Health Connect.', 5000);
   };
   const onFile = async (f?: File) => { if (!f) return; const r = importText(await f.text()); toast(r.msg, 4000); };
@@ -43,7 +45,7 @@ export default function Profile() {
 
       <div className="sec-title">Zegarek i zdrowie</div>
       <div className="set-row">
-        <div className="t">⌚ Health Connect<div className="s">{st.health.connected ? `Połączono${st.health.today ? ' · ostatnio ' + new Date(st.health.today.fetchedAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : ''}` : 'Kroki, sen, tętno i waga z zegarka (Samsung, Garmin, Xiaomi, Fitbit…) przez Health Connect'}</div></div>
+        <div className="t">⌚ Health Connect<div className="s">{st.health.connected ? `Połączono${st.health.today ? ' · ostatnio ' + new Date(st.health.today.fetchedAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : ''}` : 'Sen z fazami, tętno, HRV, kroki, kalorie, VO2max i waga z zegarka (Samsung, Garmin, Xiaomi, Fitbit…) przez Health Connect'}</div></div>
         {st.health.connected ? <button className="btn" onClick={() => syncHealth(false)}>Synchronizuj</button> : <button className="btn or" onClick={connectHealth}>Połącz</button>}
       </div>
       {st.health.today && <div className="stats4">
@@ -52,6 +54,8 @@ export default function Profile() {
         <div><b>{st.health.today.restingHr ?? '–'}</b><small>tętno spocz.</small></div>
         <div><b>{st.health.today.weight ?? '–'}</b><small>waga</small></div>
       </div>}
+      {st.health.connected && <button className="btn or block small mb8" onClick={() => setHealthFull(true)}>⌚ Zdrowie z zegarka: wszystkie dane</button>}
+      {healthFull && <HealthScreen onClose={() => setHealthFull(false)} />}
       {st.health.connected && <div className="row"><button className="btn ghost small" onClick={healthOpenSettings}>Uprawnienia Health Connect</button><button className="btn ghost small" onClick={() => update(x => { x.health.connected = false; })}>Rozłącz</button></div>}
 
       <div className="sec-title">AI do diety</div>

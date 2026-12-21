@@ -4,7 +4,7 @@ import { useStore, update, getState, todayStr } from './store';
 import { refreshReminders } from './logic/ops';
 import { dailyTargets } from './logic/nutrition';
 import { initNotifications, isNative } from './native';
-import { healthReadToday } from './health';
+import { healthReadHistory, healthReadToday, healthWorkoutHr } from './health';
 import { I, Toast, toast } from './ui/common';
 import type { Workout } from './types';
 import Onboarding from './screens/Onboarding';
@@ -19,21 +19,49 @@ import { applyTheme } from './logic/themes';
 
 export type Tab = 'today' | 'plans' | 'progress' | 'tools' | 'badges' | 'profile';
 
-/** Pobiera dane z Health Connect i wpisuje je do zadań dnia (kroki, sen, woda). */
+/** Pobiera dane z Health Connect i wpisuje je do zadań dnia (kroki, sen, woda) oraz do historii zdrowia. */
+let syncing = false;
 export async function syncHealth(silent = true) {
-  const h = await healthReadToday();
-  if (!h) { if (!silent) toast('Brak danych z Health Connect'); return; }
-  const d = todayStr();
-  update(st => {
-    st.health.today = h;
-    const log = st.questLog[d] || (st.questLog[d] = {});
-    if (h.steps !== undefined) log.steps = h.steps; // kroki tylko z zegarka, bez ręcznych wpisów
-    if (h.sleepH !== undefined) log.sleep = h.sleepH; // sen z zegarka (Health Connect)
-    if (h.waterL !== undefined) log.water = Math.max(log.water || 0, h.waterL);
-    if (h.proteinG !== undefined) log.protein = Math.max(log.protein || 0, h.proteinG);
-    if (h.weight && !st.body.some(b => b.date === d)) { st.body.push({ date: d, weight: h.weight }); st.profile.weight = h.weight; }
-  });
-  if (!silent) toast('Zsynchronizowano z Health Connect');
+  if (syncing) return;
+  syncing = true;
+  try {
+    const h = await healthReadToday();
+    if (!h) { if (!silent) toast('Brak danych z Health Connect'); return; }
+    const st0 = getState().health;
+    // Historia (norma HRV i tętna, wykresy) co 3 h albo na żądanie, żeby nie przekroczyć limitów Health Connect.
+    const hist = !silent || !st0.daysAt || Date.now() - st0.daysAt > 3 * 36e5 ? await healthReadHistory(21) : null;
+    const d = todayStr();
+    update(st => {
+      st.health.today = h;
+      const days = (st.health.days ||= {});
+      if (hist) { Object.entries(hist).forEach(([k, v]) => { days[k] = { ...days[k], ...v }; }); st.health.daysAt = Date.now(); }
+      const td = (days[d] ||= {});
+      if (h.steps !== undefined) td.steps = h.steps;
+      if (h.sleepH !== undefined) { td.sleepH = h.sleepH; td.deepMin = h.deepMin; }
+      if (h.restingHr !== undefined) td.rhr = h.restingHr;
+      if (h.hrv !== undefined) td.hrv = h.hrv;
+      const keep = todayStr(new Date(Date.now() - 90 * 864e5));
+      Object.keys(days).forEach(k => { if (k < keep) delete days[k]; });
+      const log = st.questLog[d] || (st.questLog[d] = {});
+      if (h.steps !== undefined) log.steps = h.steps; // kroki tylko z zegarka, bez ręcznych wpisów
+      if (h.sleepH !== undefined) log.sleep = h.sleepH; // sen z zegarka (Health Connect)
+      if (h.waterL !== undefined) log.water = Math.max(log.water || 0, h.waterL);
+      if (h.proteinG !== undefined) log.protein = Math.max(log.protein || 0, h.proteinG);
+      if (h.weight && !st.body.some(b => b.date === d)) { st.body.push({ date: d, weight: h.weight }); st.profile.weight = h.weight; }
+    });
+    if (!silent) toast('Zsynchronizowano z Health Connect');
+  } finally { syncing = false; }
+}
+
+/** Tętno i kalorie z zegarka dla treningu (zegarek może wysłać dane z opóźnieniem, więc da się pobrać ponownie). */
+export async function syncWorkoutHr(id: string, silent = true): Promise<boolean> {
+  const w = getState().workouts.find(x => x.id === id);
+  if (!w?.startedAt || !w.finishedAt || !getState().health.connected) return false;
+  const hr = await healthWorkoutHr(w.startedAt, w.finishedAt);
+  if (!hr) { if (!silent) toast('Zegarek nie wysłał jeszcze tętna z tego treningu. Spróbuj za chwilę.', 4000); return false; }
+  update(st => { const x = st.workouts.find(y => y.id === id); if (x) x.hr = hr; });
+  if (!silent) toast('Pobrano tętno z zegarka ❤️');
+  return true;
 }
 
 export default function App() {
@@ -90,7 +118,7 @@ export default function App() {
       <nav className="nav">
         {tabs.map(([k, label, icon]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{icon}{label}</button>)}
       </nav>
-      {activeId && <WorkoutScreen id={activeId} onFinished={w => { setSummary(w); refreshReminders(); }} />}
+      {activeId && <WorkoutScreen id={activeId} onFinished={w => { setSummary(w); refreshReminders(); syncWorkoutHr(w.id); }} />}
       {summary && <Summary workout={summary} onClose={() => { setSummary(null); setTab('today'); }} />}
       <Toast />
     </>
