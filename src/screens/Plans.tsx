@@ -16,6 +16,17 @@ export default function Plans() {
   const [edit, setEdit] = useState<Plan | null>(null);
   const [browse, setBrowse] = useState(false);
   const [hist, setHist] = useState<string | null>(null);
+  const [slot, setSlot] = useState<null | 'gym' | 'home'>(null);
+  const gym = plans.find(p => p.id === activeId), homeP = homeId && homeId !== activeId ? plans.find(p => p.id === homeId) : undefined;
+  const pickSlot = (id?: string) => {
+    update(s => {
+      if (slot === 'gym' && id) { s.activePlanId = id; if (s.settings.homePlanId === id) s.settings.homePlanId = undefined; }
+      if (slot === 'home') s.settings.homePlanId = id;
+    });
+    const n = plans.find(p => p.id === id)?.name;
+    toast(slot === 'gym' ? '🏋️ Siłownia: ' + n : id ? '🏠 Dom: ' + n : 'Bez planu domowego');
+    setSlot(null);
+  };
   const own = plans.filter(p => !p.preset);
   const presets = plans.filter(p => p.preset);
 
@@ -26,15 +37,15 @@ export default function Plans() {
     <div key={p.id} className="card" style={p.id === activeId ? { borderColor: 'var(--or)' } : undefined}>
       <div className="between">
         <div className="grow"><div className="h3 display">{p.name}</div><div className="muted small">{p.days.length} {p.days.length === 1 ? 'dzień' : 'dni'} · {p.days.map(d => d.name).join(' · ')}</div></div>
-        {p.id === activeId && <span className="chip or">GŁÓWNY</span>}
-        {p.id === homeId && p.id !== activeId && <span className="chip">🏠 DOMOWY</span>}
+        {p.id === activeId && <span className="chip or">🏋️ GŁÓWNY · SIŁOWNIA</span>}
+        {p.id === homeId && p.id !== activeId && <span className="chip or">🏠 GŁÓWNY · DOM</span>}
       </div>
       {p.description && <p className="small muted">{p.description}</p>}
       <div className="row mt8 wrap">
-        {p.id !== activeId && <button className="btn or" onClick={() => { update(s => { s.activePlanId = p.id; }); toast('Główny plan: ' + p.name); }}>Główny</button>}
+        {p.id !== activeId && <button className="btn or" onClick={() => { update(s => { s.activePlanId = p.id; if (s.settings.homePlanId === p.id) s.settings.homePlanId = undefined; }); toast('🏋️ Główny plan (siłownia): ' + p.name); }}>🏋️ Główny siłownia</button>}
         {p.id !== activeId && (p.id === homeId
-          ? <button className="btn" onClick={() => { update(s => { s.settings.homePlanId = undefined; }); toast('Usunięto plan domowy z ekranu Dziś'); }}>🏠 Usuń z domu</button>
-          : <button className="btn" onClick={() => { update(s => { s.settings.homePlanId = p.id; }); toast('🏠 Plan domowy: ' + p.name + '. Jego dni są na ekranie Dziś obok głównego.'); }}>🏠 Jako domowy</button>)}
+          ? <button className="btn" onClick={() => { update(s => { s.settings.homePlanId = undefined; }); toast('Usunięto plan domowy z ekranu Dziś'); }}>🏠 Zdejmij z Dziś</button>
+          : <button className="btn" onClick={() => { update(s => { s.settings.homePlanId = p.id; }); toast('🏠 Główny plan domowy: ' + p.name + '. Jego dni są na ekranie Dziś obok siłowni.'); }}>🏠 Główny dom</button>)}
         {p.id !== 'preset_home_ab' && !p.name.endsWith(' (dom)') && <button className="btn" onClick={() => {
           const { plan, swapped } = adaptToHome(p, 'plan_' + uid());
           update(s => { s.plans.push(plan); s.settings.homePlanId = plan.id; });
@@ -53,7 +64,19 @@ export default function Plans() {
   return (
     <>
       <div className="topbar"><h1 className="h2 display">Plany</h1><button className="btn or ml-auto" onClick={newPlan}>+ Nowy plan</button></div>
-      <div className="card tight small muted mt8">Główny plan to Twoja siłownia (A/B). 🏠 Plan domowy to drugi zestaw dni na ekranie Dziś, gdy trenujesz w domu. Gotowy plan „Dom A/B” jest dopasowany do Twojego sprzętu. Przy każdym innym planie „🏠 Dopasuj do domu” robi jego domową wersję.</div>
+      <div className="sec-title" style={{ marginTop: 6 }}>Na ekranie Dziś</div>
+      <div className="card tight">
+        <div className="between tap-row" style={{ padding: '6px 0' }} onClick={() => setSlot('gym')}><span>🏋️ <b>Główny · siłownia</b><div className="small muted">{gym ? gym.name + ' · ' + gym.days.map(d => d.name).join(', ') : 'nie wybrano'}</div></span><span className="chip">Zmień</span></div>
+        <div className="between tap-row" style={{ padding: '6px 0', borderTop: '1px solid var(--line)' }} onClick={() => setSlot('home')}><span>🏠 <b>Główny · dom</b><div className="small muted">{homeP ? homeP.name + ' · ' + homeP.days.map(d => d.name).join(', ') : 'brak · dotknij, żeby dodać'}</div></span><span className="chip">{homeP ? 'Zmień' : '+ Dodaj'}</span></div>
+        <div className="tiny muted mt8">Na ekranie Dziś wybierasz wtedy dzień z obu planów, np. Trening A, Trening B, 🏠 Dom A, 🏠 Dom B. ★ to podpowiedź, który dzień teraz. „🏠 Dopasuj do domu” przy planie robi jego domową wersję pod Twój sprzęt.</div>
+      </div>
+      {slot && <Sheet onClose={() => setSlot(null)} title={slot === 'gym' ? '🏋️ Główny plan · siłownia' : '🏠 Główny plan · dom'}>
+        {plans.filter(p => slot === 'gym' || p.id !== activeId).map(p => {
+          const on = slot === 'gym' ? p.id === activeId : p.id === homeId;
+          return <button key={p.id} className="li" style={{ width: '100%', textAlign: 'left', ...(on ? { borderColor: 'var(--or)' } : {}) }} onClick={() => pickSlot(p.id)}><div className="grow"><div className="t">{p.name}{on ? ' ✓' : ''}</div><div className="s">{p.days.map(d => d.name).join(' · ')}</div></div></button>;
+        })}
+        {slot === 'home' && homeP && <button className="btn block mt8" onClick={() => pickSlot(undefined)}>Bez planu domowego</button>}
+      </Sheet>}
       <div className="sec-title" style={{ marginTop: 6 }}>Twoje plany</div>
       {own.length ? own.map(card) : <div className="card muted small">Nie masz jeszcze własnego planu. Stwórz go od zera albo skopiuj gotowy i zmień pod siebie.</div>}
       <div className="sec-title">Gotowe programy</div>

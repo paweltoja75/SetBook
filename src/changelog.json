@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.9.0",
+    "date": "2026-12-21",
+    "title": "Dwa główne plany: siłownia i dom",
+    "changes": [
+      "W Planach na górze jest „Na ekranie Dziś”: wybierasz główny plan na siłownię i główny plan domowy. Oba działają naraz.",
+      "Na ekranie Dziś wybierasz dzień z obu planów, np. Trening A, Trening B, 🏠 Dom A, 🏠 Dom B. Każdy plan ma własną podpowiedź ★, który dzień teraz.",
+      "Jaśniejsze przyciski przy planach: „🏋️ Główny siłownia” i „🏠 Główny dom”. Bez planu domowego na Dziś jest skrót „+ 🏠 Plan domowy”."
+    ]
+  },
+  {
     "version": "3.8.0",
     "date": "2026-12-21",
     "title": "Wszystkie dane z zegarka i gotowość do treningu",

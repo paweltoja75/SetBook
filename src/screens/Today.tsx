@@ -106,10 +106,11 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       <div className="sec-title">Trening na dziś</div>
       {plan && day ? (
         <>
-          {(plan.days.length > 1 || home) && <div className="pills mb8">
+          <div className="pills mb8">
             {plan.days.map(d => <button key={d.id} className={'pill' + (curPlan?.id === plan.id && d.id === day.id ? ' on' : '')} onClick={() => setPick({ p: plan.id, d: d.id })}>{d.name}{d.id === suggested?.id ? ' ★' : ''}</button>)}
             {home && home.days.map(d => <button key={'h' + d.id} className={'pill' + (curPlan?.id === home.id && d.id === day.id ? ' on' : '')} onClick={() => setPick({ p: home.id, d: d.id })}>🏠 {d.name}{d.id === homeNext?.id ? ' ★' : ''}</button>)}
-          </div>}
+            {!home && <button className="pill" onClick={() => go('plans')}>+ 🏠 Plan domowy</button>}
+          </div>
           {trainedToday && !thisDayDone && <div className="small mb8" style={{ color: 'var(--green)' }}>✓ Dziś zrobione: {doneTodayW.map(w => w.name).join(', ')}. Poniżej następny trening.</div>}
           <div className={'task big ' + (thisDayDone ? 'done' : '')} onClick={() => { if (!st.activeWorkoutId) { startWorkout(curPlan!.id, day, minutes, light); haptic('medium'); } }}>
             <div className="bg g-orange" /><div className="art stk-art">{exs[0] && <Stickman ex={getExercise(exs[0].exerciseId, st)} size={120} thick />}</div><div className="shade" />
