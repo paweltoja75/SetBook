@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.11.1",
+    "date": "2026-12-24",
+    "title": "Odświeżanie aktualizacji",
+    "changes": [
+      "Profil → Aktualizacje: przycisk „Odśwież” sprawdza od razu, czy jest nowa wersja. Gdy jest, pojawia się jej numer i przycisk „Pobierz”.",
+      "Poprawka: gdy sprawdzenie się nie udało, aplikacja mogła napisać „Masz najnowszą wersję”. Teraz mówi wprost, że się nie udało.",
+      "Gdy nowa wersja dopiero się przygotowuje, aplikacja to pokazuje i prosi o odświeżenie za kilka minut.",
+      "Pasek „Nowa wersja” na ekranie Dziś pojawia się szybciej: sprawdzanie w tle co godzinę zamiast co 6 godzin, także po powrocie do aplikacji."
+    ]
+  },
+  {
     "version": "3.11.0",
     "date": "2026-12-24",
     "title": "Porady specjalistów w Narzędziach",

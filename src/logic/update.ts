@@ -1,9 +1,10 @@
 // Sprawdzanie aktualizacji (pomysł z CycleMetric): czyta publiczne wydanie „gainform-latest” z GitHuba,
-// bez klucza, najwyżej raz na 6 godzin, i porównuje numer buildu z zainstalowanym.
+// bez klucza, w tle najwyżej raz na godzinę, i porównuje numer buildu z zainstalowanym.
 const API = 'https://api.github.com/repos/paweltoja75/SetBook/releases/tags/gainform-latest';
+const RUNS = 'https://api.github.com/repos/paweltoja75/SetBook/actions/workflows/build-apk.yml/runs?branch=main&per_page=1';
 export const APK_URL = 'https://github.com/paweltoja75/SetBook/releases/download/gainform-latest/GainForm.apk';
 const KEY = 'gainform_update';
-const EVERY = 6 * 3600e3;
+const EVERY = 3600e3;
 
 export interface UpdateInfo { build: number; version: string; at: number }
 export const CURRENT_BUILD: number = typeof __BUILD__ === 'number' ? __BUILD__ : 0;
@@ -16,20 +17,58 @@ export function parseRelease(j: unknown): UpdateInfo | null {
   return b ? { build: Number(b[1]), version: v ? v[1] : '', at: Date.now() } : null;
 }
 
-export async function checkUpdate(force = false): Promise<UpdateInfo | null> {
-  let cached: UpdateInfo | null = null;
-  try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* brak */ }
-  if (!force && cached && Date.now() - cached.at < EVERY) return cached;
+function readCache(): UpdateInfo | null {
+  try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
+}
+
+// no-store: GitHub pozwala trzymać odpowiedź 60 s, a po „Odśwież” ma być stan z tej chwili.
+async function getJson(url: string): Promise<unknown> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 10000);
   try {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 10000);
-    const res = await fetch(API, { signal: ctl.signal, headers: { Accept: 'application/vnd.github+json' } });
-    clearTimeout(t);
-    if (!res.ok) return cached;
-    const u = parseRelease(await res.json());
+    const res = await fetch(url, { signal: ctl.signal, cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+
+async function fetchRelease(): Promise<UpdateInfo | null> {
+  try {
+    const u = parseRelease(await getJson(API));
     if (u) localStorage.setItem(KEY, JSON.stringify(u));
-    return u ?? cached;
-  } catch { return cached; }
+    return u;
+  } catch { return null; }
+}
+
+/** Ciche sprawdzenie w tle: najwyżej raz na godzinę, bez sieci zwraca ostatni znany wynik. */
+export async function checkUpdate(): Promise<UpdateInfo | null> {
+  const cached = readCache();
+  if (cached && Date.now() - cached.at < EVERY) return cached;
+  return (await fetchRelease()) ?? cached;
 }
 
 export const isNewer = (u: UpdateInfo | null) => !!u && CURRENT_BUILD > 0 && u.build > CURRENT_BUILD;
+
+export type UpdateStatus =
+  | { kind: 'new'; info: UpdateInfo }
+  | { kind: 'building' }
+  | { kind: 'current'; at: number }
+  | { kind: 'error' };
+
+/** Czy na main buduje się właśnie nowsza wersja (od scalenia do gotowego APK mija kilka minut). */
+async function isBuilding(): Promise<boolean> {
+  try {
+    const j = await getJson(RUNS) as { workflow_runs?: { run_number: number; status: string }[] };
+    const r = j.workflow_runs?.[0];
+    return !!r && r.status !== 'completed' && r.run_number > CURRENT_BUILD;
+  } catch { return false; }
+}
+
+/** Sprawdzenie na żądanie: zawsze pyta GitHuba i nie udaje „masz najnowszą”, gdy się nie udało. */
+export async function refreshUpdate(): Promise<UpdateStatus> {
+  const fresh = await fetchRelease();
+  const known = fresh ?? readCache();
+  if (known && isNewer(known)) return { kind: 'new', info: known };
+  if (await isBuilding()) return { kind: 'building' };
+  return fresh ? { kind: 'current', at: fresh.at } : { kind: 'error' };
+}

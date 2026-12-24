@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore, update, getState, uid } from '../store';
 import type { Profile as P, Quest } from '../types';
 import { aiExport } from '../logic/aiExport';
-import { CURRENT_BUILD, checkUpdate, isNewer, APK_URL, CURRENT_VERSION } from '../logic/update';
+import { CURRENT_BUILD, checkUpdate, refreshUpdate, isNewer, APK_URL, CURRENT_VERSION, type UpdateStatus } from '../logic/update';
 import CHANGELOG from '../changelog.json';
 import { KeySheet } from './Diet';
 import { csvExport, exportJson, importText, refreshReminders, backupNow } from '../logic/ops';
@@ -100,7 +100,7 @@ export default function Profile() {
       <p className="tiny muted mt8">Wczytanie kopii łączy dane: treningi z kopii i z telefonu zostają. Obsługuje też pliki ze starej wersji aplikacji.</p>
       <p className="tiny muted">„Do analizy AI” tworzy plik z Twoimi treningami. Wyślij go do Claude lub innego asystenta i poproś o ocenę planu.</p>
       <div className="sec-title">Aktualizacje</div>
-      <div className="set-row"><div className="t">Wersja {CURRENT_VERSION}{CURRENT_BUILD ? ` · build ${CURRENT_BUILD}` : ''}<div className="s">Nowa wersja instaluje się na starą, dane zostają.</div></div><button className="btn" onClick={async () => { const u = await checkUpdate(true); if (isNewer(u)) window.open(APK_URL, '_blank'); else toast(u ? 'Masz najnowszą wersję' : 'Nie udało się sprawdzić'); }}>Sprawdź</button></div>
+      <UpdateRow />
       <div className="sec-title">Co nowego</div>
       <div className="tiny muted mb8">Numer wersji: MAJOR.MINOR.PATCH. Pierwsza cyfra rośnie przy przebudowie aplikacji, druga przy nowych funkcjach, trzecia przy samych poprawkach.</div>
       {CHANGELOG.map((e, i) => (
@@ -128,6 +128,30 @@ export default function Profile() {
         <button className="btn danger block" onClick={async () => { await saveOrShare(`gainform-kopia-${date}.json`, exportJson(), 'application/json'); localStorage.setItem('setbook_v3_przed_resetem', exportJson()); localStorage.removeItem('setbook_v3'); location.reload(); }}>Zapisz kopię i zacznij od nowa</button>
       </Sheet>}
     </>
+  );
+}
+
+function UpdateRow() {
+  const [st, setSt] = useState<UpdateStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  // Nowsza wersja znana z cichego sprawdzenia pokazuje się od razu, bez klikania.
+  useEffect(() => { checkUpdate().then(u => { if (u && isNewer(u)) setSt(cur => cur ?? { kind: 'new', info: u }); }); }, []);
+  const refresh = async () => { setBusy(true); try { setSt(await refreshUpdate()); } finally { setBusy(false); } };
+  const isNew = st?.kind === 'new';
+  const msg = busy ? 'Sprawdzam…'
+    : !st ? 'Dotknij „Odśwież”, aby sprawdzić, czy jest nowa wersja.'
+    : st.kind === 'new' ? `Nowa wersja ${st.info.version} (build ${st.info.build}) jest gotowa. Instaluje się na starą, dane zostają.`
+    : st.kind === 'building' ? '⏳ Nowa wersja właśnie się przygotowuje. Odśwież za kilka minut.'
+    : st.kind === 'current' ? `✓ Masz najnowszą wersję. Sprawdzono o ${new Date(st.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}.`
+    : 'Nie udało się sprawdzić. Zobacz, czy masz internet, i odśwież ponownie.';
+  return (
+    <div className="card tight" style={isNew ? { borderColor: 'var(--or)' } : undefined}>
+      <div className="row" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className="grow" style={{ flex: 1 }}><b className="small">Wersja {CURRENT_VERSION}{CURRENT_BUILD ? ` · build ${CURRENT_BUILD}` : ''}</b><div className="tiny muted" role="status">{msg}</div></div>
+        <button className="btn" disabled={busy} onClick={refresh}>🔄 Odśwież</button>
+      </div>
+      {isNew && <button className="btn or block mt8" onClick={() => window.open(APK_URL, '_blank')}>⬇️ Pobierz {st.info.version || 'nową wersję'}</button>}
+    </div>
   );
 }
 
