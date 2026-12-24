@@ -12,7 +12,7 @@ import { Sheet, toast, Stepper, Full } from '../ui/common';
 import type { ToolKind, JournalEntry, ExpertTip } from '../types';
 import { DietScreen } from './Diet';
 import { ExpertBubble, ExpertInbox, ExpertSection, RoutinePlayer, TipCard } from './Experts';
-import { pendingTips, savedTips, tipBreath, tipSession, useExperts } from '../logic/experts';
+import { pendingTips, savedTips, TOOL_INFO, tipBreath, tipSession, useExperts } from '../logic/experts';
 
 const WD = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb'];
 function when(at: number) {
@@ -91,7 +91,7 @@ function HistorySheet({ tool, onClose }: { tool: ToolKind; onClose: () => void }
 
 function HistBtn({ onClick }: { onClick: () => void }) { return <button className="chip" style={{ marginLeft: 'auto' }} onClick={onClick}>🕘 Historia</button>; }
 
-type Open = null | 'meditate' | 'breath' | 'focus' | 'journal' | 'diet' | 'stretch' | 'strength';
+type Open = null | 'meditate' | 'breath' | 'focus' | 'journal' | 'diet' | 'stretch' | 'strength' | 'recovery';
 
 export default function Tools({ go }: { go: (t: Tab) => void }) {
   const st = useStore(s => s);
@@ -99,7 +99,7 @@ export default function Tools({ go }: { go: (t: Tab) => void }) {
   const [rec, setRec] = useState<MindSession | null>(null);
   const [inbox, setInbox] = useState(false);
   useExperts();
-  const saved = (k: 'stretch' | 'strength') => { const n = savedTips(st, k).length, p = pendingTips(st, k).length; return n ? 'Twoje techniki: ' + n : 'Nowe propozycje: ' + p; };
+  const saved = (k: 'stretch' | 'strength' | 'recovery') => { const n = savedTips(st, k).length, p = pendingTips(st, k).length; return n ? 'Twoje techniki: ' + n : p ? 'Nowe propozycje: ' + p : 'Z filmów specjalistów'; };
   const tools = st.tools || [];
   const last = (k: ToolKind) => tools.filter(t => t.tool === k).sort((a, b) => b.at - a.at)[0];
   const today = todayStr();
@@ -121,7 +121,8 @@ export default function Tools({ go }: { go: (t: Tab) => void }) {
     { k: 'diet', icon: '🍽️', grad: '#2f9a4a,#8fd16a', title: 'Dieta', sub: Math.round(tot.kcal) + ' / ' + kcal + ' kcal', on: () => setOpen('diet') },
     { k: 'journal', icon: '📓', grad: '#8a5a2b,#e0a96d', title: 'Dziennik', sub: lastJ ? 'Ostatnio ' + when(lastJ.at) : 'Pytanie dnia i nastrój', on: () => setOpen('journal') },
     { k: 'stretch', icon: '🤸', grad: '#0f8a7e,#5fe0c8', title: 'Rozciąganie', sub: last('stretch') ? 'Ostatnio ' + when(last('stretch')!.at) + ' · ' + last('stretch')!.min + ' min' : saved('stretch'), on: () => setOpen('stretch') },
-    { k: 'strength', icon: '💪', grad: '#a8741a,#f2c65a', title: 'Technika siłowa', sub: saved('strength'), on: () => setOpen('strength') }
+    { k: 'strength', icon: '💪', grad: '#a8741a,#f2c65a', title: 'Technika siłowa', sub: saved('strength'), on: () => setOpen('strength') },
+    { k: 'recovery', icon: '🌙', grad: '#26408f,#7f9bff', title: 'Sen i regeneracja', sub: saved('recovery'), on: () => setOpen('recovery') }
   ];
 
   return (
@@ -151,6 +152,7 @@ export default function Tools({ go }: { go: (t: Tab) => void }) {
       {inbox && <ExpertInbox onClose={() => setInbox(false)} />}
       {open === 'stretch' && <TechniqueScreen tool="stretch" onClose={() => setOpen(null)} />}
       {open === 'strength' && <TechniqueScreen tool="strength" onClose={() => setOpen(null)} />}
+      {open === 'recovery' && <TechniqueScreen tool="recovery" onClose={() => setOpen(null)} />}
       {open === 'meditate' && <MeditateScreen onClose={() => setOpen(null)} />}
       {rec && <MeditateScreen initial={rec} onClose={() => setRec(null)} />}
       {open === 'breath' && <BreathScreen onClose={() => setOpen(null)} />}
@@ -168,7 +170,7 @@ function Opt<T extends string | number>({ items, value, onChange }: { items: [T,
 const fmt = (s: number) => Math.floor(Math.max(0, s) / 60) + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
 
 // ---------------- Rozciąganie i technika siłowa (treść od specjalistów) ----------------
-function TechniqueScreen({ tool, onClose }: { tool: 'stretch' | 'strength'; onClose: () => void }) {
+function TechniqueScreen({ tool, onClose }: { tool: 'stretch' | 'strength' | 'recovery'; onClose: () => void }) {
   const st = useStore(s => s);
   const mine = savedTips(st, tool);
   const [run, setRun] = useState<ExpertTip | null>(null);
@@ -177,10 +179,10 @@ function TechniqueScreen({ tool, onClose }: { tool: 'stretch' | 'strength'; onCl
   if (run) return <RoutinePlayer tip={run} onEnd={(min, ok) => { if (ok || min >= 1) setDone({ tip: run, id: logTool('stretch', Math.max(1, min), run.title) }); setRun(null); }} />;
   if (done) return <SessionDone tool="stretch" sessionId={done.id} line={done.tip.title + '. Wstań powoli i zrób kilka spokojnych oddechów.'} onAgain={() => { setRun(done.tip); setDone(null); }} onClose={onClose} />;
   return (
-    <Full title={tool === 'stretch' ? 'Rozciąganie' : 'Technika siłowa'} onClose={onClose}>
+    <Full title={TOOL_INFO[tool].name} onClose={onClose}>
       <div className="row"><div className="sec-title">{tool === 'stretch' ? 'Twoje zestawy' : 'Twoje techniki'}</div>{tool === 'stretch' && <HistBtn onClick={() => setHist(true)} />}</div>
       {hist && <HistorySheet tool="stretch" onClose={() => setHist(false)} />}
-      {!mine.length && <div className="card tight small muted">Jeszcze pusto. Dodaj propozycję poniżej, a {tool === 'stretch' ? 'poprowadzi Cię głos i odliczanie' : 'wskazówki zostaną tu pod ręką'}.</div>}
+      {!mine.length && <div className="card tight small muted">{pendingTips(st, tool).length ? <>Jeszcze pusto. Dodaj propozycję poniżej, a {tool === 'stretch' ? 'poprowadzi Cię głos i odliczanie' : 'wskazówki zostaną tu pod ręką'}.</> : 'Jeszcze pusto. Wklej link do filmu na ten temat w dymku na górze Narzędzi, a AI przygotuje propozycje.'}</div>}
       {mine.map(t => <TipCard key={t.id} tip={t} state="ok" onStart={tool === 'stretch' ? () => setRun(t) : undefined} />)}
       <ExpertSection tool={tool} />
     </Full>
@@ -448,6 +450,7 @@ function FocusScreen({ onClose }: { onClose: () => void }) {
       <Opt items={AMBIENTS.map(a => [a[0], a[1], a[2]])} value={amb} onChange={setAmb} />
       <div className="card tight small muted mt12">🔕 Telefon nie zablokuje innych aplikacji z poziomu GainForm. Na czas sesji włącz w Androidzie „Nie przeszkadzać” albo „Tryb skupienia” (Cyfrowa równowaga).</div>
       <button className="btn or big block mt16" onClick={() => { startAmbient(amb, 0.3); bell(); startPhase('focus', len); }}>Start</button>
+      <ExpertSection tool="focus" withSaved />
     </Full>
   );
 }

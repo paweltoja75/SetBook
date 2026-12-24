@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import type { ExpertTip, ExpertTool } from '../types';
 import {
-  AUTO_PER_DAY, MAX_CHANNELS, MAX_PER_DAY, TOOL_INFO, allTips, analyze, autoAnalyze, channels, decide, errorOf, feedAt, getNotes, keepAwake, loadFeed, markSeen, mmss,
+  AUTO_PER_DAY, addLinks, linkOf, parseLinks, removeLink, startAuto, MAX_CHANNELS, MAX_PER_DAY, TOOL_INFO, allTips, analyze, autoAnalyze, channels, decide, errorOf, feedAt, getNotes, keepAwake, loadFeed, markSeen, mmss,
   pausedUntil, pendingTips, resolveChannel, runningId, savedTips, setAuto, setChannels, thumb, unseen, usedToday, useExperts, videoUrl, videos, type Video
 } from '../logic/experts';
 import { DEFAULT_CHANNELS } from '../data/experts';
@@ -19,7 +19,7 @@ const bubble = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 export function ExpertBubble({ onClick }: { onClick: () => void }) {
   useExperts(); useStore(s => s.experts);
   // Automat rusza po wejściu do Narzędzi, więc reszta aplikacji działa jak dotąd.
-  useEffect(() => { loadFeed().catch(() => 0).then(() => autoAnalyze()); }, []);
+  useEffect(() => { startAuto(); }, []);
   const n = unseen();
   return <button className="iconbtn exp-bubble" onClick={onClick} aria-label={'Porady specjalistów' + (n ? ', nowe: ' + n : '')}>{bubble}{n > 0 && <span>{n > 9 ? '9+' : n}</span>}</button>;
 }
@@ -33,7 +33,7 @@ export function TipCard({ tip, state, onStart, showTool }: { tip: ExpertTip; sta
       <p className="small">{tip.what}</p>
       {tip.why && <p className="small muted">{tip.why}</p>}
       {tip.phases && <p className="small or">{tip.phases.map(p => p[0] + ' ' + String(p[1]).replace('.', ',') + ' s').join(' → ')}</p>}
-      {tip.steps.length > 0 && <details open={tip.tool === 'strength' && state === 'ok'}><summary>{tip.tool === 'strength' ? 'Wskazówki' : tip.tool === 'meditate' ? 'Tekst sesji' : 'Pozycje · ' + Math.max(1, Math.round(secs / 60)) + ' min'}</summary><ol className="small">{tip.steps.map((s, i) => <li key={i}>{s.t}{tip.tool === 'stretch' && <span className="muted"> · {s.sec} s</span>}</li>)}</ol></details>}
+      {tip.steps.length > 0 && <details open={!['meditate', 'stretch'].includes(tip.tool) && state === 'ok'}><summary>{tip.tool === 'meditate' ? 'Tekst sesji' : tip.tool === 'stretch' ? 'Pozycje · ' + Math.max(1, Math.round(secs / 60)) + ' min' : 'Wskazówki'}</summary><ol className="small">{tip.steps.map((s, i) => <li key={i}>{s.t}{tip.tool === 'stretch' && <span className="muted"> · {s.sec} s</span>}</li>)}</ol></details>}
       {tip.caution && <p className="small exp-warn">⚠️ {tip.caution}</p>}
       <a className="exp-src" href={videoUrl(tip.src.id, tip.at)} target="_blank" rel="noreferrer">
         <img src={thumb(tip.src.id)} alt="" loading="lazy" /><span className="grow"><b>{tip.src.ch}</b><span>{tip.starter ? 'Zobacz technikę na filmie' : 'Z filmu' + (tip.at ? ' od ' + mmss(tip.at) : '')}: {tip.src.title}</span></span><span className="or">▶</span>
@@ -48,15 +48,18 @@ export function TipCard({ tip, state, onStart, showTool }: { tip: ExpertTip; sta
 }
 
 /** Część „Od specjalistów” wewnątrz narzędzia: nowe propozycje tylko do tego narzędzia. */
-export function ExpertSection({ tool }: { tool: ExpertTool }) {
+export function ExpertSection({ tool, withSaved }: { tool: ExpertTool; withSaved?: boolean }) {
   useExperts();
   const st = useStore(s => s);
   const [all, setAll] = useState(false);
   const list = pendingTips(st, tool);
-  if (!list.length) return null;
+  const mine = withSaved ? savedTips(st, tool) : [];
+  if (!list.length && !mine.length) return null;
   return (
     <>
-      <div className="sec-title">Propozycje specjalistów</div>
+      {mine.length > 0 && <div className="sec-title">Twoje wskazówki od specjalistów</div>}
+      {mine.map(t => <TipCard key={t.id} tip={t} state="ok" />)}
+      {list.length > 0 && <div className="sec-title">Propozycje specjalistów</div>}
       {(all ? list : list.slice(0, 1)).map(t => <TipCard key={t.id} tip={t} state="new" />)}
       {!all && list.length > 1 && <button className="btn block" onClick={() => setAll(true)}>Pokaż kolejne ({list.length - 1})</button>}
     </>
@@ -65,20 +68,22 @@ export function ExpertSection({ tool }: { tool: ExpertTool }) {
 
 function VideoCard({ v, onKey }: { v: Video; onKey: () => void }) {
   const hasKey = useStore(s => !!s.settings.geminiKey);
-  const n = getNotes()[v.id], run = runningId();
+  const n = getNotes()[v.id], run = runningId(), link = linkOf(v.id);
+  const wait = link?.next && link.next > Date.now() ? 'Czeka w kolejce. Następna próba po ' + new Date(link.next).toTimeString().slice(0, 5) + ', gdy wejdziesz w Narzędzia.' : 'Czeka w kolejce. Filmy są analizowane po kolei.';
   return (
     <article className="card exp-video">
       <a className="exp-thumb" href={videoUrl(v.id)} target="_blank" rel="noreferrer" aria-label={'Obejrzyj na YouTube: ' + v.title}><img src={thumb(v.id)} alt="" loading="lazy" /><span>▶</span></a>
       <b>{v.title}</b>
-      <div className="tiny muted" style={{ marginTop: 3 }}>{v.ch} · {day(v.t)}</div>
+      <div className="tiny muted" style={{ marginTop: 3 }}>{v.ch}{v.noDate ? '' : ' · ' + day(v.t)}{v.added ? ' · 🔗 z linku' : ''}</div>
       {n ? <>
         <p className="small">{n.thesis}</p>
         <details><summary>Podsumowanie</summary><p className="small">{n.summary}</p>{n.points.length > 0 && <ul className="small">{n.points.map((p, i) => <li key={i}>{p}</li>)}</ul>}</details>
         {n.timeline.length > 0 && <details><summary>Oś czasu</summary><ul className="small">{n.timeline.map((p, i) => <li key={i}>{p}</li>)}</ul></details>}
-        <p className="tiny muted">{n.offTopic ? 'Film nie dotyczy treningu ani regeneracji, więc nie ma propozycji.' : n.tips.length ? 'Propozycje: ' + n.tips.map(t => t.title + ' (' + TOOL_INFO[t.tool].name + ')').join(', ') + '. Znajdziesz je w Sugestiach.' : 'Bez nowych propozycji: nic, czego nie masz już w narzędziach.'}</p>
+        <p className="tiny muted">{n.offTopic ? 'Film nie dotyczy tematów z aplikacji, więc nie ma propozycji.' : n.tips.length ? 'Propozycje: ' + n.tips.map(t => t.title + ' (' + TOOL_INFO[t.tool].name + ')').join(', ') + '. Znajdziesz je w Sugestiach.' : 'Bez nowych propozycji: nic, czego nie masz już w narzędziach.'}</p>
       </> : <>
-        <p className="tiny muted">{run === v.id ? 'AI ogląda cały film, to trwa do 5 minut. Możesz zamknąć to okno, ale nie wychodź z aplikacji.' : errorOf(v.id) || (hasKey ? 'Nowy film, jeszcze bez notatki.' : 'Do notatki potrzebny jest darmowy klucz AI.')}</p>
-        <button className={'btn' + (run ? '' : ' or')} disabled={!!run} onClick={() => hasKey ? analyze(v) : onKey()}>{run === v.id ? '⏳ Analizuję…' : run ? 'Czeka na poprzedni' : 'Analizuj teraz'}</button>
+        <p className="tiny muted">{run === v.id ? 'AI ogląda cały film, to trwa do 5 minut. Możesz zamknąć to okno, ale nie wychodź z aplikacji.' : errorOf(v.id) || (hasKey ? link ? wait : 'Nowy film, jeszcze bez notatki.' : link ? 'Czeka w kolejce. Potrzebny jest darmowy klucz AI.' : 'Do notatki potrzebny jest darmowy klucz AI.')}</p>
+        <div className="row mt12"><button className={'btn grow' + (run ? '' : ' or')} disabled={!!run} onClick={() => hasKey ? analyze(v).then(ok => { if (ok) autoAnalyze(); }) : onKey()}>{run === v.id ? '⏳ Analizuję…' : run ? 'Czeka na poprzedni' : 'Analizuj teraz'}</button>
+          {link && run !== v.id && <button className="btn" onClick={() => removeLink(v.id)}>Usuń</button>}</div>
       </>}
     </article>
   );
@@ -86,6 +91,30 @@ function VideoCard({ v, onKey }: { v: Video; onKey: () => void }) {
 
 function Filter<T extends string>({ items, value, onChange }: { items: [T, string, number][]; value: T; onChange: (v: T) => void }) {
   return <div className="pills mb12">{items.map(([k, l, n]) => <button key={k} className={'pill' + (k === value ? ' on' : '')} aria-pressed={k === value} onClick={() => onChange(k)}>{l} {n}</button>)}</div>;
+}
+
+/** Wklejanie linku do filmu: trafia do kolejki i zostaje w niej, aż AI go obejrzy. */
+function LinkBox({ onKey }: { onKey: () => void }) {
+  const hasKey = useStore(s => !!s.settings.geminiKey);
+  const [q, setQ] = useState(''), [busy, setBusy] = useState(false);
+  const ids = parseLinks(q);
+  const add = async () => {
+    if (!ids.length) { toast('Wklej link do filmu z YouTube'); return; }
+    setBusy(true);
+    const r = await addLinks(q);
+    setBusy(false);
+    if (r.queued + r.ready) setQ('');
+    toast([r.queued && 'W kolejce: ' + r.queued, r.ready && 'Z gotową notatką: ' + r.ready, r.missing && 'YouTube nie zna filmu. Sprawdź link.'].filter(Boolean).join(' · '), 4000);
+    if (!r.queued) return;
+    if (hasKey) autoAnalyze(); else onKey();
+  };
+  return (
+    <div className="card exp-link">
+      <b>Wrzuć własny film</b>
+      <div className="row mt8"><input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') add(); }} placeholder="Wklej link z YouTube" aria-label="Link do filmu z YouTube" autoComplete="off" inputMode="url" /><button className="btn or" disabled={busy || !q.trim()} onClick={add}>{busy ? 'Dodaję…' : 'Do kolejki'}</button></div>
+      <p className="tiny muted">{ids.length > 1 ? 'Znalezione filmy: ' + ids.length + '.' : 'Trening, rozciąganie, oddech, medytacja, sen, dieta albo skupienie. Możesz wkleić kilka linków naraz.'}</p>
+    </div>
+  );
 }
 
 function Videos({ onKey }: { onKey: () => void }) {
@@ -101,6 +130,7 @@ function Videos({ onKey }: { onKey: () => void }) {
   };
   return (
     <>
+      <LinkBox onKey={onKey} />
       <div className="between mb8"><span className="tiny muted">{at ? 'Sprawdzone o ' + new Date(at).toTimeString().slice(0, 5) : ''}</span><button className="chip" disabled={busy} onClick={refresh}>{busy ? 'Sprawdzam…' : '⟳ Odśwież'}</button></div>
       <Filter value={f} onChange={setF} items={[['all', 'Wszystkie', list.length], ['done', 'Z notatką', done], ['todo', 'Do analizy', list.length - done]]} />
       {shown.slice(0, 40).map(v => <VideoCard key={v.id} v={v} onKey={onKey} />)}

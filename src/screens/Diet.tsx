@@ -5,6 +5,7 @@ import { analyzePhoto, analyzeText, dayTotals, shrinkImage, reviewWeek, KEY_URL,
 import { listenOnce } from '../logic/voice';
 import { NumInput, Sheet, toast, Full, BarChart, Stepper } from '../ui/common';
 import { haptic } from '../native';
+import { ExpertSection } from './Experts';
 import type { Meal, MealSlot, DietGoal } from '../types';
 
 export const SLOTS: [MealSlot, string, string][] = [['sniadanie', 'Śniadanie', '🍳'], ['obiad', 'Obiad', '🍲'], ['kolacja', 'Kolacja', '🥗'], ['przekaska', 'Przekąska', '🍎']];
@@ -283,6 +284,7 @@ export function DietScreen({ onClose }: { onClose: () => void }) {
       <button className="btn block" onClick={() => setSheet('wizard')}>🎯 Ustaw cel od nowa (kreator)</button>
       {sheet === 'targets' && <TargetsSheet onClose={() => setSheet(null)} onWizard={() => setSheet('wizard')} />}
       {sheet === 'wizard' && <GoalWizard onClose={() => setSheet(null)} />}
+      <ExpertSection tool="diet" withSaved />
     </Full>
   );
 }

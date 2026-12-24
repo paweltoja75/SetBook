@@ -170,12 +170,12 @@ export interface Friend { card: FriendCard; importedAt: number }
 export type ToolKind = 'meditate' | 'breath' | 'focus' | 'stretch';
 
 /** Porady specjalistów z YouTube: kanał, propozycja i to, co użytkownik dodał do swoich narzędzi. */
-export type ExpertTool = 'meditate' | 'breath' | 'stretch' | 'strength';
+export type ExpertTool = 'meditate' | 'breath' | 'stretch' | 'strength' | 'diet' | 'focus' | 'recovery';
 export interface ExpertChannel { id: string; name: string; topic?: string }
 export interface ExpertTip {
   id: string; tool: ExpertTool; title: string; what: string; why?: string; caution?: string;
   at?: number;                    // sekunda filmu, w której to widać
-  steps: { t: string; sec: number }[]; // medytacja: zdanie i cisza po nim; rozciąganie: pozycja i czas; siła: wskazówka (0)
+  steps: { t: string; sec: number }[]; // medytacja: zdanie i cisza po nim; rozciąganie: pozycja i czas; pozostałe: wskazówka (0)
   phases?: [string, number][];    // oddech: rytm
   starter?: boolean;              // gotowa propozycja z aplikacji, nie z analizy AI
   src: { id: string; title: string; ch: string };

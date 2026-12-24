@@ -8,14 +8,14 @@ import { SESSIONS, BREATHS, type BreathPattern, type MindSession } from '../data
 import { MODELS, endpoint } from './food';
 import type { AppState, ExpertChannel, ExpertTip, ExpertTool } from '../types';
 
-export interface Video { id: string; title: string; ch: string; chId: string; t: number }
+export interface Video { id: string; title: string; ch: string; chId: string; t: number; added?: number; noDate?: boolean }
 export interface Note { v: Video; at: number; summary: string; thesis: string; points: string[]; timeline: string[]; tips: ExpertTip[]; offTopic?: boolean }
 
 export const MAX_CHANNELS = 12;
 /** Darmowy Gemini ogląda do 8 h filmów z YouTube na dobę. Automat bierze mniej, żeby starczyło na analizę posiłków. */
 export const MAX_PER_DAY = 8;
 export const AUTO_PER_DAY = 3;
-const FEED = 'gainform_exp_feed', NOTES = 'gainform_exp_notes', SEEN = 'gainform_exp_seen', TRIES = 'gainform_exp_tries', PAUSE = 'gainform_exp_pause';
+const FEED = 'gainform_exp_feed', NOTES = 'gainform_exp_notes', SEEN = 'gainform_exp_seen', TRIES = 'gainform_exp_tries', PAUSE = 'gainform_exp_pause', LINKS = 'gainform_exp_links';
 const TTL = 30 * 60e3, FRESH = 14 * 864e5, DAY = 864e5, KEEP_NOTES = 60;
 
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) as T : d; } catch { return d; } };
@@ -105,10 +105,55 @@ export function pickVideos(all: Video[], noted: Set<string>, now = Date.now()): 
 }
 export function videos(st: AppState = getState()): Video[] {
   const ids = new Set(channels(st).map(c => c.id)), notes = getNotes();
-  const all = read<FeedCache>(FEED, { at: 0, videos: [] }).videos.filter(v => ids.has(v.chId));
-  const have = new Set(all.map(v => v.id));
-  Object.values(notes).forEach(n => { if (ids.has(n.v.chId) && !have.has(n.v.id)) all.push(n.v); });
-  return pickVideos(all, new Set(Object.keys(notes)));
+  const by = new Map(pickVideos(read<FeedCache>(FEED, { at: 0, videos: [] }).videos.filter(v => ids.has(v.chId)), new Set(Object.keys(notes))).map(v => [v.id, v]));
+  // Filmy z linku widać zawsze, także spoza obserwowanych kanałów. O miejscu decyduje dzień dodania.
+  Object.values(notes).forEach(n => { if (n.v.added || (ids.has(n.v.chId) && !by.has(n.v.id))) by.set(n.v.id, n.v); });
+  getLinks().forEach(l => by.set(l.v.id, l.v));
+  return [...by.values()].sort((a, b) => (b.added ?? b.t) - (a.added ?? a.t));
+}
+
+// ---------- filmy z wklejonego linku (kolejka z CycleMetric) ----------
+export interface VideoLink { v: Video; next?: number; n?: number }
+export const MAX_PASTE = 10;
+export const getLinks = (): VideoLink[] => read<VideoLink[]>(LINKS, []);
+export const linkOf = (id: string) => getLinks().find(l => l.v.id === id);
+export function removeLink(id: string) { write(LINKS, getLinks().filter(l => l.v.id !== id)); errors.delete(id); emit(); }
+/** Wszystkie filmy z wklejonego tekstu, także z „Udostępnij” w aplikacji YouTube. */
+export function parseLinks(t: string): string[] {
+  const re = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^\s#]*?&)?v=|shorts\/|live\/|embed\/))([\w-]{11})(?![\w-])/gi;
+  return [...new Set([...t.matchAll(re)].map(m => m[1]))].slice(0, MAX_PASTE);
+}
+async function linkVideo(id: string, added: number): Promise<Video> {
+  const known = getNotes()[id]?.v || videos().find(v => v.id === id);
+  if (known) return { ...known, added };
+  const url = videoUrl(id);
+  const [o, page] = await Promise.allSettled([text('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url)), text(url)]);
+  if (o.status === 'rejected' && /HTTP 40[04]/.test(String(o.reason))) throw new Error('brak');
+  let m: { title?: string; author_name?: string } = {};
+  // Bez sieci film i tak może czekać w kolejce, tylko bez tytułu.
+  try { if (o.status === 'fulfilled') m = JSON.parse(o.value); } catch { /* bez opisu */ }
+  const t = page.status === 'fulfilled' ? Date.parse(page.value.match(/"(?:publishDate|uploadDate)":"([^"]+)"/)?.[1] || '') : NaN;
+  return { id, title: m.title || 'Film z YouTube', ch: m.author_name || 'YouTube', chId: '', t: t || added, added, ...(t ? {} : { noDate: true }) };
+}
+/** Dodaje filmy na początek listy. Film z gotową notatką tylko wraca na górę, bez drugiej analizy. */
+export async function addLinks(input: string): Promise<{ queued: number; ready: number; missing: number }> {
+  const ids = parseLinks(input), now = Date.now();
+  const r = await Promise.allSettled(ids.map((id, i) => linkVideo(id, now - i)));
+  const ok = r.flatMap(x => x.status === 'fulfilled' ? [x.value] : []), notes = getNotes();
+  ok.filter(v => notes[v.id]).forEach(v => saveNote({ ...notes[v.id], v }));
+  const fresh = ok.filter(v => !notes[v.id]);
+  write(LINKS, [...fresh.map(v => ({ v })), ...getLinks().filter(l => !ids.includes(l.v.id))].slice(0, 100));
+  fresh.forEach(v => errors.delete(v.id));
+  emit();
+  return { queued: fresh.length, ready: ok.length - fresh.length, missing: ids.length - ok.length };
+}
+const LINK_STEPS = [15, 30, 60, 120];
+/** Nieudana próba tylko przesuwa następną. Zwraca jej czas. */
+function delayLink(id: string, at?: number, min?: number): number {
+  const l = linkOf(id), n = l?.n || 0;
+  const next = at || Date.now() + 60e3 * (min || LINK_STEPS[Math.min(n, LINK_STEPS.length - 1)]);
+  write(LINKS, getLinks().map(x => x.v.id === id ? { ...x, next, n: n + 1 } : x));
+  return next;
 }
 let loading: Promise<number> | null = null;
 /** Zwraca liczbę nowych filmów. Kanał, który tym razem nie odpowiedział, zostaje z poprzedniej listy. */
@@ -148,7 +193,8 @@ export function markSeen() { const n = getNotes(); write(SEEN, [...new Set([...r
 // ---------- propozycje ----------
 export const TOOL_INFO: Record<ExpertTool, { name: string; icon: string }> = {
   meditate: { name: 'Medytacja', icon: '🧘' }, breath: { name: 'Oddech', icon: '🌬️' },
-  stretch: { name: 'Rozciąganie', icon: '🤸' }, strength: { name: 'Technika siłowa', icon: '💪' }
+  stretch: { name: 'Rozciąganie', icon: '🤸' }, strength: { name: 'Technika siłowa', icon: '💪' },
+  diet: { name: 'Dieta', icon: '🍽️' }, focus: { name: 'Skupienie', icon: '⏱️' }, recovery: { name: 'Sen i regeneracja', icon: '🌙' }
 };
 const norm = (t: string) => t.toLowerCase().replace(/[^a-ząćęłńóśźż0-9]+/g, ' ').trim();
 /** Wszystkie propozycje bez powtórek tytułu, najnowsze pierwsze, startowe na końcu. */
@@ -188,7 +234,7 @@ const SCHEMA = {
     propozycje: list({
       type: 'OBJECT',
       properties: {
-        narzedzie: { type: 'STRING', enum: ['meditate', 'breath', 'stretch', 'strength'] }, tytul: STR, co: STR, po_co: STR, uwaga: STR, czas: STR,
+        narzedzie: { type: 'STRING', enum: ['meditate', 'breath', 'stretch', 'strength', 'diet', 'focus', 'recovery'] }, tytul: STR, co: STR, po_co: STR, uwaga: STR, czas: STR,
         kroki: list({ type: 'OBJECT', properties: { tekst: STR, sekundy: NUM }, required: ['tekst', 'sekundy'] }),
         fazy: list({ type: 'OBJECT', properties: { faza: { type: 'STRING', enum: ['Wdech', 'Zatrzymaj', 'Wydech'] }, sekundy: NUM }, required: ['faza', 'sekundy'] })
       },
@@ -207,10 +253,11 @@ Pisz prosto, na „Ty”, krótkimi zdaniami, bez form zależnych od płci. Opis
 - breath: technika oddechu. "fazy" to jeden cykl w sekundach (każda 1-15), "kroki" puste.
 - stretch: rozciąganie, mobilność, rozluźnianie. "kroki" to pozycje po kolei, "sekundy" to czas trwania (20-120). Strony lewa i prawa to osobne kroki.
 - strength: technika lub zasada treningu siłowego. "kroki" to 3-6 krótkich wskazówek, "sekundy": 0.
+- diet: jedzenie i nawodnienie pod trening. focus: skupienie, nauka, praca, nawyki. recovery: sen, odpoczynek, regeneracja, dni wolne. W tych trzech "kroki" to 3-6 konkretnych wskazówek, "sekundy": 0.
 "tytul": do 40 znaków. "co": 1-2 zdania. "po_co": 1 zdanie. "uwaga": przeciwwskazanie albo kiedy przerwać, jeśli potrzebne. "czas": mm:ss, gdzie to widać.
-Pomiń: leki, doping, peptydy, suplementy, reklamy, obietnice leczenia, długie hiperwentylacje i ćwiczenia groźne bez trenera.
+Pomiń: leki, doping, peptydy, suplementy, reklamy, obietnice leczenia, głodówki i skrajne diety, długie hiperwentylacje i ćwiczenia groźne bez trenera.
 Nie proponuj niczego, co już jest w aplikacji: ${have.join('; ')}.
-Jeśli film nie dotyczy treningu, mobilności, regeneracji, oddechu, snu ani medytacji, ustaw "na_temat": false i puste "propozycje".`;
+Jeśli film nie dotyczy treningu, mobilności, regeneracji, snu, oddechu, medytacji, diety ani skupienia, ustaw "na_temat": false i puste "propozycje".`;
 }
 const parseTime = (s: unknown): number | undefined => { const p = String(s ?? '').split(':').map(Number); return p.length > 1 && p.every(n => n >= 0) ? p.reduce((a, n) => a * 60 + n, 0) : undefined; };
 const str = (s: unknown, n: number) => String(s ?? '').trim().slice(0, n);
@@ -281,13 +328,15 @@ async function ask(v: Video, key: string): Promise<Note> {
 export async function analyze(v: Video): Promise<boolean> {
   const key = getState().settings.geminiKey;
   if (!key || running || getNotes()[v.id]) return false;
+  const link = !!linkOf(v.id);
+  if (link && (pausedUntil() || usedToday() >= MAX_PER_DAY)) delayLink(v.id, pausedUntil() || nextReset());
   if (pausedUntil()) { errors.set(v.id, `Darmowy limit Google się skończył. Odnowi się o ${hhmm(pausedUntil())}.`); emit(); return false; }
   if (usedToday() >= MAX_PER_DAY) { errors.set(v.id, `Dziś było już ${MAX_PER_DAY} analiz. Następne od ${hhmm(nextReset())}.`); emit(); return false; }
   running = v.id; errors.delete(v.id); emit();
   const tries = Object.fromEntries(Object.entries(read<Record<string, number>>(TRIES, {})).filter(([, t]) => Date.now() - t < 3 * DAY));
   write(TRIES, { ...tries, [v.id]: Date.now() });
   const release = await keepAwake();
-  try { saveNote(await ask(v, key)); return true; } catch (e) {
+  try { saveNote(await ask(v, key)); if (link) removeLink(v.id); return true; } catch (e) {
     const m = String(e);
     let msg = 'Nie udało się. Sprawdź internet i spróbuj ponownie.';
     if (/HTTP 429/.test(m)) {
@@ -297,16 +346,35 @@ export async function analyze(v: Video): Promise<boolean> {
     else if (/HTTP 40\d/.test(m)) msg = 'Google nie może obejrzeć tego filmu (np. prywatny albo na żywo).';
     else if (/abort/i.test(m)) msg = 'Analiza trwała ponad 5 minut. Spróbuj ponownie.';
     else if (/JSON/i.test(m)) msg = 'AI zwróciło niepełną odpowiedź. Spróbuj ponownie.';
+    if (linkOf(v.id)) { // film z linku zostaje w kolejce po każdym błędzie
+      if (/HTTP (429|50\d)/.test(m)) write(TRIES, tries); // odrzucone przez Google nie liczy się do limitu
+      const at = /HTTP 429/.test(m) ? (/PerDay/i.test(m) ? delayLink(v.id, nextReset()) : delayLink(v.id, 0, 5)) : /HTTP 40\d/.test(m) ? delayLink(v.id, 0, 360) : delayLink(v.id);
+      msg = msg.replace(/ (Odnowi się|Spróbuj|Sprawdź internet).*$/, '') + ` Film zostaje w kolejce, następna próba po ${hhmm(at)}, gdy wejdziesz w Narzędzia.`;
+    }
     errors.set(v.id, msg);
     return false;
   } finally { release(); running = null; emit(); }
 }
 
-/** Automat: najnowszy film bez notatki, do 3 na dobę, ponowna próba po 3 godzinach. Kolejne po kolei. */
+let timer = 0;
+/** Automat rusza przy pierwszym wejściu do Narzędzi i potem co minutę sprawdza kolejkę, póki aplikacja jest otwarta. */
+export function startAuto() {
+  loadFeed().catch(() => 0).then(() => autoAnalyze());
+  if (!timer) timer = window.setInterval(() => { if (!document.hidden && getLinks().length) autoAnalyze(); }, 60e3);
+}
+
+/** Najpierw filmy z linku (do dziennego limitu, bo użytkownik sam o nie prosi), potem automat: najnowszy film bez notatki, do 3 na dobę, ponowna próba po 3 godzinach. Kolejne po kolei. */
 export async function autoAnalyze(): Promise<void> {
   const st = getState();
-  if (!st.settings.geminiKey || st.experts?.autoOff || running || pausedUntil() || usedToday() >= AUTO_PER_DAY) return;
+  if (!st.settings.geminiKey || running || pausedUntil()) return;
+  const due = usedToday() < MAX_PER_DAY && getLinks().filter(l => (l.next || 0) <= Date.now()).sort((a, b) => (a.next || 0) - (b.next || 0) || a.v.added! - b.v.added!)[0];
+  if (due) {
+    // Odrzucony film (prywatny, na żywo) nie blokuje następnych; brak sieci albo przeciążenie zatrzymuje kolejkę.
+    if (await analyze(due.v) || /nie może obejrzeć/.test(errorOf(due.v.id) || '')) return autoAnalyze();
+    return;
+  }
+  if (st.experts?.autoOff || usedToday() >= AUTO_PER_DAY) return;
   const notes = getNotes(), tries = read<Record<string, number>>(TRIES, {});
-  const v = videos().find(x => !notes[x.id] && Date.now() - x.t < FRESH && Date.now() - (tries[x.id] || 0) > 3 * 36e5);
+  const v = videos().find(x => !notes[x.id] && !x.added && Date.now() - x.t < FRESH && Date.now() - (tries[x.id] || 0) > 3 * 36e5);
   if (v && await analyze(v)) return autoAnalyze();
 }
