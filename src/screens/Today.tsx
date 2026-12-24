@@ -44,7 +44,12 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
   const [hist, setHist] = useState<string | null>(null);
   const [timeOpen, setTimeOpen] = useState(false);
-  useEffect(() => { checkUpdate().then(setUpd); }, []);
+  useEffect(() => {
+    const check = () => { if (!document.hidden) checkUpdate().then(setUpd); };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, []);
   const missions = useMemo(() => missionProgress(st, weekKey(new Date()), g.prsByWorkout), [st, g]);
   const today = todayStr();
   const log = st.questLog[today] || {};
