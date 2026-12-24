@@ -29,6 +29,11 @@ input::placeholder, textarea::placeholder { color: #5f5c58; }
 .mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mt16 { margin-top: 16px; } .mb8 { margin-bottom: 8px; } .mb12 { margin-bottom: 12px; }
 
 .app { max-width: 560px; margin: 0 auto; padding: calc(10px + var(--safe-t)) 14px calc(96px + var(--safe-b)); min-height: 100vh; }
+/* Napis z czcionki zbudowanej z liter logo (scripts/build-font.py); G i F schodzą pod linię, stąd dolny padding. */
+@font-face { font-family: GainForm; src: url('./fonts/GainForm.woff2') format('woff2'); font-display: block; }
+.wordmark { margin: 0 0 8px; text-align: center; font: 400 38px/1 GainForm, var(--display); white-space: nowrap; filter: drop-shadow(0 0 9px rgba(255, 98, 20, .45)); }
+.wordmark span { display: inline-block; padding: .05em 0 .2em; color: transparent; -webkit-background-clip: text; background-clip: text; background-image: linear-gradient(180deg, #fffaf2 20%, #d9cfc3 48%, #8d8379 78%, #ff7a1a 100%); }
+.wordmark .fire { background-image: linear-gradient(180deg, #ffc247 18%, #ff8a1f 45%, #ff5a0a 72%, #d93400 100%); }
 .topbar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 5px 9px; font-size: 12px; font-weight: 800; white-space: nowrap; }
 .chip.or { color: var(--or2); }

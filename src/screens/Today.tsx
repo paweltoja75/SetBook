@@ -72,6 +72,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
 
   return (
     <>
+      <h1 className="wordmark" aria-label="GainForm"><span aria-hidden="true">Gain</span><span aria-hidden="true" className="fire">Form</span></h1>
       <div className="topbar">
         <button className="chip or" onClick={() => go('badges')} aria-label="Seria dni">🔥 {g.streak.current} {dni(g.streak.current)}</button>
         <button className="chip" onClick={() => go('progress')} aria-label="Poziom i statystyki">⚡ LV {g.level}</button>
