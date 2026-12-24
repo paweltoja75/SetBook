@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import wordmark from '../assets/wordmark.webp';
 import { useStore, update, getPlan, todayStr, getExercise, uid } from '../store';
 import { computeGame, dni, weekKey } from '../logic/game';
 import { WeekDots, streakHint, LEGEND } from '../ui/StreakWeek';
@@ -72,7 +73,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
 
   return (
     <>
-      <h1 className="wordmark font-gf" aria-label="GainForm"><span aria-hidden="true">Gain</span><span aria-hidden="true" className="fire">Form</span></h1>
+      <h1 className="wordmark"><img src={wordmark} width={1000} height={232} alt="GainForm" /></h1>
       <div className="topbar">
         <button className="chip or" onClick={() => go('badges')} aria-label="Seria dni">🔥 {g.streak.current} {dni(g.streak.current)}</button>
         <button className="chip" onClick={() => go('progress')} aria-label="Poziom i statystyki">⚡ LV {g.level}</button>

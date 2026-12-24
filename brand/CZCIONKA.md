@@ -24,11 +24,13 @@ Klasa `font-gf` z `src/styles.css`:
 <span className="font-gf">Nowy rekord</span>
 ```
 
-Napis z góry ekranu Dziś, z kolorami, gradientem do czerni i poświatą:
+## Napis na ekranie Dziś
 
-```tsx
-<h1 className="wordmark font-gf"><span>Gain</span><span className="fire">Form</span></h1>
-```
+![Napis GainForm](gainform-napis.png)
+
+To grafika z liter tej czcionki: „Gain” z popękanego, perłowego chromu z delikatną krwią, „Form”
+z metalicznych włókien mięśni. Rysuje ją `scripts/render-wordmark.py` do `src/assets/wordmark.webp`
+(aplikacja) i `brand/gainform-napis.png` (duża wersja z przezroczystym tłem).
 
 Decyzja (24.12.2026): czcionka jest teraz tylko w napisie na ekranie Dziś. Nie stosować jej w całej
 aplikacji ani w zwykłym tekście, bo źle się czyta. Nadaje się do krótkich, dużych napisów.
@@ -41,3 +43,5 @@ Plików `.woff2` i `.ttf` nie edytuje się ręcznie. Popraw kształt w `scripts/
 pip install fonttools brotli shapely
 python3 scripts/build-font.py
 ```
+
+Potem odśwież napis: `pip install numpy scipy pillow && python3 scripts/render-wordmark.py`.
