@@ -101,6 +101,8 @@ export function importText(text: string): { ok: boolean; msg: string } {
     merged.workouts.sort((a, b) => a.date.localeCompare(b.date));
     const mids = new Set((merged.meals || []).map(m => m.id));
     merged.meals = [...(merged.meals || []), ...(cur.meals || []).filter(m => !mids.has(m.id))];
+    const tipIds = new Set((merged.experts?.saved || []).map(t => t.id));
+    if (cur.experts) merged.experts = { ...cur.experts, ...merged.experts, saved: [...(merged.experts?.saved || []), ...cur.experts.saved.filter(t => !tipIds.has(t.id))], no: merged.experts?.no || cur.experts.no };
     if (cur.settings.geminiKey) merged.settings.geminiKey = cur.settings.geminiKey;
     merged.onboarded = true;
     replaceState(merged);

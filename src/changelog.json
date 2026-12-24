@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.11.0",
+    "date": "2026-12-24",
+    "title": "Porady specjalistów w Narzędziach",
+    "changes": [
+      "Dymek na górze Narzędzi: nowe filmy 10 specjalistów od siły, rozciągania, oddechu i medytacji. Możesz usuwać kanały i dodawać własne.",
+      "AI ogląda film Twoim darmowym kluczem Gemini i robi notatkę po polsku. Z filmu wyciąga techniki, które da się od razu zrobić.",
+      "Sugestie trafiają do pasującego narzędzia dopiero po dotknięciu „Dodaj”: nowa medytacja z głosem, nowy rytm oddechu, zestaw rozciągania albo wskazówki do siły.",
+      "Nowe narzędzia: Rozciąganie z odliczaniem i głosem oraz Technika siłowa. Na start czeka 8 gotowych propozycji."
+    ]
+  },
+  {
     "version": "3.9.0",
     "date": "2026-12-21",
     "title": "Dwa główne plany: siłownia i dom",

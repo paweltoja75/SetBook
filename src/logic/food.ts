@@ -8,8 +8,8 @@ export interface FoodEstimate {
   items: { name: string; grams?: number; kcal: number }[];
 }
 
-const MODELS = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
-const endpoint = (m: string) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`;
+export const MODELS = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+export const endpoint = (m: string) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`;
 export const KEY_URL = 'https://aistudio.google.com/apikey';
 
 const SCHEMA = {
