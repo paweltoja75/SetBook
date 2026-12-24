@@ -55,7 +55,7 @@ export function Insights({ onClose }: { onClose: () => void }) {
   const totalMin = time.reduce((a, x) => a + x[2], 0);
 
   // Dodatkowe statystyki: głowa i paliwo
-  const calm14 = (st.tools || []).filter(x => x.date >= addDays(today, -13) && x.tool !== 'focus').reduce((a, x) => a + x.min, 0);
+  const calm14 = (st.tools || []).filter(x => x.date >= addDays(today, -13) && (x.tool === 'meditate' || x.tool === 'breath')).reduce((a, x) => a + x.min, 0);
   const journal14 = (st.journal || []).filter(j => j.date >= addDays(today, -13)).length;
   const head = Math.min(99, Math.round(calm14 * 1.2 + journal14 * 5));
   const fedDays = last7.filter(d => { const x = dayTotals(st.meals || [], d); return x.protein >= t.protein * 0.9 && Math.abs(x.kcal - t.kcal) <= t.kcal * 0.15; }).length;

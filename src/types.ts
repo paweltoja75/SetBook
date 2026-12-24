@@ -139,6 +139,7 @@ export interface AppState {
   tools?: ToolSession[];
   extras?: { id: string; date: string; at: number; title: string; icon: string; cat: string }[]; // dodatkowe zadania odhaczone jako zrobione
   journal?: JournalEntry[];
+  experts?: ExpertState;
   health: { connected: boolean; permsV?: number; today?: HealthToday; days?: Record<string, HealthDay>; daysAt?: number };
 }
 
@@ -166,6 +167,19 @@ export interface FriendCard {
 }
 export interface Friend { card: FriendCard; importedAt: number }
 
-export type ToolKind = 'meditate' | 'breath' | 'focus';
+export type ToolKind = 'meditate' | 'breath' | 'focus' | 'stretch';
+
+/** Porady specjalistów z YouTube: kanał, propozycja i to, co użytkownik dodał do swoich narzędzi. */
+export type ExpertTool = 'meditate' | 'breath' | 'stretch' | 'strength' | 'diet' | 'focus' | 'recovery';
+export interface ExpertChannel { id: string; name: string; topic?: string }
+export interface ExpertTip {
+  id: string; tool: ExpertTool; title: string; what: string; why?: string; caution?: string;
+  at?: number;                    // sekunda filmu, w której to widać
+  steps: { t: string; sec: number }[]; // medytacja: zdanie i cisza po nim; rozciąganie: pozycja i czas; pozostałe: wskazówka (0)
+  phases?: [string, number][];    // oddech: rytm
+  starter?: boolean;              // gotowa propozycja z aplikacji, nie z analizy AI
+  src: { id: string; title: string; ch: string };
+}
+export interface ExpertState { channels?: ExpertChannel[]; autoOff?: boolean; saved: ExpertTip[]; no: string[] }
 export interface ToolSession { id: string; tool: ToolKind; at: number; date: string; min: number; name: string; mood?: number; breaths?: number }
 export interface JournalEntry { id: string; date: string; at: number; mood?: number; text: string; prompt?: string }

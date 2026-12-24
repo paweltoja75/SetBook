@@ -9,8 +9,10 @@ import { AMBIENTS, startAmbient, stopAmbient, bell, type Ambient } from '../logi
 import { listenOnce } from '../logic/voice';
 import { haptic, notifyAt, cancelNotifications, N_FOCUS } from '../native';
 import { Sheet, toast, Stepper, Full } from '../ui/common';
-import type { ToolKind, JournalEntry } from '../types';
+import type { ToolKind, JournalEntry, ExpertTip } from '../types';
 import { DietScreen } from './Diet';
+import { ExpertBubble, ExpertInbox, ExpertSection, RoutinePlayer, TipCard } from './Experts';
+import { pendingTips, savedTips, TOOL_INFO, tipBreath, tipSession, useExperts } from '../logic/experts';
 
 const WD = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb'];
 function when(at: number) {
@@ -24,6 +26,7 @@ export function logTool(tool: ToolKind, min: number, name: string, extra?: { bre
   update(s => {
     (s.tools ||= []).push({ id, tool, at: Date.now(), date: d, min, name, ...extra });
     if (tool === 'breath' || tool === 'meditate') { const l = (s.questLog[d] ||= {}); l.calm = (l.calm || 0) + min; }
+    if (tool === 'stretch') { const l = (s.questLog[d] ||= {}); l.stretch = (l.stretch || 0) + min; }
   });
   return id;
 }
@@ -38,11 +41,12 @@ function toolStats(list: { tool: ToolKind; date: string; min: number }[], k: Too
   return { sessions: own.length, minutes: own.reduce((a, t) => a + t.min, 0), streak };
 }
 
-const TOOL_NAME: Record<ToolKind, string> = { meditate: 'Medytacja', breath: 'Oddech', focus: 'Skupienie' };
+const TOOL_NAME: Record<ToolKind, string> = { meditate: 'Medytacja', breath: 'Oddech', focus: 'Skupienie', stretch: 'Rozciąganie' };
 
 /** Ekran po sesji: statystyki, nastrój po sesji, jeszcze raz albo gotowe. */
 function SessionDone({ tool, sessionId, line, breaths, onAgain, onClose }: { tool: ToolKind; sessionId?: string; line: string; breaths?: number; onAgain: () => void; onClose: () => void }) {
   const tools = useStore(s => s.tools || []);
+  const stretchQuest = useStore(s => !!s.quests.find(q => q.id === 'stretch')?.active);
   const cur = tools.find(t => t.id === sessionId);
   const st = toolStats(tools, tool);
   const setMood = (m: number) => { if (sessionId) update(s => { const t = (s.tools || []).find(x => x.id === sessionId); if (t) t.mood = m; }); haptic('light'); };
@@ -59,7 +63,7 @@ function SessionDone({ tool, sessionId, line, breaths, onAgain, onClose }: { too
         </div>
         {sessionId && <div className="card mt12"><div className="tiny muted" style={{ letterSpacing: 1.5 }}>JAK SIĘ TERAZ CZUJESZ?</div>
           <div className="between mt8">{MOODS.map(([v, e, l]) => <button key={v} className={'mood' + (cur?.mood === v ? ' on' : '')} onClick={() => setMood(v)}><span style={{ fontSize: 24 }}>{e}</span><span className="tiny">{l}</span></button>)}</div></div>}
-        {tool !== 'focus' && sessionId && <div className="tiny muted mt8">✓ Wpisane do zadania dnia „Wycisz głowę”</div>}
+        {tool !== 'focus' && sessionId && (tool !== 'stretch' || stretchQuest) && <div className="tiny muted mt8">✓ Wpisane do zadania dnia „{tool === 'stretch' ? 'Rozciąganie / mobilność' : 'Wycisz głowę'}”</div>}
         <button className="btn block mt16" onClick={onAgain}>Zrób jeszcze raz</button>
         <button className="btn or big block mt8" onClick={onClose}>Gotowe</button>
       </div>
@@ -87,12 +91,15 @@ function HistorySheet({ tool, onClose }: { tool: ToolKind; onClose: () => void }
 
 function HistBtn({ onClick }: { onClick: () => void }) { return <button className="chip" style={{ marginLeft: 'auto' }} onClick={onClick}>🕘 Historia</button>; }
 
-type Open = null | 'meditate' | 'breath' | 'focus' | 'journal' | 'diet';
+type Open = null | 'meditate' | 'breath' | 'focus' | 'journal' | 'diet' | 'stretch' | 'strength' | 'recovery';
 
 export default function Tools({ go }: { go: (t: Tab) => void }) {
   const st = useStore(s => s);
   const [open, setOpen] = useState<Open>(null);
   const [rec, setRec] = useState<MindSession | null>(null);
+  const [inbox, setInbox] = useState(false);
+  useExperts();
+  const saved = (k: 'stretch' | 'strength' | 'recovery') => { const n = savedTips(st, k).length, p = pendingTips(st, k).length; return n ? 'Twoje techniki: ' + n : p ? 'Nowe propozycje: ' + p : 'Z filmów specjalistów'; };
   const tools = st.tools || [];
   const last = (k: ToolKind) => tools.filter(t => t.tool === k).sort((a, b) => b.at - a.at)[0];
   const today = todayStr();
@@ -112,12 +119,15 @@ export default function Tools({ go }: { go: (t: Tab) => void }) {
     { k: 'workout', icon: '🏋️', grad: '#ff6a1a,#ffb347', title: 'Trening', sub: lastW ? 'Ostatni ' + when(lastW.finishedAt || Date.now()) : 'Zacznij pierwszy', on: () => go('today') },
     { k: 'focus', icon: '⏱️', grad: '#d63a3a,#ff7a6b', title: 'Skupienie', sub: minToday('focus') ? minToday('focus') + ' min dziś' : 'Timer pracy i nauki', on: () => setOpen('focus') },
     { k: 'diet', icon: '🍽️', grad: '#2f9a4a,#8fd16a', title: 'Dieta', sub: Math.round(tot.kcal) + ' / ' + kcal + ' kcal', on: () => setOpen('diet') },
-    { k: 'journal', icon: '📓', grad: '#8a5a2b,#e0a96d', title: 'Dziennik', sub: lastJ ? 'Ostatnio ' + when(lastJ.at) : 'Pytanie dnia i nastrój', on: () => setOpen('journal') }
+    { k: 'journal', icon: '📓', grad: '#8a5a2b,#e0a96d', title: 'Dziennik', sub: lastJ ? 'Ostatnio ' + when(lastJ.at) : 'Pytanie dnia i nastrój', on: () => setOpen('journal') },
+    { k: 'stretch', icon: '🤸', grad: '#0f8a7e,#5fe0c8', title: 'Rozciąganie', sub: last('stretch') ? 'Ostatnio ' + when(last('stretch')!.at) + ' · ' + last('stretch')!.min + ' min' : saved('stretch'), on: () => setOpen('stretch') },
+    { k: 'strength', icon: '💪', grad: '#a8741a,#f2c65a', title: 'Technika siłowa', sub: saved('strength'), on: () => setOpen('strength') },
+    { k: 'recovery', icon: '🌙', grad: '#26408f,#7f9bff', title: 'Sen i regeneracja', sub: saved('recovery'), on: () => setOpen('recovery') }
   ];
 
   return (
     <div>
-      <div className="display" style={{ fontSize: 30, marginTop: 8 }}>Narzędzia</div>
+      <div className="between"><div className="display" style={{ fontSize: 30, marginTop: 8 }}>Narzędzia</div><ExpertBubble onClick={() => setInbox(true)} /></div>
       <div className="muted small">Małe pomocniki do treningu, regeneracji i głowy.</div>
 
       <button className="card tool-rec mt12" onClick={() => setRec(pick)}>
@@ -139,6 +149,10 @@ export default function Tools({ go }: { go: (t: Tab) => void }) {
       </div>
       <div className="card tight mt12 small muted">ℹ️ Oddech i medytacja same wpisują minuty do zadania dnia „{calm?.title || 'Wycisz głowę'}”{calm && !calm.active ? ' (włącz je w Profilu)' : ''}.</div>
 
+      {inbox && <ExpertInbox onClose={() => setInbox(false)} />}
+      {open === 'stretch' && <TechniqueScreen tool="stretch" onClose={() => setOpen(null)} />}
+      {open === 'strength' && <TechniqueScreen tool="strength" onClose={() => setOpen(null)} />}
+      {open === 'recovery' && <TechniqueScreen tool="recovery" onClose={() => setOpen(null)} />}
       {open === 'meditate' && <MeditateScreen onClose={() => setOpen(null)} />}
       {rec && <MeditateScreen initial={rec} onClose={() => setRec(null)} />}
       {open === 'breath' && <BreathScreen onClose={() => setOpen(null)} />}
@@ -155,9 +169,31 @@ function Opt<T extends string | number>({ items, value, onChange }: { items: [T,
 
 const fmt = (s: number) => Math.floor(Math.max(0, s) / 60) + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
 
+// ---------------- Rozciąganie i technika siłowa (treść od specjalistów) ----------------
+function TechniqueScreen({ tool, onClose }: { tool: 'stretch' | 'strength' | 'recovery'; onClose: () => void }) {
+  const st = useStore(s => s);
+  const mine = savedTips(st, tool);
+  const [run, setRun] = useState<ExpertTip | null>(null);
+  const [done, setDone] = useState<{ tip: ExpertTip; id: string } | null>(null);
+  const [hist, setHist] = useState(false);
+  if (run) return <RoutinePlayer tip={run} onEnd={(min, ok) => { if (ok || min >= 1) setDone({ tip: run, id: logTool('stretch', Math.max(1, min), run.title) }); setRun(null); }} />;
+  if (done) return <SessionDone tool="stretch" sessionId={done.id} line={done.tip.title + '. Wstań powoli i zrób kilka spokojnych oddechów.'} onAgain={() => { setRun(done.tip); setDone(null); }} onClose={onClose} />;
+  return (
+    <Full title={TOOL_INFO[tool].name} onClose={onClose}>
+      <div className="row"><div className="sec-title">{tool === 'stretch' ? 'Twoje zestawy' : 'Twoje techniki'}</div>{tool === 'stretch' && <HistBtn onClick={() => setHist(true)} />}</div>
+      {hist && <HistorySheet tool="stretch" onClose={() => setHist(false)} />}
+      {!mine.length && <div className="card tight small muted">{pendingTips(st, tool).length ? <>Jeszcze pusto. Dodaj propozycję poniżej, a {tool === 'stretch' ? 'poprowadzi Cię głos i odliczanie' : 'wskazówki zostaną tu pod ręką'}.</> : 'Jeszcze pusto. Wklej link do filmu na ten temat w dymku na górze Narzędzi, a AI przygotuje propozycje.'}</div>}
+      {mine.map(t => <TipCard key={t.id} tip={t} state="ok" onStart={tool === 'stretch' ? () => setRun(t) : undefined} />)}
+      <ExpertSection tool={tool} />
+    </Full>
+  );
+}
+
 // ---------------- Medytacja ----------------
 function MeditateScreen({ onClose, initial }: { onClose: () => void; initial?: MindSession }) {
   const voice = useStore(s => s.settings.ttsVoice);
+  const mine = useStore(s => s.experts?.saved);
+  const sessions = SESSIONS.concat((mine || []).filter(t => t.tool === 'meditate').map(tipSession));
   const [sess, setSess] = useState<MindSession>(initial || SESSIONS[0]);
   const [voices, setVoices] = useState<Voice[]>([]);
   const [rate, setRate] = useState(0.9);
@@ -172,11 +208,12 @@ function MeditateScreen({ onClose, initial }: { onClose: () => void; initial?: M
     <Full title="Medytacja" onClose={onClose}>
       <div className="row"><div className="sec-title">Sesja</div><HistBtn onClick={() => setHist(true)} /></div>
       {hist && <HistorySheet tool="meditate" onClose={() => setHist(false)} />}
-      {SESSIONS.map(s => (
+      {sessions.map(s => (
         <button key={s.id} className={'opt row' + (s.id === sess.id ? ' on' : '')} style={{ width: '100%', marginBottom: 8 }} onClick={() => setSess(s)}>
           <span style={{ fontSize: 26 }}>{s.icon}</span><span className="grow" style={{ textAlign: 'left' }}><b>{s.title}</b><br /><span className="tiny muted">{s.sub}</span></span><span className="chip">{Math.round(sessionSec(s) / 60)} min</span>
         </button>
       ))}
+      <ExpertSection tool="meditate" />
       <div className="sec-title">Głos</div>
       {voices.length
         ? <Opt items={voices.slice(0, 6).map(v => [v.index, 'Głos ' + (voices.indexOf(v) + 1), v.name.replace(/^pl-pl-x-|-local|-network/gi, '').slice(0, 22)] as [number, string, string])} value={voice ?? voices[0].index} onChange={v => { update(s => { s.settings.ttsVoice = v; }); speak('Cześć. Tak brzmię.', { voice: v, rate }); }} />
@@ -253,7 +290,9 @@ function MeditatePlayer({ sess, voice, rate, amb, onEnd }: { sess: MindSession; 
 // ---------------- Oddech ----------------
 function BreathScreen({ onClose }: { onClose: () => void }) {
   const lastId = useStore(s => [...(s.tools || [])].filter(t => t.tool === 'breath').sort((a, b) => b.at - a.at)[0]?.name);
-  const lastPat = BREATHS.find(b => b.name === lastId);
+  const mine = useStore(s => s.experts?.saved);
+  const patterns = BREATHS.concat((mine || []).filter(t => t.tool === 'breath').map(tipBreath));
+  const lastPat = patterns.find(b => b.name === lastId);
   const [pat, setPat] = useState<BreathPattern>(lastPat || BREATHS[0]);
   const [hist, setHist] = useState(false);
   const [last, setLast] = useState<{ id?: string; breaths: number } | null>(null);
@@ -269,7 +308,7 @@ function BreathScreen({ onClose }: { onClose: () => void }) {
       <div className="row"><div className="sec-title">Technika</div><HistBtn onClick={() => setHist(true)} /></div>
       {hist && <HistorySheet tool="breath" onClose={() => setHist(false)} />}
       <div className="opt-grid">
-        {BREATHS.map(b => (
+        {patterns.map(b => (
           <button key={b.id} className={'opt' + (b.id === pat.id ? ' on' : '')} onClick={() => setPat(b)}>
             <div className="between"><b style={{ fontSize: 17 }}>{b.name}</b><span className="chip" onClick={e => { e.stopPropagation(); setInfo(b); }}>i</span></div>
             <span className="tiny muted">{b.sub}</span>
@@ -278,6 +317,7 @@ function BreathScreen({ onClose }: { onClose: () => void }) {
         ))}
       </div>
       <div className="small muted mt8">{pat.info}</div>
+      <ExpertSection tool="breath" />
       <div className="sec-title">Długość</div>
       <Opt items={[[1, '1 min'], [2, '2 min'], [3, '3 min'], [5, '5 min'], [10, '10 min']]} value={min} onChange={setMin} />
       <div className="sec-title">Tło</div>
@@ -410,6 +450,7 @@ function FocusScreen({ onClose }: { onClose: () => void }) {
       <Opt items={AMBIENTS.map(a => [a[0], a[1], a[2]])} value={amb} onChange={setAmb} />
       <div className="card tight small muted mt12">🔕 Telefon nie zablokuje innych aplikacji z poziomu GainForm. Na czas sesji włącz w Androidzie „Nie przeszkadzać” albo „Tryb skupienia” (Cyfrowa równowaga).</div>
       <button className="btn or big block mt16" onClick={() => { startAmbient(amb, 0.3); bell(); startPhase('focus', len); }}>Start</button>
+      <ExpertSection tool="focus" withSaved />
     </Full>
   );
 }

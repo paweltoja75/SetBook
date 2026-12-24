@@ -1,5 +1,17 @@
 [
   {
+    "version": "3.11.0",
+    "date": "2026-12-24",
+    "title": "Porady specjalistów w Narzędziach",
+    "changes": [
+      "Dymek na górze Narzędzi: nowe filmy 10 specjalistów od siły, rozciągania, oddechu i medytacji. Możesz usuwać kanały i dodawać własne.",
+      "Wrzuć własny film: wklej jeden albo kilka linków z YouTube. Film czeka w kolejce, aż AI go obejrzy, nawet gdy skończy się dzienny limit.",
+      "AI ogląda film Twoim darmowym kluczem Gemini i robi notatkę po polsku. Z filmu wyciąga techniki, które da się od razu zrobić.",
+      "Sugestie trafiają do pasującego narzędzia dopiero po dotknięciu „Dodaj”: nowa medytacja z głosem, rytm oddechu, zestaw rozciągania albo wskazówki do siły, snu, diety i skupienia.",
+      "Nowe narzędzia: Rozciąganie z odliczaniem i głosem, Technika siłowa oraz Sen i regeneracja. Na start czeka 8 gotowych propozycji."
+    ]
+  },
+  {
     "version": "3.10.0",
     "date": "2026-12-24",
     "title": "Napis GainForm czcionką z logo",
