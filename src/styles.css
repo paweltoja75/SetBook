@@ -29,6 +29,12 @@ input::placeholder, textarea::placeholder { color: #5f5c58; }
 .mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mt16 { margin-top: 16px; } .mb8 { margin-bottom: 8px; } .mb12 { margin-bottom: 12px; }
 
 .app { max-width: 560px; margin: 0 auto; padding: calc(10px + var(--safe-t)) 14px calc(96px + var(--safe-b)); min-height: 100vh; }
+/* Czcionka z liter logo: opis i podgląd w brand/CZCIONKA.md. Tylko do krótkich napisów, nie do zwykłego tekstu. */
+@font-face { font-family: GainForm; src: url('./fonts/GainForm.woff2') format('woff2'); font-display: block; }
+.font-gf { font-family: GainForm, var(--display); font-weight: 400; letter-spacing: 0; }
+/* Napis na górze Dziś to grafika z scripts/render-wordmark.py (chrom + włókna mięśni). */
+.wordmark { margin: 0 0 6px; text-align: center; line-height: 0; }
+.wordmark img { width: min(272px, 72%); height: auto; filter: drop-shadow(0 0 9px rgba(255, 98, 20, .4)); }
 .topbar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 5px 9px; font-size: 12px; font-weight: 800; white-space: nowrap; }
 .chip.or { color: var(--or2); }
