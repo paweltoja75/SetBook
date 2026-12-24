@@ -4,7 +4,7 @@
     "date": "2026-12-24",
     "title": "Napis GainForm czcionką z logo",
     "changes": [
-      "Na górze ekranu Dziś jest wyśrodkowany napis GainForm. G i F mają dokładnie ten sam kształt co w logo.",
+      "Na górze ekranu Dziś jest wyśrodkowany napis GainForm. G i F mają dokładnie ten sam kształt co w logo, a litery ciemnieją ku dołowi do czerni.",
       "Własna czcionka GainForm: wielkie i małe litery, polskie znaki i cyfry w stylu logo."
     ]
   },
