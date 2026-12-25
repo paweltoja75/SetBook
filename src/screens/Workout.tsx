@@ -4,7 +4,7 @@ import { useStore, getExercise, getPlan, getState, update } from '../store';
 import type { ExerciseLog, SetEntry, SetType, Workout } from '../types';
 import { EQUIP_LABEL, MUSCLE_LABEL, type Exercise } from '../data/exercises';
 import { addSet, discardWorkout, editWorkout, finishWorkout, lastSets, makeLog } from '../logic/ops';
-import { bestMetric, fmt, fmtTon, isCounted, maxAttempt, metricLabel, personalBest, platesFor, SET_LETTER, suggest, taggedSetLabel, warmupSets, workoutTonnage, increment, type Suggestion } from '../logic/training';
+import { bestMetric, fmt, fmtTon, isFailed, isScored, maxAttempt, metricLabel, personalBest, platesFor, SET_LETTER, suggest, taggedSetLabel, warmupSets, workoutTonnage, increment, type Suggestion } from '../logic/training';
 import { computeGame, workoutXp } from '../logic/game';
 import { I, MUSCLE_GRAD, Sheet, Stepper, toast } from '../ui/common';
 import { cancelNotifications, haptic, N_REST, notifyOngoing, notifyRestAt, playRestEnd } from '../native';
@@ -151,7 +151,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
   const last = useMemo(() => lastSets(st, ex.id, w.id), [ex.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const pb = useMemo(() => personalBest(st, ex.id, w.id), [ex.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [rirFor, setRirFor] = useState<string | null>(null);
-  const lastWork = last.filter(s => s.type !== 'warmup' && s.type !== 'max');
+  const lastWork = last.filter(s => s.type !== 'warmup' && s.type !== 'max' && !isFailed(s));
 
   const showW = ex.kind !== 'time' && ex.kind !== 'cardio';
   const isCardio = ex.kind === 'cardio', isTime = ex.kind === 'time';
@@ -160,7 +160,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
   /** Podpowiedź (placeholder) dla serii: z sugestii lub z ostatniego treningu. Nigdy nie zapisywana sama z siebie. */
   const hint = (s: SetEntry, i: number) => {
     if (s.type === 'max' && !isCardio) {
-      const doneNow = log.sets.filter(x => x.id !== s.id && isCounted(x));
+      const doneNow = log.sets.filter(x => x.id !== s.id && isScored(x));
       const best = Math.max(isNaN(pb) ? -Infinity : pb, doneNow.length ? bestMetric(ex, doneNow) : -Infinity);
       return { ...maxAttempt(ex, best, wStep), km: undefined };
     }
@@ -182,15 +182,21 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
     else if (isCardio) { p.sec = s.sec ?? h.sec; p.km = s.km ?? h.km; if (!p.sec && !p.km) { toast('Wpisz minuty lub kilometry'); return; } }
     else {
       p.reps = s.reps ?? h.reps;
-      if (!p.reps) { toast('Wpisz liczbę powtórzeń'); return; }
+      if (p.reps === undefined) { toast('Wpisz liczbę powtórzeń'); return; }
+      if (p.reps === 0) {
+        if (s.type === 'warmup' || s.type === 'drop') { toast('Zero powtórzeń możesz zapisać tylko jako próbę maksa (M)'); return; }
+        p.type = 'max'; // 0 powtórzeń = nieudane podejście pod maksa
+      }
       if (ex.kind === 'weight') { p.w = s.w ?? h.w; if (p.w === undefined) { toast('Wpisz ciężar'); return; } }
       else p.w = s.w ?? (ex.kind === 'bodyweight' ? undefined : h.w ?? 0);
     }
     patch(s.id, p);
     haptic('light');
     const metric = bestMetric(ex, [{ ...s, ...p, done: true } as SetEntry]);
+    const failed = p.reps === 0;
+    if (failed) toast('Zapisano nieudaną próbę maksa. Rekord bez zmian.');
     const sessionBest = bestMetric(ex, log.sets.filter(x => x.done && x.id !== s.id));
-    if (s.type !== 'warmup' && !isNaN(pb) && metric > pb && metric > sessionBest) { haptic('success'); toast((s.type === 'max' ? '🏆 Nowy maks: ' : '🏆 Nowy rekord: ') + metricLabel(ex, metric) + '!'); }
+    if (!failed && s.type !== 'warmup' && !isNaN(pb) && metric > pb && metric > sessionBest) { haptic('success'); toast((s.type === 'max' ? '🏆 Nowy maks: ' : '🏆 Nowy rekord: ') + metricLabel(ex, metric) + '!'); }
     if (autoRest && s.type !== 'warmup') setRest(Date.now() + restFor * 1000, restFor);
     else if (autoRest) setRest(Date.now() + 60000, 60);
     const remaining = log.sets.filter(x => !x.done && x.id !== s.id).length;
@@ -231,7 +237,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
         if (s.type !== 'warmup' && s.type !== 'max') workNo++;
         return (
           <div key={s.id}>
-            <div className={'set t-' + s.type + (s.done ? ' done' : '')}>
+            <div className={'set t-' + s.type + (s.done ? ' done' : '') + (isFailed(s) ? ' fail' : '')}>
               <button className="type" onClick={() => patch(s.id, { type: NEXT_TYPE[s.type] })} title={TYPE_NAME[s.type]}>{SET_LETTER[s.type] || workNo}</button>
               {isTime ? <span /> : isCardio
                 ? <Stepper value={s.sec !== undefined ? Math.round(s.sec / 60) : undefined} onChange={v => patch(s.id, { sec: v === undefined ? undefined : v * 60 })} placeholder={h.sec ? String(Math.round(h.sec / 60)) : 'min'} step={5} />
@@ -241,7 +247,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
                 : isCardio
                   ? <Stepper value={s.km} onChange={v => patch(s.id, { km: v })} placeholder={h.km ? fmt(h.km) : 'km'} step={0.5} />
                   : <Stepper value={s.reps} onChange={v => patch(s.id, { reps: v === undefined ? undefined : Math.round(v) })} placeholder={h.reps ? String(h.reps) : s.type === 'warmup' ? '–' : 'powt.'} step={1} />}
-              <button className="ok" onClick={() => tick(s, i)} onContextMenu={e => { e.preventDefault(); setRirFor(s.id); }} aria-label="Zalicz serię">✓</button>
+              <button className="ok" onClick={() => tick(s, i)} onContextMenu={e => { e.preventDefault(); setRirFor(s.id); }} aria-label="Zalicz serię">{isFailed(s) ? '✗' : '✓'}</button>
             </div>
             {showRir && s.done && s.type !== 'warmup' && (
               <div className="set"><span /><div className="rir">Zapas:{[0, 1, 2, 3, 4].map(r => <button key={r} className={s.rir === r ? 'on' : ''} onClick={() => patch(s.id, { rir: s.rir === r ? undefined : r })}>{r === 4 ? '4+' : r}</button>)}</div></div>
@@ -258,7 +264,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
         {ex.kind === 'weight' && <button className="btn" onClick={addWarmups}>Rozgrzewka</button>}
         {log.sets.some(s => !s.done) && <button className="btn ghost" onClick={() => editWorkout(w.id, x => { const l = x.exercises.find(e => e.id === log.id); const k = l ? [...l.sets].reverse().findIndex(y => !y.done) : -1; if (l && k >= 0) l.sets.splice(l.sets.length - 1 - k, 1); })} aria-label="Usuń pustą serię">−</button>}
       </div>
-      <div className="tiny muted mt8">Szare liczby to podpowiedzi. Naciśnij ✓, żeby je przyjąć, albo wpisz swoje. Dotknij numeru serii, aby zmienić typ: R rozgrzewka, D drop set, U do upadku, M test maksa. Przytrzymaj ✓, aby usunąć serię.</div>
+      <div className="tiny muted mt8">Szare liczby to podpowiedzi. Naciśnij ✓, żeby je przyjąć, albo wpisz swoje. Dotknij numeru serii, aby zmienić typ: R rozgrzewka, D drop set, U do upadku, M test maksa. Nieudane podejście pod maksa: wpisz 0 powtórzeń i naciśnij ✓. Przytrzymaj ✓, aby usunąć serię.</div>
     </>
   );
 }

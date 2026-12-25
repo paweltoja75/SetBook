@@ -6,6 +6,8 @@
     "changes": [
       "Trening: nowy typ serii M jak maks. Dotykaj numeru serii, aż pojawi się złote M (kolejno: R, D, U, M).",
       "Przy serii M aplikacja podpowiada 1 powtórzenie z ciężarem o krok większym niż Twój rekord.",
+      "Nieudane podejście pod maksa: wpisz 0 powtórzeń i zatwierdź. Próba zapisuje się jako M ze znakiem ✗, zostaje w historii i nie zmienia rekordu.",
+      "Historia ćwiczenia pokazuje liczbę prób maksa: ile udanych, ile nieudanych.",
       "Test maksa liczy się do rekordów i siły, ale nie zmienia podpowiedzi ciężaru na zwykłe serie.",
       "W historii ćwiczeń widać teraz litery przy wszystkich typach serii: R, D, U i M."
     ]

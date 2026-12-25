@@ -41,7 +41,7 @@ export function aiExport(st: AppState): string {
   L.push('');
   const vol = weeklySetsPerMuscle(st);
   L.push('## Serie robocze na partię w tym tygodniu', Object.entries(vol).map(([m, n]) => `${MUSCLE_LABEL[m as keyof typeof MUSCLE_LABEL] || m}: ${Math.round(n)}`).join(', ') || 'brak', '');
-  L.push('## Historia treningów (ostatnie 30)', 'Oznaczenia serii: R rozgrzewka, D drop set, U do upadku, M test maksa.', '');
+  L.push('## Historia treningów (ostatnie 30)', 'Oznaczenia serii: R rozgrzewka, D drop set, U do upadku, M test maksa, ✗ nieudana próba (0 powtórzeń).', '');
   ws.slice(-30).forEach(w => {
     L.push(`### ${w.date} · ${w.name}${w.minutes ? ' · ' + w.minutes + ' min' : ''} · tonaż ${Math.round(workoutTonnage(w, st))} kg`);
     w.exercises.forEach(e => { const ex = getExercise(e.exerciseId, st); L.push(`- ${ex.name}: ` + e.sets.map(s => taggedSetLabel(ex, s) + (s.rir !== undefined ? ` @RIR${s.rir}` : '')).join(', ')); });

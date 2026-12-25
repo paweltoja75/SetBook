@@ -153,6 +153,7 @@ input::placeholder, textarea::placeholder { color: #5f5c58; }
 .set.t-warmup .type { color: #7fb3ff; border-color: #22406f; }
 .set.t-drop .type { color: var(--purple); border-color: #43246e; }
 .set.t-failure .type { color: var(--red); border-color: #5a2427; }
+.set.done.fail .ok { background: var(--red); border-color: var(--red); color: #fff; }
 .set.t-max .type { color: #ffc93c; border-color: #6b5210; }
 .step { display: flex; align-items: center; background: var(--card); border: 1px solid var(--line2); border-radius: 12px; height: 48px; overflow: hidden; }
 .step button { width: 32px; height: 100%; border: 0; background: transparent; color: var(--or2); font-size: 20px; font-weight: 800; flex-shrink: 0; }

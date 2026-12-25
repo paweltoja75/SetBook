@@ -6,6 +6,10 @@ export const e1rm = (w: number, reps: number) => (w <= 0 || reps <= 0) ? 0 : rep
 export const fmt = (n: number | undefined, d = 1) => n === undefined || isNaN(n) ? '–' : (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
 export const fmtTon = (kg: number) => kg >= 1000 ? fmt(kg / 1000, 1) + ' t' : Math.round(kg) + ' kg';
 export const isCounted = (s: SetEntry) => s.done && s.type !== 'warmup';
+/** Nieudana próba: zatwierdzone 0 powtórzeń. Zostaje w historii i objętości, ale nigdy nie jest rekordem. */
+export const isFailed = (s: SetEntry) => s.done && s.reps === 0;
+/** Seria, z której można liczyć wynik (rekord, najlepszy ciężar). */
+export const isScored = (s: SetEntry) => isCounted(s) && !isFailed(s);
 
 /** Efektywny ciężar serii do tonażu i rekordów (masa ciała + dociążenie / − odciążenie). */
 export function effectiveLoad(ex: Exercise, s: SetEntry, bodyweight: number): number {
@@ -48,7 +52,7 @@ export function exerciseHistory(st: AppState, exerciseId: string, beforeDate?: s
 
 /** Główna miara siły ćwiczenia: najlepszy ciężar (weight), dociążenie, powtórzenia lub czas. */
 export function bestMetric(ex: Exercise, sets: SetEntry[]): number {
-  const counted = sets.filter(isCounted);
+  const counted = sets.filter(isScored);
   if (!counted.length) return 0;
   if (ex.kind === 'weight' || ex.kind === 'weighted_bw') return Math.max(...counted.map(s => s.w || 0));
   if (ex.kind === 'assisted') return -Math.min(...counted.map(s => s.w || 0));
@@ -64,7 +68,7 @@ export function best1RM(ex: Exercise, sets: SetEntry[], bw: number) {
 export function personalBest(st: AppState, exerciseId: string, excludeWorkoutId?: string): number {
   const ex = getExercise(exerciseId, st);
   let best = -Infinity;
-  exerciseHistory(st, exerciseId, undefined, excludeWorkoutId).forEach(h => { best = Math.max(best, bestMetric(ex, h.sets)); });
+  exerciseHistory(st, exerciseId, undefined, excludeWorkoutId).filter(h => h.sets.some(isScored)).forEach(h => { best = Math.max(best, bestMetric(ex, h.sets)); });
   return best === -Infinity ? NaN : best;
 }
 
@@ -88,7 +92,7 @@ export function setLabel(ex: Exercise, s: SetEntry): string {
 
 /** Litera typu serii przed wynikiem w historii: R rozgrzewka, D drop set, U do upadku, M test maksa. */
 export const SET_LETTER: Record<SetType, string> = { warmup: 'R', work: '', drop: 'D', failure: 'U', max: 'M' };
-export const taggedSetLabel = (ex: Exercise, s: SetEntry) => (SET_LETTER[s.type] ? SET_LETTER[s.type] + ' ' : '') + setLabel(ex, s);
+export const taggedSetLabel = (ex: Exercise, s: SetEntry) => (SET_LETTER[s.type] ? SET_LETTER[s.type] + ' ' : '') + setLabel(ex, s) + (isFailed(s) ? ' ✗' : '');
 
 /** Podpowiedź do testu maksa: o krok więcej niż dotychczasowy rekord (best z bestMetric). */
 export function maxAttempt(ex: Exercise, best: number, step: number): Pick<SetEntry, 'w' | 'reps' | 'sec'> {
@@ -123,7 +127,7 @@ export function suggest(st: AppState, pe: Pick<PlanExercise, 'exerciseId' | 'set
   const ex = getExercise(pe.exerciseId, st);
   const all = exerciseHistory(st, pe.exerciseId, undefined, excludeWorkoutId);
   // Test maksa to jednorazowa próba, nie seria robocza, więc nie ustala ciężaru na kolejne treningi.
-  const hist = ex.kind === 'cardio' ? all : all.map(h => ({ ...h, sets: h.sets.filter(s => s.type !== 'max') })).filter(h => h.sets.some(isCounted));
+  const hist = ex.kind === 'cardio' ? all : all.map(h => ({ ...h, sets: h.sets.filter(s => s.type !== 'max' && !isFailed(s)) })).filter(h => h.sets.some(isCounted));
   if (!hist.length) {
     const rm = ex.kind === 'weight' ? Math.max(0, ...all.map(h => best1RM(ex, h.sets, 0))) : 0;
     if (rm > 0) {
