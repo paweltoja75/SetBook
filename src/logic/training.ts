@@ -1,4 +1,4 @@
-import type { AppState, Workout, SetEntry, PlanExercise, Plan, PlanDay } from '../types';
+import type { AppState, Workout, SetEntry, SetType, PlanExercise, Plan, PlanDay } from '../types';
 import { getExercise, finishedWorkouts, parseDate, todayStr } from '../store';
 import type { Exercise, Muscle } from '../data/exercises';
 
@@ -86,6 +86,20 @@ export function setLabel(ex: Exercise, s: SetEntry): string {
   return w + '×' + (s.reps || 0);
 }
 
+/** Litera typu serii przed wynikiem w historii: R rozgrzewka, D drop set, U do upadku, M test maksa. */
+export const SET_LETTER: Record<SetType, string> = { warmup: 'R', work: '', drop: 'D', failure: 'U', max: 'M' };
+export const taggedSetLabel = (ex: Exercise, s: SetEntry) => (SET_LETTER[s.type] ? SET_LETTER[s.type] + ' ' : '') + setLabel(ex, s);
+
+/** Podpowiedź do testu maksa: o krok więcej niż dotychczasowy rekord (best z bestMetric). */
+export function maxAttempt(ex: Exercise, best: number, step: number): Pick<SetEntry, 'w' | 'reps' | 'sec'> {
+  const known = isFinite(best);
+  if (ex.kind === 'time') return { sec: known ? best + 5 : undefined };
+  if (ex.kind === 'bodyweight') return { reps: known ? best + 1 : undefined };
+  if (ex.kind === 'cardio') return {};
+  if (ex.kind === 'assisted') return { w: known ? Math.max(0, -best - step) : undefined, reps: 1 };
+  return { w: known ? best + step : undefined, reps: 1 };
+}
+
 // ---------- silnik progresji ----------
 export interface Suggestion { w?: number; reps?: number; sec?: number; kind: 'up' | 'same' | 'down' | 'reps' | 'new'; text: string }
 
@@ -107,8 +121,15 @@ function workingSets(sets: SetEntry[]): { w: number; sets: SetEntry[] } {
 
 export function suggest(st: AppState, pe: Pick<PlanExercise, 'exerciseId' | 'sets' | 'repMin' | 'repMax'>, excludeWorkoutId?: string): Suggestion {
   const ex = getExercise(pe.exerciseId, st);
-  const hist = exerciseHistory(st, pe.exerciseId, undefined, excludeWorkoutId);
+  const all = exerciseHistory(st, pe.exerciseId, undefined, excludeWorkoutId);
+  // Test maksa to jednorazowa próba, nie seria robocza, więc nie ustala ciężaru na kolejne treningi.
+  const hist = ex.kind === 'cardio' ? all : all.map(h => ({ ...h, sets: h.sets.filter(s => s.type !== 'max') })).filter(h => h.sets.some(isCounted));
   if (!hist.length) {
+    const rm = ex.kind === 'weight' ? Math.max(0, ...all.map(h => best1RM(ex, h.sets, 0))) : 0;
+    if (rm > 0) {
+      const w = Math.floor(rm * 0.9 / (1 + pe.repMax / 30) / 2.5) * 2.5;
+      if (w > 0) return { w, reps: pe.repMax, kind: 'new', text: 'Z Twojego maksa (' + fmt(rm) + ' kg): zacznij od ' + fmt(w) + ' kg' };
+    }
     if (ex.kind === 'time') return { sec: pe.repMin, kind: 'new', text: 'Pierwszy raz: zacznij od ' + pe.repMin + ' s' };
     if (ex.kind === 'bodyweight') return { reps: pe.repMin, kind: 'new', text: 'Pierwszy raz: ' + pe.repMin + '–' + pe.repMax + ' powt.' };
     return { reps: pe.repMax, kind: 'new', text: 'Pierwszy raz: dobierz ciężar na ' + pe.repMax + ' powt. z zapasem 2' };

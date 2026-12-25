@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.12.0",
+    "date": "2026-12-25",
+    "title": "Seria M: test maksa",
+    "changes": [
+      "Trening: nowy typ serii M jak maks. Dotykaj numeru serii, aż pojawi się złote M (kolejno: R, D, U, M).",
+      "Przy serii M aplikacja podpowiada 1 powtórzenie z ciężarem o krok większym niż Twój rekord.",
+      "Test maksa liczy się do rekordów i siły, ale nie zmienia podpowiedzi ciężaru na zwykłe serie.",
+      "W historii ćwiczeń widać teraz litery przy wszystkich typach serii: R, D, U i M."
+    ]
+  },
+  {
     "version": "3.11.1",
     "date": "2026-12-24",
     "title": "Odświeżanie aktualizacji",

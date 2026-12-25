@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import Stickman, { ExThumb } from '../ui/Stickman';
 import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } from '../store';
 import { computeGame, weekKey, mondayOf } from '../logic/game';
-import { best1RM, bestMetric, exerciseHistory, fmt, fmtTon, metricLabel, recoveryMap, setLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
+import { best1RM, bestMetric, exerciseHistory, fmt, fmtTon, metricLabel, recoveryMap, taggedSetLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
 import { MUSCLE_LABEL, type Muscle } from '../data/exercises';
 import { BarChart, LineChart, NumInput, Sheet, toast } from '../ui/common';
 import { deleteWorkout } from '../logic/ops';
@@ -167,7 +167,7 @@ export default function Progress() {
         <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.legacy ? ' · ze starej wersji' : ''}</div>
         <button className="btn block small mb8" onClick={() => setDur(open.id)}>⏱ Czas: {fmtMin(st.workouts.find(x => x.id === open.id)?.minutes)} · zmień</button>
         <HrBlock id={open.id} />
-        {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(x, s)).join(' · ')}</div></div></div>; })}
+        {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => taggedSetLabel(x, s)).join(' · ')}</div></div></div>; })}
         {open.notes && <div className="card small mt8">📝 {open.notes}</div>}
         <DeleteButton onDelete={() => { deleteWorkout(open.id); setOpen(null); toast('Usunięto trening'); }} />
       </Sheet>}
@@ -206,7 +206,7 @@ export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => vo
         <div><b>{h.length}</b><small>sesji</small></div>
       </div>
       <div className="mt12"><LineChart points={h.slice().reverse().map(x => ({ x: short(x.date), y: ex.kind === 'weight' || ex.kind === 'weighted_bw' ? best1RM(ex, x.sets, bw) : bestMetric(ex, x.sets) }))} /></div>
-      {h.map(x => <div key={x.workoutId} className="li"><div className="grow"><div className="t">{short(x.date)}</div><div className="s">{x.sets.map(s => (s.type === 'warmup' ? 'R ' : '') + setLabel(ex, s)).join(' · ')}</div></div></div>)}
+      {h.map(x => <div key={x.workoutId} className="li"><div className="grow"><div className="t">{short(x.date)}</div><div className="s">{x.sets.map(s => taggedSetLabel(ex, s)).join(' · ')}</div></div></div>)}
       {!h.length && <div className="muted small mt12">Jeszcze nie robiłeś tego ćwiczenia.</div>}
     </Sheet>
   );
