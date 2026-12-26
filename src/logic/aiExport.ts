@@ -2,7 +2,7 @@
 // a na końcu te same dane jako JSON. Tylko dane zapisane w aplikacji.
 import type { AppState } from '../types';
 import { finishedWorkouts, getExercise, getPlan } from '../store';
-import { best1RM, exerciseHistory, fmt, setLabel, weeklySetsPerMuscle, workoutTonnage } from './training';
+import { best1RM, exerciseHistory, fmt, taggedSetLabel, weeklySetsPerMuscle, workoutTonnage } from './training';
 import { computeGame } from './game';
 import { dailyTargets } from './nutrition';
 import { MUSCLE_LABEL } from '../data/exercises';
@@ -41,10 +41,10 @@ export function aiExport(st: AppState): string {
   L.push('');
   const vol = weeklySetsPerMuscle(st);
   L.push('## Serie robocze na partię w tym tygodniu', Object.entries(vol).map(([m, n]) => `${MUSCLE_LABEL[m as keyof typeof MUSCLE_LABEL] || m}: ${Math.round(n)}`).join(', ') || 'brak', '');
-  L.push('## Historia treningów (ostatnie 30)');
+  L.push('## Historia treningów (ostatnie 30)', 'Oznaczenia serii: R rozgrzewka, D drop set, U do upadku, M test maksa, ✗ nieudana próba (0 powtórzeń).', '');
   ws.slice(-30).forEach(w => {
     L.push(`### ${w.date} · ${w.name}${w.minutes ? ' · ' + w.minutes + ' min' : ''} · tonaż ${Math.round(workoutTonnage(w, st))} kg`);
-    w.exercises.forEach(e => { const ex = getExercise(e.exerciseId, st); L.push(`- ${ex.name}: ` + e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(ex, s) + (s.rir !== undefined ? ` @RIR${s.rir}` : '')).join(', ')); });
+    w.exercises.forEach(e => { const ex = getExercise(e.exerciseId, st); L.push(`- ${ex.name}: ` + e.sets.map(s => taggedSetLabel(ex, s) + (s.rir !== undefined ? ` @RIR${s.rir}` : '')).join(', ')); });
     if (w.notes) L.push(`- Notatka: ${w.notes}`);
   });
   L.push('', '## Dane (JSON)', '```json', JSON.stringify({ profile: p, workouts: ws.map(w => ({ date: w.date, name: w.name, minutes: w.minutes, exercises: w.exercises.map(e => ({ name: getExercise(e.exerciseId, st).name, sets: e.sets.map(s => ({ w: s.w, reps: s.reps, sec: s.sec, type: s.type, rir: s.rir })) })) })) }), '```');

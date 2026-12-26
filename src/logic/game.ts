@@ -1,7 +1,7 @@
 import { missionXp } from './missions';
 import type { AppState, Workout } from '../types';
 import { finishedWorkouts, getExercise, parseDate, todayStr } from '../store';
-import { bestMetric, best1RM, workoutTonnage, isCounted } from './training';
+import { bestMetric, best1RM, workoutTonnage, isCounted, isScored } from './training';
 
 // ---------- tygodnie ----------
 export function weekKey(d: Date): string {
@@ -25,6 +25,7 @@ export function workoutFacts(st: AppState): WorkoutFacts[] {
     w.exercises.forEach(el => {
       const ex = getExercise(el.exerciseId, st);
       sets += el.sets.filter(s => s.done).length;
+      if (!el.sets.some(isScored)) return;
       const m = bestMetric(ex, el.sets);
       if (!m && ex.kind !== 'assisted') return;
       const prev = best.get(el.exerciseId);

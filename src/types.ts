@@ -1,6 +1,6 @@
 import type { Exercise } from './data/exercises';
 
-export type SetType = 'warmup' | 'work' | 'drop' | 'failure';
+export type SetType = 'warmup' | 'work' | 'drop' | 'failure' | 'max'; // max = test maksa
 
 export interface SetEntry {
   id: string;

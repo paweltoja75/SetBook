@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import Stickman, { ExThumb } from '../ui/Stickman';
 import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } from '../store';
 import { computeGame, weekKey, mondayOf } from '../logic/game';
-import { best1RM, bestMetric, exerciseHistory, fmt, fmtTon, metricLabel, recoveryMap, setLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
+import { best1RM, bestMetric, exerciseHistory, fmt, fmtTon, isFailed, isScored, metricLabel, recoveryMap, taggedSetLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
 import { MUSCLE_LABEL, type Muscle } from '../data/exercises';
 import { BarChart, LineChart, NumInput, Sheet, toast } from '../ui/common';
 import { deleteWorkout } from '../logic/ops';
@@ -42,7 +42,7 @@ export default function Progress() {
   const sel = full ? (used[0] || '') : ex;
   const power = useMemo(() => powerIndex(st), [st]);
   const selEx = sel ? getExercise(sel) : undefined;
-  const series = useMemo(() => sel ? exerciseHistory(st, sel).slice().reverse().map(h => ({ x: short(h.date), y: selEx && (selEx.kind === 'weight' || selEx.kind === 'weighted_bw') ? best1RM(selEx, h.sets, bw) : bestMetric(selEx!, h.sets) })).filter(p => p.y > 0) : [], [st, sel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const series = useMemo(() => sel ? exerciseHistory(st, sel).filter(h => h.sets.some(isScored)).slice().reverse().map(h => ({ x: short(h.date), y: selEx && (selEx.kind === 'weight' || selEx.kind === 'weighted_bw') ? best1RM(selEx, h.sets, bw) : bestMetric(selEx!, h.sets) })).filter(p => p.y > 0) : [], [st, sel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const weeks = useMemo(() => {
     const out: { label: string; value: number; hi?: boolean }[] = [];
@@ -167,7 +167,7 @@ export default function Progress() {
         <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.legacy ? ' · ze starej wersji' : ''}</div>
         <button className="btn block small mb8" onClick={() => setDur(open.id)}>⏱ Czas: {fmtMin(st.workouts.find(x => x.id === open.id)?.minutes)} · zmień</button>
         <HrBlock id={open.id} />
-        {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => (s.type === 'warmup' ? 'R ' : s.type === 'drop' ? 'D ' : '') + setLabel(x, s)).join(' · ')}</div></div></div>; })}
+        {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => taggedSetLabel(x, s)).join(' · ')}</div></div></div>; })}
         {open.notes && <div className="card small mt8">📝 {open.notes}</div>}
         <DeleteButton onDelete={() => { deleteWorkout(open.id); setOpen(null); toast('Usunięto trening'); }} />
       </Sheet>}
@@ -192,7 +192,10 @@ export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => vo
   const ex = getExercise(id, st);
   const h = exerciseHistory(st, id);
   const bw = st.profile.weight || 75;
-  const best = h.reduce((m, x) => Math.max(m, bestMetric(ex, x.sets)), -Infinity);
+  const scored = h.filter(x => x.sets.some(isScored));
+  const tries = h.flatMap(x => x.sets).filter(s => s.type === 'max' || (isFailed(s) && s.type !== 'warmup'));
+  const missed = tries.filter(isFailed).length;
+  const best = scored.reduce((m, x) => Math.max(m, bestMetric(ex, x.sets)), -Infinity);
   const best1 = h.reduce((m, x) => Math.max(m, best1RM(ex, x.sets, bw)), 0);
   return (
     <Sheet onClose={onClose} title={ex.name}>
@@ -201,12 +204,17 @@ export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => vo
         <div className="grow small"><div className="muted">{MUSCLE_LABEL[ex.muscle]}</div>{ex.tip && <div className="mt8">💡 {ex.tip}</div>}</div>
       </div>
       <div className="stats3 mt12">
-        <div><b>{h.length ? metricLabel(ex, best) : '–'}</b><small>rekord</small></div>
+        <div><b>{scored.length ? metricLabel(ex, best) : '–'}</b><small>rekord</small></div>
         <div><b>{best1 ? fmt(best1) : '–'}</b><small>szac. 1RM</small></div>
         <div><b>{h.length}</b><small>sesji</small></div>
       </div>
-      <div className="mt12"><LineChart points={h.slice().reverse().map(x => ({ x: short(x.date), y: ex.kind === 'weight' || ex.kind === 'weighted_bw' ? best1RM(ex, x.sets, bw) : bestMetric(ex, x.sets) }))} /></div>
-      {h.map(x => <div key={x.workoutId} className="li"><div className="grow"><div className="t">{short(x.date)}</div><div className="s">{x.sets.map(s => (s.type === 'warmup' ? 'R ' : '') + setLabel(ex, s)).join(' · ')}</div></div></div>)}
+      {tries.length > 0 && <div className="stats3 mt8">
+        <div><b>{tries.length}</b><small>próby maksa</small></div>
+        <div><b>{tries.length - missed}</b><small>udane</small></div>
+        <div><b>{missed}</b><small>nieudane</small></div>
+      </div>}
+      <div className="mt12"><LineChart points={scored.slice().reverse().map(x => ({ x: short(x.date), y: ex.kind === 'weight' || ex.kind === 'weighted_bw' ? best1RM(ex, x.sets, bw) : bestMetric(ex, x.sets) }))} /></div>
+      {h.map(x => <div key={x.workoutId} className="li"><div className="grow"><div className="t">{short(x.date)}</div><div className="s">{x.sets.map(s => taggedSetLabel(ex, s)).join(' · ')}</div></div></div>)}
       {!h.length && <div className="muted small mt12">Jeszcze nie robiłeś tego ćwiczenia.</div>}
     </Sheet>
   );
