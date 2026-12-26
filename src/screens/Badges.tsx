@@ -3,6 +3,7 @@ import { useStore, update, getExercise, todayStr } from '../store';
 import { computeGame, dni, workoutXp } from '../logic/game';
 import { THEMES, themeCtx, applyTheme } from '../logic/themes';
 import { haptic } from '../native';
+import { useOnRefresh } from '../ui/PullRefresh';
 import { WeekDots, streakHint } from '../ui/StreakWeek';
 import { bests, decodeCard, encodeCard, myCard, strengthTable, LEVELS } from '../logic/ranking';
 import { fetchWorld, WORLD_LIFTS, type WorldRanking } from '../logic/world';
@@ -167,6 +168,7 @@ function WorldRank() {
     fetchWorld(best, st.profile.weight || 75, st.profile.sex, st.profile.age).then(r => { setData(r); setState(r ? 'idle' : 'off'); });
   };
   useEffect(() => { if (has) load(); }, [has]); // eslint-disable-line react-hooks/exhaustive-deps
+  useOnRefresh(() => { if (has && state !== 'loading') load(); });
   const pct = (v?: number) => v === undefined ? '–' : Math.round(v) + '%';
   return (
     <>

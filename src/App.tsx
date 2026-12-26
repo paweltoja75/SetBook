@@ -17,6 +17,9 @@ import Badges from './screens/Badges';
 import Profile from './screens/Profile';
 import Tools from './screens/Tools';
 import { applyTheme } from './logic/themes';
+import { isNewer, refreshUpdate } from './logic/update';
+import { loadFeed } from './logic/experts';
+import { PullRefresh } from './ui/PullRefresh';
 
 export type Tab = 'today' | 'plans' | 'progress' | 'tools' | 'badges' | 'profile';
 
@@ -63,6 +66,26 @@ export async function syncWorkoutHr(id: string, silent = true): Promise<boolean>
   update(st => { const x = st.workouts.find(y => y.id === id); if (x) x.hr = hr; });
   if (!silent) toast('Pobrano tętno z zegarka ❤️');
   return true;
+}
+
+/** Przeciągnięcie w dół na górze strony: zegarek, nowa wersja, a w Narzędziach także filmy. Nie rusza treningów w toku. */
+async function refreshAll(tab: Tab) {
+  const st = getState();
+  const jobs: Promise<unknown>[] = [];
+  if (st.health.connected) {
+    jobs.push(syncHealth());
+    // Zegarek bywa spóźniony z tętnem, więc ostatni trening dostaje drugą szansę.
+    const last = st.workouts.filter(w => w.finishedAt && !w.hr && Date.now() - w.finishedAt < 2 * 864e5).sort((a, b) => b.finishedAt! - a.finishedAt!)[0];
+    if (last) jobs.push(syncWorkoutHr(last.id));
+  }
+  if (tab === 'tools') jobs.push(loadFeed(true));
+  const upd = refreshUpdate();
+  // Przy słabym zasięgu kółko nie kręci się bez końca. Reszta dokończy się w tle.
+  const late = new Promise<null>(r => setTimeout(() => r(null), 12000));
+  const u = await Promise.race([Promise.allSettled(jobs).then(() => upd), late]);
+  if (u?.kind === 'new' && isNewer(u.info)) toast(`Jest nowa wersja ${u.info.version}. Pobierzesz ją na ekranie Dziś.`, 4000);
+  else if (!u || u.kind === 'error') toast(navigator.onLine ? 'Nie wszystko udało się odświeżyć. Spróbuj za chwilę.' : 'Brak internetu. Dane z telefonu są aktualne.', 4000);
+  else toast('Odświeżono');
 }
 
 export default function App() {
@@ -112,14 +135,14 @@ export default function App() {
 
   return (
     <>
-      <div className="app">
+      <PullRefresh onRefresh={() => refreshAll(tab)} off={!!activeId || !!summary}>
         {tab === 'today' && <Today go={setTab} />}
         {tab === 'plans' && <Plans />}
         {tab === 'progress' && <Progress />}
         {tab === 'tools' && <Tools go={setTab} />}
         {tab === 'badges' && <Badges />}
         {tab === 'profile' && <Profile />}
-      </div>
+      </PullRefresh>
       <nav className="nav">
         {tabs.map(([k, label, icon]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{icon}{label}</button>)}
       </nav>
