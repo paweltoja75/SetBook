@@ -10,6 +10,20 @@
     ]
   },
   {
+    "version": "3.16.0",
+    "date": "2026-12-26",
+    "title": "Pomysły treningowe",
+    "changes": [
+      "Dziś: jeden wiersz z sugestią na dany dzień tygodnia: poniedziałek core i chwyt, wtorek nogi, środa góra, czwartek core. Od piątku do niedzieli liczy się tylko Twój plan.",
+      "Gdy mięśnie jeszcze się regenerują, zamiast nóg lub góry aplikacja proponuje lekki core.",
+      "Dodatek zaczynasz osobnym przyciskiem. Trening A i B, Dom A i B, ich kolejność oraz podpowiedzi ciężarów zostają bez zmian, także po zrobieniu lżejszego dodatku.",
+      "Cykl 5×5 / 5×3: widać etap przysiadu, wyciskania i martwego ciągu oraz co zrobić przy zastoju.",
+      "Zasady treningu bez partnera, ciężkich jedynek i testu maksów oraz drobne pomysły do Treningu A i B. Tylko do przeczytania, nic nie zmienia się samo.",
+      "Nowe ćwiczenia na chwyt: ściskacz, wałek na nadgarstki, rozwieranie palców z gumą, uginanie nadgarstków nachwytem, wykręcanie ręcznika.",
+      "Wszystko jest też w Plany → Pomysły treningowe. Wiersz na ekranie Dziś można tam wyłączyć."
+    ]
+  },
+  {
     "version": "3.15.0",
     "date": "2026-12-26",
     "title": "Kreatyna na pasku i na zegarku",

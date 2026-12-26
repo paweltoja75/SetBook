@@ -378,3 +378,12 @@ button.chip.or { color: var(--or2); }
 .ptr svg { width: 22px; height: 22px; }
 .ptr.busy svg { animation: ptr-spin .8s linear infinite; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
+
+/* pomysły treningowe */
+.idea-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.idea-week div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 2px; text-align: center; min-width: 0; }
+.idea-week div.on { border-color: var(--or); }
+.idea-week b { display: block; font-size: 12px; }
+.idea-week span { display: block; font-size: 10px; line-height: 1.2; color: var(--muted); margin-top: 3px; }
+.idea-notes { margin: 8px 0; padding-left: 18px; }
+.idea-notes li { margin-bottom: 4px; }

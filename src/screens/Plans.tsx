@@ -7,6 +7,7 @@ import { MUSCLE_LABEL, EQUIP_LABEL } from '../data/exercises';
 import { I, NumInput, Sheet, toast } from '../ui/common';
 import Picker from './Picker';
 import { adaptToHome } from '../logic/home';
+import { IdeasSheet } from './Ideas';
 import { ExerciseHistory } from './Progress';
 
 export default function Plans() {
@@ -14,6 +15,7 @@ export default function Plans() {
   const activeId = useStore(s => s.activePlanId);
   const homeId = useStore(s => s.settings.homePlanId);
   const [edit, setEdit] = useState<Plan | null>(null);
+  const [ideas, setIdeas] = useState(false);
   const [browse, setBrowse] = useState(false);
   const [hist, setHist] = useState<string | null>(null);
   const [slot, setSlot] = useState<null | 'gym' | 'home'>(null);
@@ -77,7 +79,9 @@ export default function Plans() {
         })}
         {slot === 'home' && homeP && <button className="btn block mt8" onClick={() => pickSlot(undefined)}>Bez planu domowego</button>}
       </Sheet>}
-      <div className="sec-title" style={{ marginTop: 6 }}>Twoje plany</div>
+      <button className="btn block" onClick={() => setIdeas(true)}>💡 Pomysły treningowe: nogi, góra, core, chwyt</button>
+      {ideas && <IdeasSheet onClose={() => setIdeas(false)} />}
+      <div className="sec-title">Twoje plany</div>
       {own.length ? own.map(card) : <div className="card muted small">Nie masz jeszcze własnego planu. Stwórz go od zera albo skopiuj gotowy i zmień pod siebie.</div>}
       <div className="sec-title">Gotowe programy</div>
       {presets.map(card)}

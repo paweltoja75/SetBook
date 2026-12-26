@@ -1,7 +1,8 @@
-import type { AppState, ExerciseLog, PlanDay, PlanExercise, SetEntry, Workout } from '../types';
+import type { AppState, IdeaId, ExerciseLog, PlanDay, PlanExercise, SetEntry, Workout } from '../types';
 import { getExercise, getPlan, getState, migrateLegacy, replaceState, freshState, todayStr, uid, update, STORAGE_KEY } from '../store';
-import { applyBudget, exerciseHistory } from './training';
-import { copySupersets, supersetsAllowed } from './superset';
+import { getIdea, ideaDay, type Idea } from '../data/ideas';
+import { applyBudget, comparableHistory } from './training';
+import { copySupersets, link, supersetsAllowed } from './superset';
 import { autoBackup, cancelNotifications, N_REST, N_WORKOUT, notifyOngoing, scheduleReminders, N_REMIND } from '../native';
 
 const emptySet = (type: SetEntry['type'] = 'work'): SetEntry => ({ id: uid(), type, done: false });
@@ -11,16 +12,19 @@ export function makeLog(pe: Pick<PlanExercise, 'exerciseId' | 'sets' | 'repMin' 
 }
 
 /** Start treningu z dnia planu. Serie są PUSTE: podpowiedzi to tylko placeholdery, nic nie jest zapisywane z góry. */
-export function startWorkout(planId: string | undefined, day: PlanDay | undefined, minutes: number, light = false): string {
+export function startWorkout(planId: string | undefined, day: PlanDay | undefined, minutes: number, light = false, idea?: Idea): string {
   const id = uid();
   update(st => {
     // „Słabszy dzień” (pomysł z NeuroMove): tylko obowiązkowe ćwiczenia i o jedną serię mniej
     const exs = (day ? applyBudget(day.exercises, light ? 60 : minutes) : []).map(e => light ? { ...e, sets: Math.max(2, e.sets - 1) } : e);
     const w: Workout = {
-      id, date: todayStr(), name: day ? day.name + (light ? ' (lżej)' : '') : 'Wolny trening', planId, dayId: day?.id,
+      id, date: todayStr(), name: day ? day.name + (light ? ' (lżej)' : '') : 'Wolny trening', planId, dayId: idea ? undefined : day?.id, idea: idea?.id,
       startedAt: Date.now(), exercises: exs.map(makeLog)
     };
-    if (supersetsAllowed(w)) {
+    if (idea?.pair) {
+      const [a, b] = idea.pair.map(x => w.exercises.find(e => e.exerciseId === x));
+      if (a && b) link(w, a.id, b.id);
+    } else if (supersetsAllowed(w)) {
       const prev = st.workouts.filter(x => x.finishedAt && x.planId === planId && x.dayId === day?.id && day).sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0))[0];
       if (prev) copySupersets(prev, w);
     }
@@ -30,6 +34,12 @@ export function startWorkout(planId: string | undefined, day: PlanDay | undefine
   const plan = planId ? getPlan(planId) : undefined;
   notifyOngoing((day?.name || 'Trening') + ' trwa', (plan?.name || 'GainForm') + ' · dotknij, aby wrócić');
   return id;
+}
+
+/** Start dodatku z pomysłów. Bez planId i dayId, więc nie przesuwa rotacji własnego planu. */
+export function startIdea(id: IdeaId) {
+  const idea = getIdea(id);
+  if (idea) startWorkout(undefined, ideaDay(idea), Infinity, false, idea);
 }
 
 export function activeWorkout(st: AppState = getState()): Workout | undefined {
@@ -46,7 +56,7 @@ export function addSet(wid: string, logId: string, type: SetEntry['type'] = 'wor
 
 /** Ostatnia sesja ćwiczenia: serie do podpowiedzi (placeholdery) w kolejnych wierszach. */
 export function lastSets(st: AppState, exerciseId: string, excludeId?: string): SetEntry[] {
-  const h = exerciseHistory(st, exerciseId, undefined, excludeId);
+  const h = comparableHistory(st, exerciseId, excludeId);
   return h[0]?.sets || [];
 }
 
