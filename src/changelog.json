@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.19.0",
+    "date": "2026-12-26",
+    "title": "Poprawianie zapisanych treningów",
+    "changes": [
+      "Progres → Historia treningów → wybierz trening → „Popraw trening”. Zmienisz ciężar, dodatkowe kilogramy przy podciąganiu, powtórzenia, typ serii i notatkę.",
+      "Możesz dodać serię lub ćwiczenie, które się nie zapisało, albo usunąć błędne. Nieudaną próbę maksa wpisujesz jako ciężar i 0 powtórzeń.",
+      "Po zapisaniu rekordy, tonaż, wykresy, XP i podpowiedzi na kolejny trening liczą się od nowa. Wyjście bez zapisu niczego nie zmienia."
+    ]
+  },
+  {
     "version": "3.18.1",
     "date": "2026-12-26",
     "title": "Zawsze najnowsza wersja do pobrania",

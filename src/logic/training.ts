@@ -8,6 +8,15 @@ export const fmtTon = (kg: number) => kg >= 1000 ? fmt(kg / 1000, 1) + ' t' : Ma
 export const isCounted = (s: SetEntry) => s.done && s.type !== 'warmup';
 /** Nieudana próba: zatwierdzone 0 powtórzeń. Zostaje w historii i objętości, ale nigdy nie jest rekordem. */
 export const isFailed = (s: SetEntry) => s.done && s.reps === 0;
+/** Czy serię można zapisać: zwraca wartości do zapisania albo komunikat, czego brakuje. Zero powtórzeń = nieudane podejście pod maksa. */
+export function checkSet(ex: Exercise, s: SetEntry): { set: Partial<SetEntry>; error?: undefined } | { error: string; set?: undefined } {
+  if (ex.kind === 'time') return s.sec ? { set: { sec: s.sec } } : { error: 'Wpisz czas serii' };
+  if (ex.kind === 'cardio') return s.sec || s.km ? { set: { sec: s.sec, km: s.km } } : { error: 'Wpisz minuty lub kilometry' };
+  if (s.reps === undefined) return { error: 'Wpisz liczbę powtórzeń' };
+  if (s.reps === 0 && (s.type === 'warmup' || s.type === 'drop')) return { error: 'Zero powtórzeń możesz zapisać tylko jako próbę maksa (M)' };
+  if (ex.kind === 'weight' && s.w === undefined) return { error: 'Wpisz ciężar' };
+  return { set: { reps: s.reps, w: s.w ?? (ex.kind === 'bodyweight' ? undefined : 0), type: s.reps === 0 ? 'max' : s.type } };
+}
 /** Seria, z której można liczyć wynik (rekord, najlepszy ciężar). */
 export const isScored = (s: SetEntry) => isCounted(s) && !isFailed(s);
 

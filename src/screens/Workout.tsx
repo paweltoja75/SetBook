@@ -1,14 +1,15 @@
 import { MinuteDial, fmtMin, hoursLabel } from '../ui/Dial';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useStore, getExercise, getPlan, getState, update } from '../store';
-import type { ExerciseLog, SetEntry, SetType, Workout } from '../types';
+import type { ExerciseLog, SetEntry, Workout } from '../types';
 import { EQUIP_LABEL, MUSCLE_LABEL, type Exercise } from '../data/exercises';
 import { addSet, discardWorkout, editWorkout, finishWorkout, lastSets, makeLog } from '../logic/ops';
-import { bestMetric, fmt, fmtTon, isFailed, isScored, maxAttempt, metricLabel, personalBest, platesFor, previousSet, SET_LETTER, suggest, taggedSetLabel, warmupSets, workoutTonnage, increment, type Suggestion } from '../logic/training';
+import { bestMetric, checkSet, fmt, fmtTon, isFailed, isScored, maxAttempt, metricLabel, personalBest, platesFor, previousSet, SET_LETTER, suggest, taggedSetLabel, warmupSets, workoutTonnage, type Suggestion } from '../logic/training';
 import { link, partnerOf, supersetsAllowed, supersetStep, unlink } from '../logic/superset';
 import { getIdea, ideaDay } from '../data/ideas';
 import { computeGame, workoutXp } from '../logic/game';
 import { I, MUSCLE_GRAD, Sheet, Stepper, toast } from '../ui/common';
+import { NEXT_TYPE, SetFields, SetHeader, TYPE_NAME, weightStep } from '../ui/SetFields';
 import { cancelNotifications, haptic, N_REST, notifyOngoing, notifyRestAt, playRestEnd } from '../native';
 import Picker from './Picker';
 import Stickman, { ExThumb } from '../ui/Stickman';
@@ -33,9 +34,6 @@ function useNow(ms = 1000) {
   return now;
 }
 const mmss = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-
-const TYPE_NAME: Record<SetType, string> = { warmup: 'rozgrzewka', work: 'robocza', drop: 'drop set', failure: 'do upadku', max: 'test maksa' };
-const NEXT_TYPE: Record<SetType, SetType> = { work: 'warmup', warmup: 'drop', drop: 'failure', failure: 'max', max: 'work' };
 
 export default function WorkoutScreen({ id, onFinished }: { id: string; onFinished: (w: Workout) => void }) {
   const w = useStore(s => s.workouts.find(x => x.id === id));
@@ -175,7 +173,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
 
   const showW = ex.kind !== 'time' && ex.kind !== 'cardio';
   const isCardio = ex.kind === 'cardio', isTime = ex.kind === 'time';
-  const wStep = ex.kind === 'weight' ? (increment(ex) >= 2.5 ? 2.5 : increment(ex)) : 2.5;
+  const wStep = weightStep(ex);
 
   /** Podpowiedź (placeholder) dla serii: z sugestii lub z ostatniego treningu. Nigdy nie zapisywana sama z siebie. */
   const hint = (s: SetEntry, i: number) => {
@@ -201,18 +199,12 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
     if (s.done) { patch(s.id, { done: false }); return; }
     const h = hint(s, i);
     const p: Partial<SetEntry> = { done: true };
-    if (isTime) { p.sec = s.sec ?? h.sec; if (!p.sec) { toast('Wpisz czas serii'); return; } }
-    else if (isCardio) { p.sec = s.sec ?? h.sec; p.km = s.km ?? h.km; if (!p.sec && !p.km) { toast('Wpisz minuty lub kilometry'); return; } }
-    else {
-      p.reps = s.reps ?? h.reps;
-      if (p.reps === undefined) { toast('Wpisz liczbę powtórzeń'); return; }
-      if (p.reps === 0) {
-        if (s.type === 'warmup' || s.type === 'drop') { toast('Zero powtórzeń możesz zapisać tylko jako próbę maksa (M)'); return; }
-        p.type = 'max'; // 0 powtórzeń = nieudane podejście pod maksa
-      }
-      if (ex.kind === 'weight') { p.w = s.w ?? h.w; if (p.w === undefined) { toast('Wpisz ciężar'); return; } }
-      else p.w = s.w ?? h.w ?? (ex.kind === 'bodyweight' ? undefined : 0);
-    }
+    if (isTime) p.sec = s.sec ?? h.sec;
+    else if (isCardio) { p.sec = s.sec ?? h.sec; p.km = s.km ?? h.km; }
+    else { p.reps = s.reps ?? h.reps; p.w = s.w ?? h.w; }
+    const checked = checkSet(ex, { ...s, ...p });
+    if (checked.error) { toast(checked.error); return; }
+    Object.assign(p, checked.set);
     patch(s.id, p);
     haptic('light');
     const metric = bestMetric(ex, [{ ...s, ...p, done: true } as SetEntry]);
@@ -261,7 +253,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
         <div><small>PODPOWIEDŹ</small><span className={'k-' + sug.kind}>{sug.text}</span></div>
       </div>
 
-      <div className="set-h"><span>SERIA</span><span>{isTime ? '' : isCardio ? 'MIN' : ex.kind === 'bodyweight' ? '+KG' : ex.kind === 'assisted' ? '−KG' : ex.kind === 'weighted_bw' ? '+KG' : 'KG'}</span><span>{isTime ? 'SEKUNDY' : isCardio ? 'KM' : 'POWT.'}</span><span>✓</span></div>
+      <SetHeader ex={ex} last="✓" />
       {log.sets.map((s, i) => {
         const h = hint(s, i);
         if (s.type !== 'warmup' && s.type !== 'max') workNo++;
@@ -269,14 +261,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
           <div key={s.id}>
             <div className={'set t-' + s.type + (s.done ? ' done' : '') + (isFailed(s) ? ' fail' : '')}>
               <button className="type" onClick={() => patch(s.id, { type: NEXT_TYPE[s.type] })} title={TYPE_NAME[s.type]}>{SET_LETTER[s.type] || workNo}</button>
-              {isTime ? <span /> : isCardio
-                ? <Stepper value={s.sec !== undefined ? Math.round(s.sec / 60) : undefined} onChange={v => patch(s.id, { sec: v === undefined ? undefined : v * 60 })} placeholder={h.sec ? String(Math.round(h.sec / 60)) : 'min'} step={5} />
-                : showW && <Stepper value={s.w} onChange={v => patch(s.id, { w: v })} placeholder={h.w !== undefined ? fmt(h.w) : ex.kind === 'weight' ? 'kg' : '0'} step={wStep} />}
-              {isTime
-                ? <Stepper value={s.sec} onChange={v => patch(s.id, { sec: v })} placeholder={h.sec ? String(h.sec) : 's'} step={5} />
-                : isCardio
-                  ? <Stepper value={s.km} onChange={v => patch(s.id, { km: v })} placeholder={h.km ? fmt(h.km) : 'km'} step={0.5} />
-                  : <Stepper value={s.reps} onChange={v => patch(s.id, { reps: v === undefined ? undefined : Math.round(v) })} placeholder={h.reps ? String(h.reps) : s.type === 'warmup' ? '–' : 'powt.'} step={1} />}
+              <SetFields ex={ex} s={s} hint={h} onChange={p => patch(s.id, p)} />
               <button className="ok" onClick={() => tick(s, i)} onContextMenu={e => { e.preventDefault(); setRirFor(s.id); }} aria-label="Zalicz serię">{isFailed(s) ? '✗' : '✓'}</button>
             </div>
             {showRir && s.done && s.type !== 'warmup' && (
