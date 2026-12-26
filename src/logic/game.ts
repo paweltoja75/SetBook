@@ -1,7 +1,7 @@
 import { missionXp } from './missions';
 import type { AppState, SetEntry, Workout } from '../types';
 import { finishedWorkouts, getExercise, parseDate, todayStr } from '../store';
-import { bestSet, best1RM, setScore, workoutTonnage, isCounted } from './training';
+import { bestSets, best1RM, setScore, workoutTonnage, isCounted } from './training';
 
 // ---------- tygodnie ----------
 export function weekKey(d: Date): string {
@@ -18,7 +18,6 @@ export function mondayOf(d: Date): Date { const m = new Date(d.getFullYear(), d.
 export interface WorkoutFacts { workout: Workout; tonnage: number; sets: number; prs: { exerciseId: string; from: SetEntry; to: SetEntry }[] }
 
 export function workoutFacts(st: AppState): WorkoutFacts[] {
-  const bw = st.profile.weight || 75;
   const best = new Map<string, SetEntry>();
   return finishedWorkouts(st).slice().sort((a, b) => a.date.localeCompare(b.date) || (a.finishedAt || 0) - (b.finishedAt || 0)).map(w => {
     const prs: WorkoutFacts['prs'] = [];
@@ -26,12 +25,14 @@ export function workoutFacts(st: AppState): WorkoutFacts[] {
     w.exercises.forEach(el => {
       const ex = getExercise(el.exerciseId, st);
       sets += el.sets.filter(s => s.done).length;
-      const m = bestSet(ex, el.sets, bw);
-      if (!m || (!setScore(ex, m, bw) && ex.kind !== 'assisted')) return;
-      const prev = best.get(el.exerciseId);
-      const better = !prev || setScore(ex, m, bw) > setScore(ex, prev, bw);
-      if (prev && better) prs.push({ exerciseId: el.exerciseId, from: prev, to: m });
-      if (better) best.set(el.exerciseId, m);
+      // Serie z dodatkowym ciężarem i bez mają osobne rekordy.
+      Object.entries(bestSets(ex, el.sets)).forEach(([lane, m]) => {
+        if (!setScore(ex, m) && ex.kind !== 'assisted') return;
+        const key = el.exerciseId + '|' + lane, prev = best.get(key);
+        if (prev && setScore(ex, m) <= setScore(ex, prev)) return;
+        if (prev) prs.push({ exerciseId: el.exerciseId, from: prev, to: m });
+        best.set(key, m);
+      });
     });
     return { workout: w, tonnage: workoutTonnage(w, st), sets, prs };
   });

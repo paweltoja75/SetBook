@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.20.0",
+    "date": "2026-12-26",
+    "title": "Osobno z ciężarem i bez ciężaru",
+    "changes": [
+      "Podciąganie, dipy, pompki i inne ćwiczenia z masą ciała mają na wykresie przełącznik „Z ciężarem” i „Bez ciężaru”. Test na 15 powtórzeń nie zaniża już serii z doczepionymi kilogramami.",
+      "Osobne rekordy: największy dodatkowy ciężar i najwięcej powtórzeń bez ciężaru. Przy tym samym ciężarze rekordem jest też większa liczba powtórzeń.",
+      "Siła całego ciała porównuje serie z ciężarem tylko z seriami z ciężarem.",
+      "Poprawka: dipy na klatkę liczyły 64% masy ciała, jak pompki. Teraz liczą prawie całą. Ściskacz i wałek na nadgarstki nie doliczają już masy ciała."
+    ]
+  },
+  {
     "version": "3.19.2",
     "date": "2026-12-26",
     "title": "Podciąganie z ciężarem liczy się uczciwie",

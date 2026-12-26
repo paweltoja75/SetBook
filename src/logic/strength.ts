@@ -2,7 +2,10 @@
 import type { SetEntry } from '../types';
 import type { Exercise } from '../data/exercises';
 
+// Pompki: zmierzone siły nacisku (Ebben i in. 2011). Zwis i podpór na rękach: prawie całe ciało, bez dłoni i przedramion.
+// 0 = przyrząd, w którym nie dźwigasz ciała. Sztanga, hantle, wyciągi i maszyny (kind 'weight') liczą tylko swój ciężar.
 const BW_SHARE: Record<string, number> = {
+  dips_chest: 0.95, dips_triceps: 0.95, dips_weighted: 0.95, dips_assisted: 0.95, gripper: 0, wrist_roller: 0,
   pushup: 0.64, pushup_wide: 0.64, pushup_diamond: 0.64, pushup_weighted: 0.64, pushup_handles: 0.64, pushup_rings: 0.64, pushup_clap: 0.64,
   pushup_knee: 0.49, pushup_incline: 0.55, pushup_decline: 0.74, pushup_handles_decline: 0.74, pushup_archer: 0.8, pseudo_planche_pu: 0.75,
   pike_pushup: 0.7, hspu_wall: 0.9, bench_dips: 0.6, triceps_ext_bw: 0.6,
@@ -31,3 +34,11 @@ export function fairLoad(ex: Exercise, s: SetEntry, bw: number): number {
   if (!share) return 0;
   return ex.kind === 'assisted' ? Math.max(0, bw * share - w) : bw * share + w;
 }
+
+/**
+ * Serie z dodatkowym ciężarem i bez niego to osobne próby: pierwsza mierzy siłę, druga wytrzymałość.
+ * Dlatego w ćwiczeniach z masą ciała mają osobne wykresy i rekordy ('kg' i 'main'). Pozostałe ćwiczenia mają tylko 'main'.
+ */
+export type Lane = 'kg' | 'main';
+export const hasLanes = (ex: Exercise) => ex.kind === 'bodyweight' || ex.kind === 'weighted_bw';
+export const laneOf = (ex: Exercise, s: SetEntry): Lane => hasLanes(ex) && s.w ? 'kg' : 'main';
