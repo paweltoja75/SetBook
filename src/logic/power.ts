@@ -6,7 +6,8 @@
 //    Przysiad bez sztangi: ok. 88% (bez podudzi i stóp, ok. 12% masy wg Wintera). Unoszenie nóg: ok. 32% (masa nóg).
 // 2) Szacowany 1RM ze wzoru Wathana (LeSuer i in. 1997, J Strength Cond Res 11(4) — jeden z najdokładniejszych,
 //    także przy wielu powtórzeniach): 1RM = 100·ciężar / (48,8 + 53,8·e^(−0,075·powtórzenia)).
-//    Dzięki temu 15 podciągnięć bez obciążenia i 5 z +20 kg porównuje się w tych samych kilogramach.
+//    Wzory są najdokładniejsze do ok. 10 powtórzeń (Reynolds i in. 2006, J Strength Cond Res 20(3)), dlatego serie
+//    z dodatkowym ciężarem i bez niego porównujemy osobno, a nie ze sobą.
 // 3) Każde ćwiczenie liczy się względem samego siebie (postęp w %), więc ciężkie boje nie przytłaczają
 //    ćwiczeń z masą ciała. Indeks łańcuchowy: zmiana tydzień do tygodnia liczona tylko na ćwiczeniach
 //    zrobionych w obu okresach, wielostawowe mają wagę 1, izolowane 0,5. Start = 100.
@@ -14,13 +15,16 @@ import type { AppState, SetEntry } from '../types';
 import type { Exercise } from '../data/exercises';
 import { finishedWorkouts, getExercise, parseDate, todayStr } from '../store';
 import { mondayOf } from './game';
-import { fairLoad, wathan } from './strength';
+import { fairLoad, laneOf, wathan } from './strength';
 import { isCounted } from './training';
 
 export function fairE1rm(ex: Exercise, sets: SetEntry[], bw: number): number {
   if (ex.kind === 'time' || ex.kind === 'cardio') return 0;
   return Math.max(0, ...sets.filter(isCounted).filter(s => (s.reps || 0) <= 40).map(s => wathan(fairLoad(ex, s, bw), s.reps || 0)));
 }
+
+/** Końcówka klucza serii z dodatkowym ciężarem: są porównywane tylko ze sobą. */
+const KG = '|kg';
 
 export interface PowerPoint { week: string; label: string; index: number }
 export interface PowerReport { points: PowerPoint[]; change4w: number; changeAll: number; movers: { id: string; name: string; pct: number }[]; exercises: number }
@@ -35,11 +39,14 @@ export function powerIndex(st: AppState): PowerReport {
   const wk = (d: string) => { const m = mondayOf(parseDate(d)); return m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0'); };
   ws.forEach(w => w.exercises.forEach(el => {
     const ex = getExercise(el.exerciseId, st);
-    const v = fairE1rm(ex, el.sets, bw);
-    if (!v) return;
     const k = wk(w.date);
-    const m = weekly.get(k) || new Map<string, number>(); weekly.set(k, m);
-    m.set(ex.id, Math.max(m.get(ex.id) || 0, v));
+    (['kg', 'main'] as const).forEach(lane => {
+      const v = fairE1rm(ex, el.sets.filter(s => laneOf(ex, s) === lane), bw);
+      if (!v) return;
+      const m = weekly.get(k) || new Map<string, number>(); weekly.set(k, m);
+      const key = ex.id + (lane === 'kg' ? KG : '');
+      m.set(key, Math.max(m.get(key) || 0, v));
+    });
   }));
   const weeks: string[] = [];
   const start = parseDate(wk(ws[0].date)), end = mondayOf(new Date());
@@ -49,7 +56,7 @@ export function powerIndex(st: AppState): PowerReport {
     for (let j = Math.max(0, i - 3); j <= i; j++) weekly.get(weeks[j])?.forEach((v, id) => out.set(id, Math.max(out.get(id) || 0, v)));
     return out;
   };
-  const weightOf = (id: string) => getExercise(id, st).compound ? 1 : 0.5;
+  const weightOf = (key: string) => getExercise(key.replace(KG, ''), st).compound ? 1 : 0.5;
   const points: PowerPoint[] = [];
   let idx = 100, prev = windowBest(0);
   const first = new Map<string, number>(), last = new Map<string, number>();
@@ -67,6 +74,6 @@ export function powerIndex(st: AppState): PowerReport {
   });
   const lastI = points[points.length - 1].index;
   const back = points[Math.max(0, points.length - 5)].index;
-  const movers = Array.from(last.entries()).map(([id, v]) => ({ id, name: getExercise(id, st).name, pct: Math.round((v / (first.get(id) || v) - 1) * 100) })).sort((a, b) => b.pct - a.pct);
+  const movers = Array.from(last.entries()).map(([key, v]) => { const id = key.replace(KG, ''); return { id, name: getExercise(id, st).name + (key === id ? '' : ' z ciężarem'), pct: Math.round((v / (first.get(key) || v) - 1) * 100) }; }).sort((a, b) => b.pct - a.pct);
   return { points, change4w: Math.round((lastI / back - 1) * 1000) / 10, changeAll: Math.round((lastI / 100 - 1) * 1000) / 10, movers, exercises: last.size };
 }

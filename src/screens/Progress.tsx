@@ -7,7 +7,8 @@ import { useMemo, useState } from 'react';
 import Stickman, { ExThumb } from '../ui/Stickman';
 import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } from '../store';
 import { computeGame, weekKey, mondayOf } from '../logic/game';
-import { bestSet, exerciseHistory, fmt, fmtTon, isFailed, isScored, recordLabel, recoveryMap, strengthKg, strengthSeries, taggedSetLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
+import { bestSets, exerciseHistory, fmt, fmtTon, isFailed, isScored, recordLabel, recordsLabel, recoveryMap, strengthKg, strengthSeries, taggedSetLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
+import type { Lane } from '../logic/strength';
 import { MUSCLE_LABEL, type Muscle } from '../data/exercises';
 import { BarChart, LineChart, NumInput, Sheet, toast } from '../ui/common';
 import { deleteWorkout } from '../logic/ops';
@@ -43,7 +44,6 @@ export default function Progress() {
   const sel = full ? (used[0] || '') : ex;
   const power = useMemo(() => powerIndex(st), [st]);
   const selEx = sel ? getExercise(sel) : undefined;
-  const series = useMemo(() => strengthSeries(st, sel), [st, sel]);
 
   const weeks = useMemo(() => {
     const out: { label: string; value: number; hi?: boolean }[] = [];
@@ -96,20 +96,19 @@ export default function Progress() {
             {power.change4w < -1 && <div className="small mt8">Siła spada od kilku tygodni. Sprawdź sen, białko i czy nie trenujesz za często bez przerwy.</div>}
             {power.movers.length > 0 && <div className="mt8">
               <div className="tiny muted">NAJWIĘKSZY POSTĘP</div>
-              {power.movers.slice(0, 3).map(m => <div key={m.id} className="between small mt8" onClick={() => setHist(m.id)}><span>{m.name}</span><b className={m.pct > 0 ? 'or' : ''}>{m.pct >= 0 ? '+' : ''}{m.pct}%</b></div>)}
-              {power.movers.length > 3 && power.movers[power.movers.length - 1].pct < 0 && <><div className="tiny muted mt12">DO POPRAWY</div>{power.movers.filter(m => m.pct < 0).slice(-2).map(m => <div key={m.id} className="between small mt8" onClick={() => setHist(m.id)}><span>{m.name}</span><b>{m.pct}%</b></div>)}</>}
+              {power.movers.slice(0, 3).map(m => <div key={m.name} className="between small mt8" onClick={() => setHist(m.id)}><span>{m.name}</span><b className={m.pct > 0 ? 'or' : ''}>{m.pct >= 0 ? '+' : ''}{m.pct}%</b></div>)}
+              {power.movers.length > 3 && power.movers[power.movers.length - 1].pct < 0 && <><div className="tiny muted mt12">DO POPRAWY</div>{power.movers.filter(m => m.pct < 0).slice(-2).map(m => <div key={m.name} className="between small mt8" onClick={() => setHist(m.id)}><span>{m.name}</span><b>{m.pct}%</b></div>)}</>}
             </div>}
             <button className="btn block mt12 small" onClick={() => setHow(true)}>Jak to liczymy? ›</button>
           </> : <>
-            <div className="tiny muted mb8">{series.note}</div>
-            <LineChart points={series.points.map(p => ({ x: short(p.date), y: p.y }))} unit={series.unit} />
+            <StrengthChart key={sel} id={sel} />
             <button className="btn block mt8" onClick={() => setHist(sel)}>Historia: {selEx?.name}</button>
           </>}
         </> : <div className="muted small">Wykresy pojawią się po pierwszym treningu.</div>}
       </div>
       {how && <Sheet onClose={() => setHow(false)} title="Jak liczymy siłę całego ciała">
-        <p className="small"><b>1. Ciężar serii.</b> Do ćwiczeń z masą ciała doliczamy tę część masy, którą naprawdę podnosisz, plus dodatkowe kilogramy z plecaka albo gumy. Pompki to ok. 64% masy ciała (z nogami wyżej 74%, z rękami wyżej 55%). Podciąganie i dipy to ok. 95%, a przysiad bez sztangi ok. 88%.</p>
-        <p className="small"><b>2. Siła z powtórzeń.</b> Z ciężaru i liczby powtórzeń liczymy szacowany maksymalny ciężar na 1 powtórzenie (wzór Wathana). Jest dokładny także przy wielu powtórzeniach. Dzięki temu np. 15 podciągnięć bez obciążenia i 5 z +20 kg da się porównać w tych samych kilogramach.</p>
+        <p className="small"><b>1. Ciężar serii.</b> Do ćwiczeń z masą ciała doliczamy tę część masy, którą naprawdę podnosisz, plus dodatkowe kilogramy z plecaka albo gumy. Pompki to ok. 64% masy ciała (z nogami wyżej 74%, z rękami wyżej 55%). Podciąganie i dipy to ok. 95%, a przysiad bez sztangi ok. 88%. Sztanga, hantle, wyciągi i maszyny liczą tylko swój ciężar.</p>
+        <p className="small"><b>2. Siła z powtórzeń.</b> Z ciężaru i liczby powtórzeń liczymy szacowany maksymalny ciężar na 1 powtórzenie (wzór Wathana). Jest dokładny także przy wielu powtórzeniach. Serie z dodatkowym ciężarem porównujemy tylko z seriami z ciężarem, a serie bez ciężaru z seriami bez ciężaru.</p>
         <p className="small"><b>3. Uczciwe sumowanie.</b> Każde ćwiczenie porównujemy tylko z nim samym (postęp w %), więc ciężki martwy ciąg nie przytłacza pompek. Co tydzień liczymy średnią zmianę ćwiczeń, które robiłeś w obu okresach. Wielostawowe mają wagę 1, izolowane 0,5. Najlepszy wynik bierzemy z 4 tygodni, żeby plan A/B się wyrównał. Start = 100.</p>
         <p className="small"><b>Pomijamy</b> ćwiczenia na czas, cardio i gumy, bo nie znamy ich oporu.</p>
         <p className="tiny muted">Źródła: Ebben W.P. i in. (2011), J Strength Cond Res 25(10): siły w pompkach. LeSuer D.A. i in. (1997), J Strength Cond Res 11(4): dokładność wzorów na 1RM (Wathan). Winter D.A., Biomechanics and Motor Control of Human Movement: masa segmentów ciała.</p>
@@ -190,6 +189,21 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
   return sure ? <button className="btn danger block mt12" onClick={onDelete}>Na pewno usuń ten trening</button> : <button className="btn ghost block mt12 muted" onClick={() => setSure(true)}>Usuń trening…</button>;
 }
 
+/** Wykres ćwiczenia. Przy masie ciała serie z ciężarem i bez są osobno, bo 15 powtórzeń bez ciężaru to inna próba niż +10 kg × 5. */
+function StrengthChart({ id }: { id: string }) {
+  const st = useStore(s => s);
+  const kg = useMemo(() => strengthSeries(st, id, 'kg'), [st, id]);
+  const main = useMemo(() => strengthSeries(st, id), [st, id]);
+  const both = kg.points.length > 0 && main.points.length > 0;
+  const [pick, setPick] = useState<Lane>(kg.points.length > 1 || !main.points.length ? 'kg' : 'main');
+  const s = kg.points.length && (pick === 'kg' || !main.points.length) ? kg : main;
+  return <>
+    {both && <div className="pills mb8">{([['kg', 'Z ciężarem'], ['main', 'Bez ciężaru']] as [Lane, string][]).map(([k, t]) => <button key={k} className={'pill' + (pick === k ? ' on' : '')} onClick={() => setPick(k)}>{t}</button>)}</div>}
+    <div className="tiny muted mb8">{s.note}</div>
+    <LineChart points={s.points.map(p => ({ x: short(p.date), y: p.y }))} unit={s.unit} />
+  </>;
+}
+
 export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => void }) {
   const st = useStore(s => s);
   const ex = getExercise(id, st);
@@ -198,9 +212,8 @@ export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => vo
   const scored = h.filter(x => x.sets.some(isScored));
   const tries = h.flatMap(x => x.sets).filter(s => s.type === 'max' || (isFailed(s) && s.type !== 'warmup'));
   const missed = tries.filter(isFailed).length;
-  const best = bestSet(ex, scored.slice().reverse().flatMap(x => x.sets), bw);
+  const best = bestSets(ex, scored.slice().reverse().flatMap(x => x.sets));
   const best1 = Math.max(0, ...h.map(x => strengthKg(ex, x.sets, bw)));
-  const series = strengthSeries(st, id);
   return (
     <Sheet onClose={onClose} title={ex.name}>
       <div className="row" style={{ alignItems: 'flex-start' }}>
@@ -208,7 +221,7 @@ export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => vo
         <div className="grow small"><div className="muted">{MUSCLE_LABEL[ex.muscle]}</div>{ex.tip && <div className="mt8">💡 {ex.tip}</div>}</div>
       </div>
       <div className="stats3 mt12">
-        <div><b>{recordLabel(ex, best)}</b><small>rekord</small></div>
+        <div><b>{recordsLabel(ex, best)}</b><small>rekord</small></div>
         <div><b>{best1 ? fmt(best1) : '–'}</b><small>szac. 1RM</small></div>
         <div><b>{h.length}</b><small>sesji</small></div>
       </div>
@@ -217,7 +230,7 @@ export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => vo
         <div><b>{tries.length - missed}</b><small>udane</small></div>
         <div><b>{missed}</b><small>nieudane</small></div>
       </div>}
-      <div className="mt12"><div className="tiny muted mb8">{series.note}</div><LineChart points={series.points.map(p => ({ x: short(p.date), y: p.y }))} unit={series.unit} /></div>
+      <div className="mt12"><StrengthChart id={id} /></div>
       {h.map(x => <div key={x.workoutId} className="li"><div className="grow"><div className="t">{short(x.date)}</div><div className="s">{x.sets.map(s => taggedSetLabel(ex, s)).join(' · ')}</div></div></div>)}
       {!h.length && <div className="muted small mt12">Jeszcze nie robiłeś tego ćwiczenia.</div>}
     </Sheet>

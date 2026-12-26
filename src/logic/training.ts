@@ -1,7 +1,7 @@
 import type { AppState, Workout, SetEntry, SetType, PlanExercise, Plan, PlanDay } from '../types';
 import { getExercise, finishedWorkouts, parseDate, todayStr } from '../store';
 import type { Exercise, Muscle } from '../data/exercises';
-import { bwShare, fairLoad, wathan } from './strength';
+import { bwShare, fairLoad, hasLanes, laneOf, wathan, type Lane } from './strength';
 
 export const e1rm = (w: number, reps: number) => (w <= 0 || reps <= 0) ? 0 : reps === 1 ? w : Math.round(w * (1 + reps / 30) * 10) / 10;
 export const fmt = (n: number | undefined, d = 1) => n === undefined || isNaN(n) ? '–' : (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
@@ -20,16 +20,6 @@ export function checkSet(ex: Exercise, s: SetEntry): { set: Partial<SetEntry>; e
 }
 /** Seria, z której można liczyć wynik (rekord, najlepszy ciężar). */
 export const isScored = (s: SetEntry) => isCounted(s) && !isFailed(s);
-
-/** Efektywny ciężar serii do tonażu i rekordów (masa ciała + dociążenie / − odciążenie). */
-export function effectiveLoad(ex: Exercise, s: SetEntry, bodyweight: number): number {
-  const w = s.w || 0;
-  if (ex.kind === 'weight') return w;
-  if (ex.kind === 'weighted_bw') return bodyweight + w;
-  if (ex.kind === 'assisted') return Math.max(0, bodyweight - w);
-  if (ex.kind === 'bodyweight') return bodyweight * (ex.muscle === 'klatka' ? 0.65 : 1) + w;
-  return 0;
-}
 
 export function setTonnage(ex: Exercise, s: SetEntry, bw: number) {
   // Tonaż = ciężar zewnętrzny × powtórzenia (jak w starej wersji i w Strong/Hevy); masa ciała się nie dolicza.
@@ -71,67 +61,68 @@ export function comparableHistory(st: AppState, exerciseId: string, workoutId?: 
   return same.length ? same : all;
 }
 
-/** Wynik serii do porównywania rekordów. Przy masie ciała liczą się razem powtórzenia i dodatkowy ciężar: +20×5 to więcej niż 10 powtórzeń bez ciężaru. */
-export function setScore(ex: Exercise, s: SetEntry, bw: number): number {
-  if (ex.kind === 'weight' || ex.kind === 'weighted_bw') return s.w || 0;
+/** Wynik serii do porównywania rekordów w obrębie jednego toru (laneOf). Z dodatkowym ciężarem: najpierw kilogramy, przy tych samych powtórzenia. */
+export function setScore(ex: Exercise, s: SetEntry): number {
+  if (hasLanes(ex)) return s.w ? s.w + (s.reps || 0) / 1000 : s.reps || 0;
+  if (ex.kind === 'weight') return s.w || 0;
   if (ex.kind === 'assisted') return -(s.w || 0);
-  if (ex.kind === 'bodyweight') return bwShare(ex) ? wathan(fairLoad(ex, s, bw), s.reps || 0) : s.reps || 0;
   if (ex.kind === 'time') return s.sec || 0;
   return s.km || 0;
 }
 
-/** Najlepsza seria (rekord). Rozgrzewka i nieudane próby się nie liczą. */
-export function bestSet(ex: Exercise, sets: SetEntry[], bw: number): SetEntry | undefined {
-  return sets.filter(isScored).reduce<SetEntry | undefined>((b, s) => !b || setScore(ex, s, bw) > setScore(ex, b, bw) ? s : b, undefined);
+export type Bests = Partial<Record<Lane, SetEntry>>;
+/** Najlepsze serie, osobno z dodatkowym ciężarem i bez. Rozgrzewka i nieudane próby się nie liczą. */
+export function bestSets(ex: Exercise, sets: SetEntry[]): Bests {
+  const out: Bests = {};
+  sets.filter(isScored).forEach(s => { const k = laneOf(ex, s), b = out[k]; if (!b || setScore(ex, s) > setScore(ex, b)) out[k] = s; });
+  return out;
 }
 
 export function best1RM(ex: Exercise, sets: SetEntry[], bw: number) {
-  return Math.max(0, ...sets.filter(isCounted).map(s => e1rm(effectiveLoad(ex, s, bw), s.reps || 0)));
+  return Math.max(0, ...sets.filter(isCounted).map(s => e1rm(fairLoad(ex, s, bw), s.reps || 0)));
 }
 
 /** Siła z sesji w kg (szacowany ciężar na 1 powtórzenie). Przy masie ciała liczy się część masy, którą podnosisz, i dodatkowy ciężar. */
 export function strengthKg(ex: Exercise, sets: SetEntry[], bw: number): number {
-  if (ex.kind === 'weight' || ex.kind === 'weighted_bw') return best1RM(ex, sets, bw);
+  if (ex.kind === 'weight') return best1RM(ex, sets, bw);
   if (!bwShare(ex)) return 0;
   return Math.max(0, ...sets.filter(isScored).map(s => wathan(fairLoad(ex, s, bw), s.reps || 0)));
 }
 
-/** Wykres ćwiczenia od najstarszej sesji. Masa ciała bez żadnego dodatkowego ciężaru zostaje w powtórzeniach. */
-export function strengthSeries(st: AppState, exerciseId: string): { points: { date: string; y: number }[]; unit: string; note: string } {
+export interface StrengthSeries { points: { date: string; y: number }[]; unit: string; note: string }
+/** Wykres ćwiczenia od najstarszej sesji. Przy masie ciała tor 'kg' to serie z ciężarem (siła), 'main' bez ciężaru (powtórzenia). */
+export function strengthSeries(st: AppState, exerciseId: string, lane: Lane = 'main'): StrengthSeries {
   const ex = getExercise(exerciseId, st);
   const bw = st.profile.weight || 75;
-  const h = exerciseHistory(st, exerciseId).filter(x => x.sets.some(isScored)).reverse();
-  const added = ex.kind === 'bodyweight' && !!bwShare(ex) && h.some(x => x.sets.some(s => s.w));
-  const inKg = ex.kind === 'weight' || ex.kind === 'weighted_bw' || ex.kind === 'assisted' || added;
-  const plain = (sets: SetEntry[]) => Math.max(...sets.filter(isScored).map(s => ex.kind === 'bodyweight' ? s.reps || 0 : setScore(ex, s, bw)));
-  return {
-    points: h.map(x => ({ date: x.date, y: inKg ? strengthKg(ex, x.sets, bw) : plain(x.sets) })).filter(p => p.y > 0),
-    unit: inKg ? ' kg' : ex.kind === 'time' ? ' s' : ex.kind === 'cardio' ? ' km' : '',
-    note: ex.kind === 'weight' ? 'Szacowany 1RM (kg) z najlepszej serii'
-      : inKg ? 'Siła w kg: masa ciała ' + (ex.kind === 'assisted' ? 'minus odciążenie' : 'plus dodatkowy ciężar') + ', przeliczone na 1 powtórzenie'
-      : ex.kind === 'bodyweight' ? 'Najwięcej powtórzeń w sesji' : 'Najlepszy wynik w sesji'
-  };
+  const h = exerciseHistory(st, exerciseId).map(x => ({ date: x.date, sets: x.sets.filter(s => isScored(s) && laneOf(ex, s) === lane) })).filter(x => x.sets.length).reverse();
+  const make = (y: (sets: SetEntry[]) => number, unit: string, note: string) => ({ points: h.map(x => ({ date: x.date, y: y(x.sets) })).filter(p => p.y > 0), unit, note });
+  const top = (sets: SetEntry[]) => Math.max(...sets.map(s => setScore(ex, s)));
+  if (ex.kind === 'weight') return make(s => best1RM(ex, s, bw), ' kg', 'Szacowany 1RM (kg) z najlepszej serii');
+  if (ex.kind === 'assisted') return make(s => strengthKg(ex, s, bw), ' kg', 'Masa ciała minus odciążenie, przeliczone na 1 powtórzenie');
+  if (hasLanes(ex) && lane === 'main') return make(top, '', 'Najwięcej powtórzeń bez dodatkowego ciężaru');
+  if (hasLanes(ex)) return bwShare(ex) ? make(s => strengthKg(ex, s, bw), ' kg', 'Masa ciała + dodatkowy ciężar, przeliczone na 1 powtórzenie') : make(s => Math.max(...s.map(x => x.w || 0)), ' kg', 'Największy ciężar w sesji');
+  return make(top, ex.kind === 'time' ? ' s' : ' km', 'Najlepszy wynik w sesji');
 }
 
-export function personalBest(st: AppState, exerciseId: string, excludeWorkoutId?: string): SetEntry | undefined {
-  return bestSet(getExercise(exerciseId, st), exerciseHistory(st, exerciseId, undefined, excludeWorkoutId).reverse().flatMap(h => h.sets), st.profile.weight || 75);
+export function personalBest(st: AppState, exerciseId: string, excludeWorkoutId?: string): Bests {
+  return bestSets(getExercise(exerciseId, st), exerciseHistory(st, exerciseId, undefined, excludeWorkoutId).reverse().flatMap(h => h.sets));
 }
 
 /** Rekord w tekście: ciężar, czas albo dystans; przy masie ciała cała seria, np. „15 powt.” lub „+20×5”. */
 export function recordLabel(ex: Exercise, s: SetEntry | undefined): string {
   if (!s) return '–';
   if (ex.kind === 'weight') return fmt(s.w || 0) + ' kg';
-  if (ex.kind === 'weighted_bw') return '+' + fmt(s.w || 0) + ' kg';
   if (ex.kind === 'assisted') return '−' + fmt(s.w || 0) + ' kg';
   if (ex.kind === 'cardio') return fmt(s.km || 0) + ' km';
   return setLabel(ex, s);
 }
+export const recordsLabel = (ex: Exercise, b: Bests) => [b.kg, b.main].filter(s => !!s).map(s => recordLabel(ex, s)).join(' · ') || '–';
 
 export function setLabel(ex: Exercise, s: SetEntry): string {
   if (ex.kind === 'time') return (s.sec || 0) + ' s';
   if (ex.kind === 'cardio') return (s.sec ? Math.round(s.sec / 60) + ' min' : '') + (s.km ? ' ' + fmt(s.km) + ' km' : '');
-  if (ex.kind === 'bodyweight') return s.w ? '+' + fmt(s.w) + '×' + (s.reps || 0) : (s.reps || 0) + ' powt.';
-  const w = ex.kind === 'weighted_bw' ? '+' + fmt(s.w || 0) : ex.kind === 'assisted' ? '−' + fmt(s.w || 0) : fmt(s.w || 0);
+  if (hasLanes(ex)) return s.w ? '+' + fmt(s.w) + '×' + (s.reps || 0) : (s.reps || 0) + ' powt.';
+  const w = ex.kind === 'assisted' ? '−' + fmt(s.w || 0) : fmt(s.w || 0);
   return w + '×' + (s.reps || 0);
 }
 
@@ -149,7 +140,7 @@ export function previousSet(sets: SetEntry[], i: number): SetEntry | undefined {
 export function maxAttempt(ex: Exercise, best: SetEntry | undefined, step: number): Pick<SetEntry, 'w' | 'reps' | 'sec'> {
   if (ex.kind === 'cardio') return {};
   if (ex.kind === 'time') return { sec: best ? (best.sec || 0) + 5 : undefined };
-  if (ex.kind === 'bodyweight' && !best?.w) return { reps: best ? (best.reps || 0) + 1 : undefined };
+  if (hasLanes(ex) && !best?.w) return { reps: best ? (best.reps || 0) + 1 : undefined };
   if (ex.kind === 'assisted') return { w: best ? Math.max(0, (best.w || 0) - step) : undefined, reps: 1 };
   return { w: best ? (best.w || 0) + step : undefined, reps: 1 };
 }
