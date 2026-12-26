@@ -17,7 +17,7 @@ import Badges from './screens/Badges';
 import Profile from './screens/Profile';
 import Tools from './screens/Tools';
 import { applyTheme } from './logic/themes';
-import { isNewer, refreshUpdate } from './logic/update';
+import { refreshUpdate } from './logic/update';
 import { loadFeed } from './logic/experts';
 import { PullRefresh } from './ui/PullRefresh';
 
@@ -83,8 +83,10 @@ async function refreshAll(tab: Tab) {
   // Przy słabym zasięgu kółko nie kręci się bez końca. Reszta dokończy się w tle.
   const late = new Promise<null>(r => setTimeout(() => r(null), 12000));
   const u = await Promise.race([Promise.allSettled(jobs).then(() => upd), late]);
-  if (u?.kind === 'new' && isNewer(u.info)) toast(`Jest nowa wersja ${u.info.version}. Pobierzesz ją na ekranie Dziś.`, 4000);
-  else if (!u || u.kind === 'error') toast(navigator.onLine ? 'Nie wszystko udało się odświeżyć. Spróbuj za chwilę.' : 'Brak internetu. Dane z telefonu są aktualne.', 4000);
+  if (u?.kind === 'new' && u.building) toast(`Jest wersja ${u.info.version}, ale za kilka minut będzie jeszcze nowsza. Odśwież wtedy ponownie.`, 5000);
+  else if (u?.kind === 'new' && !u.stale) toast(`Jest nowa wersja ${u.info.version}. Pobierzesz ją na ekranie Dziś.`, 4000);
+  else if (!u || u.kind === 'error' || u.kind === 'new') toast(navigator.onLine ? 'Nie wszystko udało się odświeżyć. Spróbuj za chwilę.' : 'Brak internetu. Dane z telefonu są aktualne.', 4000);
+  else if (u.kind === 'building') toast('Odświeżono. Nowa wersja będzie gotowa za kilka minut.', 4000);
   else toast('Odświeżono');
 }
 

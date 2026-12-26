@@ -124,6 +124,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Dwa scalenia jedno po drugim budują się równolegle: starszy build nie może nadpisać nowszego wydania.
+          PUBLISHED=$(gh release view gainform-latest --json body --jq .body 2>/dev/null | grep -oE 'build [0-9]+' | head -1 | grep -oE '[0-9]+' || true)
+          if [ "${PUBLISHED:-0}" -gt "${VERSION_CODE}" ]; then
+            echo "Wydanie ma już nowszy build ${PUBLISHED}, pomijam ${VERSION_CODE}."
+            exit 0
+          fi
           cp "GainForm-${VERSION_NAME}.apk" GainForm.apk
           gh release delete gainform-latest --yes --cleanup-tag || true
           {

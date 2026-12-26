@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.18.1",
+    "date": "2026-12-26",
+    "title": "Zawsze najnowsza wersja do pobrania",
+    "changes": [
+      "Gdy nie zainstalujesz jednej wersji, a wyjdzie kolejna, odświeżenie pokazuje i pobiera tę najnowszą.",
+      "Jeśli jeszcze nowsza wersja dopiero powstaje, aplikacja o tym powie, więc nie musisz instalować dwa razy.",
+      "Poprawka: przy dwóch wydaniach zaraz po sobie starsze nie nadpisze już nowszego."
+    ]
+  },
+  {
     "version": "3.18.0",
     "date": "2026-12-26",
     "title": "Krótsza lista „Co nowego”",
