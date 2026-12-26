@@ -13,6 +13,7 @@ import { HEALTH_PERMS_V, healthAvailable, healthConnect, healthOpenSettings } fr
 import CreatineDose from '../ui/CreatineDose';
 import { testWatch } from '../logic/water';
 import { HealthScreen } from './Health';
+import { ConnectGuide } from '../ui/ConnectGuide';
 import { syncHealth } from '../App';
 import { useOnRefresh } from '../ui/PullRefresh';
 import { I, Logo, NumInput, Sheet, Stepper, Toggle, toast } from '../ui/common';
@@ -23,6 +24,7 @@ export default function Profile() {
   const p = st.profile, s = st.settings;
   const [sheet, setSheet] = useState<null | 'profile' | 'quests' | 'aikey' | 'paste' | '1rm' | 'plates' | 'kcal' | 'reset'>(null);
   const [healthFull, setHealthFull] = useState(false);
+  const [guide, setGuide] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const setS = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => update(x => { x.settings[k] = v; });
   const t = dailyTargets(p, s);
@@ -30,7 +32,7 @@ export default function Profile() {
 
   const connectHealth = async () => {
     const a = await healthAvailable();
-    if (!a.ok) { toast(a.reason || 'Health Connect niedostępny', 5000); return; }
+    if (!a.ok) { if (isNative()) setGuide(true); else toast(a.reason || 'Health Connect niedostępny', 5000); return; }
     const ok = await healthConnect();
     update(x => { x.health.connected = ok; if (ok) x.health.permsV = HEALTH_PERMS_V; });
     if (ok) { toast('Połączono z Health Connect ⌚'); syncHealth(); } else toast('Nie przyznano dostępu. Możesz to zmienić w ustawieniach Health Connect.', 5000);
@@ -59,6 +61,8 @@ export default function Profile() {
         <div><b>{st.health.today.weight ?? '–'}</b><small>waga</small></div>
       </div>}
       {st.health.connected && <button className="btn or block small mb8" onClick={() => setHealthFull(true)}>⌚ Zdrowie z zegarka: wszystkie dane</button>}
+      <button className="btn ghost block small mb8" onClick={() => setGuide(true)}>Jaki masz zegarek? Zobacz, jak go podłączyć</button>
+      {guide && <ConnectGuide onClose={() => setGuide(false)} />}
       {healthFull && <HealthScreen onClose={() => setHealthFull(false)} />}
       {st.health.connected && <div className="row"><button className="btn ghost small" onClick={healthOpenSettings}>Uprawnienia Health Connect</button><button className="btn ghost small" onClick={() => update(x => { x.health.connected = false; })}>Rozłącz</button></div>}
 

@@ -10,6 +10,8 @@
         </intent>
         <package android:name="com.topstep.fitcloudpro" />
         <package android:name="com.huawei.health" />
+        <package android:name="com.crrepa.band.dafit" />
+        <package android:name="com.yc.gloryfit" />
         <package android:name="com.stt.android.suunto" />
         <package android:name="com.xiaomi.hm.health" />
     </queries>
