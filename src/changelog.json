@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.18.0",
+    "date": "2026-12-26",
+    "title": "Krótsza lista „Co nowego”",
+    "changes": [
+      "Profil → Co nowego: rozwinięta jest tylko najnowsza wersja. Starsze wersje pokazują się po dotknięciu „Rozwiń”, a opis każdej z nich po dotknięciu jej numeru."
+    ]
+  },
+  {
     "version": "3.17.0",
     "date": "2026-12-26",
     "title": "Odświeżanie przeciągnięciem",
