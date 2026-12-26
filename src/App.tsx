@@ -4,6 +4,7 @@ import { useStore, update, getState, todayStr } from './store';
 import { refreshReminders } from './logic/ops';
 import { dailyTargets } from './logic/nutrition';
 import { initNotifications, isNative } from './native';
+import { onWaterAdded, syncWater, waterKey } from './logic/water';
 import { healthReadHistory, healthReadToday, healthWorkoutHr } from './health';
 import { I, Toast, toast } from './ui/common';
 import type { Workout } from './types';
@@ -74,17 +75,21 @@ export default function App() {
     const q = getState().quests.find(x => x.id === 'water');
     if (q && q.target !== t) update(st => { const w = st.quests.find(x => x.id === 'water'); if (w) w.target = t; });
   }, [weight]);
+  // Woda na pasku powiadomień: każda zmiana stanu lub ustawień od razu trafia na pasek.
+  const water = useStore(waterKey);
+  useEffect(() => { syncWater(); }, [water]);
   const theme = useStore(s => s.settings.theme);
   useEffect(() => { applyTheme(theme); }, [theme]);
   const [tab, setTab] = useState<Tab>('today');
   const [summary, setSummary] = useState<Workout | null>(null);
 
   useEffect(() => {
-    initNotifications(() => { /* dotknięcie powiadomienia otwiera aplikację */ }).then(() => refreshReminders());
+    initNotifications(() => { /* dotknięcie powiadomienia otwiera aplikację */ }).then(() => { refreshReminders(); syncWater(); });
     if (getState().health.connected) syncHealth();
     if (!isNative()) return;
+    const offWater = onWaterAdded(syncWater);
     const subs = [
-      CapApp.addListener('appStateChange', s => { if (s.isActive && getState().health.connected) syncHealth(); }),
+      CapApp.addListener('appStateChange', s => { if (!s.isActive) return; syncWater(); if (getState().health.connected) syncHealth(); }),
       CapApp.addListener('backButton', () => {
         const bg = document.querySelector('.sheet-bg') as HTMLElement | null;
         if (bg) { bg.click(); return; }
@@ -94,7 +99,7 @@ export default function App() {
         setTab(t => { if (t !== 'today') return 'today'; CapApp.minimizeApp(); return t; });
       })
     ];
-    return () => { subs.forEach(p => p.then(h => h.remove())); };
+    return () => { offWater(); subs.forEach(p => p.then(h => h.remove())); };
   }, []);
 
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);

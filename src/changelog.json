@@ -1,5 +1,28 @@
 [
   {
+    "version": "3.14.0",
+    "date": "2026-12-26",
+    "title": "Woda na pasku i na zegarku",
+    "changes": [
+      "Woda jest przypięta na pasku powiadomień: ile wypite, ile zostało i przyciski +250 ml oraz +500 ml, które działają bez otwierania aplikacji.",
+      "Powiadomienie znika dopiero po wypełnieniu celu dnia i wraca po północy. Odsunięte palcem pojawia się ponownie.",
+      "Przypomnienia o wodzie co 1, 2 lub 3 godziny w wybranych godzinach, dopóki cel nie jest wypełniony. Jako zwykłe powiadomienia mogą trafiać na zegarek połączony przez Bluetooth.",
+      "Profil → Powiadomienia: włączanie wody na pasku i przypomnień oraz próbne powiadomienie na zegarek."
+    ]
+  },
+  {
+    "version": "3.13.0",
+    "date": "2026-12-26",
+    "title": "Ciężar z poprzedniej serii i superserie",
+    "changes": [
+      "Trening: kolejna seria przejmuje ciężar z poprzedniej. Podpowiedź 80 kg, robisz 85, następna seria proponuje już 85, więc wystarczy ✓.",
+      "Gdy zmienisz ciężar, podpowiedź powtórzeń też bierze się z poprzedniej serii. Rozgrzewka, drop sety i testy maksa nie zmieniają ciężaru zwykłych serii.",
+      "Poprawka: przy ćwiczeniach z masą ciała ✓ zapisuje też szare dodatkowe kilogramy, które widać w podpowiedzi.",
+      "Superserie: przycisk „Połącz w superserię” łączy dwa ćwiczenia. Aplikacja sama przechodzi między nimi, a przerwa włącza się dopiero po obu.",
+      "Superserie są w pozostałych planach i w wolnym treningu. W Treningu A i B oraz Dom A i B nic się nie zmienia. Połączone pary wracają przy następnym takim samym treningu."
+    ]
+  },
+  {
     "version": "3.12.0",
     "date": "2026-12-25",
     "title": "Seria M: test maksa",

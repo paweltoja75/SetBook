@@ -10,6 +10,7 @@ import { dailyTargets } from '../logic/nutrition';
 import { e1rm, fmt } from '../logic/training';
 import { copyText, saveOrShare, isNative } from '../native';
 import { HEALTH_PERMS_V, healthAvailable, healthConnect, healthOpenSettings } from '../health';
+import { testWatch } from '../logic/water';
 import { HealthScreen } from './Health';
 import { syncHealth } from '../App';
 import { I, Logo, NumInput, Sheet, Stepper, Toggle, toast } from '../ui/common';
@@ -74,6 +75,14 @@ export default function Profile() {
       <div className="sec-title">Powiadomienia</div>
       <div className="set-row"><div className="t">Przypomnienie o treningu<div className="s">codziennie, chyba że już ćwiczyłeś</div></div><Toggle on={s.remindersOn} onChange={v => { setS('remindersOn', v); setTimeout(() => refreshReminders(), 200); }} /></div>
       {s.remindersOn && <div className="set-row"><div className="t">Godzina</div><input type="time" value={s.reminderTime} style={{ width: 120 }} onChange={e => { setS('reminderTime', e.target.value); setTimeout(() => refreshReminders(), 200); }} /></div>}
+      <div className="set-row"><div className="t">💧 Woda na pasku<div className="s">przypięta z przyciskami +250 i +500 ml, znika po wypełnieniu celu dnia</div></div><Toggle on={s.waterBar} onChange={v => setS('waterBar', v)} /></div>
+      <div className="set-row"><div className="t">⌚ Przypomnienia o wodzie<div className="s">na telefonie i zegarku, dopóki cel nie jest wypełniony</div></div><Toggle on={s.waterRemind} onChange={v => setS('waterRemind', v)} /></div>
+      {s.waterRemind && <>
+        <div className="set-row"><div className="t">Co ile godzin</div><div className="pills">{[1, 2, 3].map(h => <button key={h} className={'pill' + (s.waterEveryH === h ? ' on' : '')} onClick={() => setS('waterEveryH', h)}>{h} h</button>)}</div></div>
+        <div className="set-row"><div className="t">Od – do</div><div className="row"><input type="time" aria-label="Przypomnienia o wodzie od" value={s.waterFrom} style={{ width: 110 }} onChange={e => { if (e.target.value) setS('waterFrom', e.target.value); }} /><input type="time" aria-label="Przypomnienia o wodzie do" value={s.waterTo} style={{ width: 110 }} onChange={e => { if (e.target.value) setS('waterTo', e.target.value); }} /></div></div>
+        <button className="btn block small mb8" onClick={async () => toast(await testWatch(), 5000)}>⌚ Wyślij próbne powiadomienie na zegarek</button>
+        <div className="tiny muted mb8">Amazfit: w aplikacji Zepp wejdź w Profil → zegarek → Powiadomienia i przypomnienia → Alerty aplikacji i włącz GainForm. Przy innym zegarku włącz GainForm w jego aplikacji.</div>
+      </>}
       <div className="tiny muted">W trakcie treningu na pasku powiadomień widać aktualne ćwiczenie i serię, a koniec przerwy daje sygnał nawet przy zablokowanym ekranie.</div>
 
       <div className="sec-title">Narzędzia</div>

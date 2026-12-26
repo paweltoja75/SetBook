@@ -1,6 +1,7 @@
 import type { AppState, ExerciseLog, PlanDay, PlanExercise, SetEntry, Workout } from '../types';
 import { getExercise, getPlan, getState, migrateLegacy, replaceState, freshState, todayStr, uid, update, STORAGE_KEY } from '../store';
 import { applyBudget, exerciseHistory } from './training';
+import { copySupersets, supersetsAllowed } from './superset';
 import { autoBackup, cancelNotifications, N_REST, N_WORKOUT, notifyOngoing, scheduleReminders, N_REMIND } from '../native';
 
 const emptySet = (type: SetEntry['type'] = 'work'): SetEntry => ({ id: uid(), type, done: false });
@@ -19,6 +20,10 @@ export function startWorkout(planId: string | undefined, day: PlanDay | undefine
       id, date: todayStr(), name: day ? day.name + (light ? ' (lżej)' : '') : 'Wolny trening', planId, dayId: day?.id,
       startedAt: Date.now(), exercises: exs.map(makeLog)
     };
+    if (supersetsAllowed(w)) {
+      const prev = st.workouts.filter(x => x.finishedAt && x.planId === planId && x.dayId === day?.id && day).sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0))[0];
+      if (prev) copySupersets(prev, w);
+    }
     st.workouts.push(w);
     st.activeWorkoutId = id;
   });

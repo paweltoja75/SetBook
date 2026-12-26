@@ -4,7 +4,8 @@ import { useStore, getExercise, getPlan, getState, update } from '../store';
 import type { ExerciseLog, SetEntry, SetType, Workout } from '../types';
 import { EQUIP_LABEL, MUSCLE_LABEL, type Exercise } from '../data/exercises';
 import { addSet, discardWorkout, editWorkout, finishWorkout, lastSets, makeLog } from '../logic/ops';
-import { bestMetric, fmt, fmtTon, isFailed, isScored, maxAttempt, metricLabel, personalBest, platesFor, SET_LETTER, suggest, taggedSetLabel, warmupSets, workoutTonnage, increment, type Suggestion } from '../logic/training';
+import { bestMetric, fmt, fmtTon, isFailed, isScored, maxAttempt, metricLabel, personalBest, platesFor, previousSet, SET_LETTER, suggest, taggedSetLabel, warmupSets, workoutTonnage, increment, type Suggestion } from '../logic/training';
+import { link, partnerOf, supersetsAllowed, supersetStep, unlink } from '../logic/superset';
 import { computeGame, workoutXp } from '../logic/game';
 import { I, MUSCLE_GRAD, Sheet, Stepper, toast } from '../ui/common';
 import { cancelNotifications, haptic, N_REST, notifyOngoing, notifyRestAt, playRestEnd } from '../native';
@@ -43,6 +44,7 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
   const [confirm, setConfirm] = useState<null | 'finish' | 'discard'>(null);
   const [plates, setPlates] = useState<number | null>(null);
   const [showTip, setShowTip] = useState(false);
+  const [pairing, setPairing] = useState(false);
   const now = useNow();
 
   const cur = w?.exercises[Math.min(idx, (w?.exercises.length || 1) - 1)];
@@ -58,8 +60,15 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
   if (!w) return null;
   const elapsed = Math.floor((now - (w.startedAt || now)) / 1000);
   const plan = w.planId ? getPlan(w.planId) : undefined;
-  const planEx = plan?.days.find(d => d.id === w.dayId)?.exercises.find(e => e.exerciseId === cur?.exerciseId);
-  const restFor = planEx?.restSec || settings.restSec;
+  const planDay = plan?.days.find(d => d.id === w.dayId);
+  const restOf = (l?: ExerciseLog) => planDay?.exercises.find(e => e.exerciseId === l?.exerciseId)?.restSec || settings.restSec;
+  const partner = cur && partnerOf(w, cur);
+  const restFor = partner ? Math.max(restOf(cur), restOf(partner)) : restOf(cur);
+  const goTo = (logId?: string) => setTimeout(() => {
+    const list = getState().workouts.find(x => x.id === id)?.exercises || [];
+    const i = logId ? list.findIndex(e => e.id === logId) : list.findIndex(e => e.sets.some(s => !s.done));
+    if (i >= 0) setIdx(i);
+  }, 600);
 
   const finish = () => {
     setRest(0, 0);
@@ -82,7 +91,8 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
         {cur && ex ? (
           <ExerciseBlock key={cur.id} w={w} log={cur} ex={ex} restFor={restFor} showRir={settings.showRir} autoRest={settings.autoRest}
             onPlates={setPlates} onTip={() => setShowTip(true)} onSwap={() => setPicker('swap')}
-            onRemove={() => { editWorkout(w.id, x => { x.exercises = x.exercises.filter(e => e.id !== cur.id); }); setIdx(Math.max(0, idx - 1)); }}
+            partner={partner} onSuperset={supersetsAllowed(w) ? () => setPairing(true) : undefined} onGo={goTo}
+            onRemove={() => { editWorkout(w.id, x => { unlink(x, cur.id); x.exercises = x.exercises.filter(e => e.id !== cur.id); }); setIdx(Math.max(0, idx - 1)); }}
             onAllDone={() => { if (idx < w.exercises.length - 1) setTimeout(() => setIdx(i => i + 1), 600); }} />
         ) : <div className="card center muted" style={{ padding: 30 }}>Brak ćwiczeń. Dodaj pierwsze.</div>}
 
@@ -131,6 +141,13 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
           </>}
         </Sheet>
       )}
+      {pairing && cur && ex && <Sheet onClose={() => setPairing(false)} title="Superseria">
+        <p className="small muted">{ex.name} na przemian z drugim ćwiczeniem. Przerwa włącza się dopiero po obu.</p>
+        {w.exercises.filter(e => e.id !== cur.id).map(e => { const x = getExercise(e.exerciseId); return <button key={e.id} className="li" style={{ width: '100%', textAlign: 'left', ...(e.id === partner?.id ? { borderColor: 'var(--or)' } : {}) }} onClick={() => { editWorkout(w.id, y => link(y, cur.id, e.id)); setPairing(false); }}>
+          <ExThumb ex={x} /><div className="grow"><div className="t">{x.name}{e.id === partner?.id ? ' ✓' : ''}</div><div className="s">{MUSCLE_LABEL[x.muscle]} · {e.sets.filter(s => s.done).length}/{e.sets.length} serii</div></div></button>; })}
+        {w.exercises.length < 2 && <div className="muted small">Dodaj do treningu drugie ćwiczenie, żeby je połączyć.</div>}
+        {partner && <button className="btn block mt8" onClick={() => { editWorkout(w.id, y => unlink(y, cur.id)); setPairing(false); }}>Rozłącz superserię</button>}
+      </Sheet>}
       {plates !== null && <PlatesSheet initial={plates} onClose={() => setPlates(null)} />}
       {showTip && ex && <Sheet onClose={() => setShowTip(false)} title={ex.name}>
         <div className="center" style={{ background: '#101012', borderRadius: 16, padding: 8, marginBottom: 10 }}><div style={{ display: 'inline-block' }}><Stickman ex={ex} size={200} /></div></div>
@@ -141,9 +158,10 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
   );
 }
 
-function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip, onSwap, onRemove, onAllDone }: {
+function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip, onSwap, onRemove, onAllDone, partner, onSuperset, onGo }: {
   w: Workout; log: ExerciseLog; ex: Exercise; restFor: number; showRir: boolean; autoRest: boolean;
   onPlates: (n: number) => void; onTip: () => void; onSwap: () => void; onRemove: () => void; onAllDone: () => void;
+  partner?: ExerciseLog; onSuperset?: () => void; onGo: (logId?: string) => void;
 }) {
   const st = getState();
   const target = log.target || { sets: log.sets.length || 3, repMin: 8, repMax: 12 };
@@ -169,6 +187,9 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
     const hw = s.type === 'warmup' ? undefined : sug.w ?? ls?.w;
     const hr = s.type === 'warmup' ? undefined : sug.reps ?? ls?.reps;
     const hs = sug.sec ?? ls?.sec;
+    // Kolejna seria przejmuje ciężar z poprzedniej. Gdy był inny niż podpowiedź, przejmuje też powtórzenia, bo te z podpowiedzi dotyczyły innego ciężaru.
+    const prev = s.type === 'warmup' || !showW ? undefined : previousSet(log.sets, i);
+    if (prev && (prev.w || 0) !== (hw || 0)) return { w: ex.kind === 'bodyweight' ? prev.w || undefined : prev.w, reps: prev.reps, sec: hs, km: ls?.km };
     return { w: hw, reps: hr, sec: hs, km: ls?.km };
   };
 
@@ -188,7 +209,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
         p.type = 'max'; // 0 powtórzeń = nieudane podejście pod maksa
       }
       if (ex.kind === 'weight') { p.w = s.w ?? h.w; if (p.w === undefined) { toast('Wpisz ciężar'); return; } }
-      else p.w = s.w ?? (ex.kind === 'bodyweight' ? undefined : h.w ?? 0);
+      else p.w = s.w ?? h.w ?? (ex.kind === 'bodyweight' ? undefined : 0);
     }
     patch(s.id, p);
     haptic('light');
@@ -197,6 +218,13 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
     if (failed) toast('Zapisano nieudaną próbę maksa. Rekord bez zmian.');
     const sessionBest = bestMetric(ex, log.sets.filter(x => x.done && x.id !== s.id));
     if (!failed && s.type !== 'warmup' && !isNaN(pb) && metric > pb && metric > sessionBest) { haptic('success'); toast((s.type === 'max' ? '🏆 Nowy maks: ' : '🏆 Nowy rekord: ') + metricLabel(ex, metric) + '!'); }
+    if (partner && s.type !== 'warmup') {
+      const step = supersetStep(w, { ...log, sets: log.sets.map(x => x.id === s.id ? { ...x, ...p } : x) }, partner);
+      if (!step.rest) setRest(0, 0);
+      else if (autoRest) setRest(Date.now() + restFor * 1000, restFor);
+      if (step.goTo !== log.id) onGo(step.goTo);
+      return;
+    }
     if (autoRest && s.type !== 'warmup') setRest(Date.now() + restFor * 1000, restFor);
     else if (autoRest) setRest(Date.now() + 60000, 60);
     const remaining = log.sets.filter(x => !x.done && x.id !== s.id).length;
@@ -264,7 +292,8 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
         {ex.kind === 'weight' && <button className="btn" onClick={addWarmups}>Rozgrzewka</button>}
         {log.sets.some(s => !s.done) && <button className="btn ghost" onClick={() => editWorkout(w.id, x => { const l = x.exercises.find(e => e.id === log.id); const k = l ? [...l.sets].reverse().findIndex(y => !y.done) : -1; if (l && k >= 0) l.sets.splice(l.sets.length - 1 - k, 1); })} aria-label="Usuń pustą serię">−</button>}
       </div>
-      <div className="tiny muted mt8">Szare liczby to podpowiedzi. Naciśnij ✓, żeby je przyjąć, albo wpisz swoje. Dotknij numeru serii, aby zmienić typ: R rozgrzewka, D drop set, U do upadku, M test maksa. Nieudane podejście pod maksa: wpisz 0 powtórzeń i naciśnij ✓. Przytrzymaj ✓, aby usunąć serię.</div>
+      {onSuperset && <button className={'btn block mt8 small' + (partner ? ' or' : '')} onClick={onSuperset}>{partner ? '🔗 Superseria z: ' + getExercise(partner.exerciseId).name : '🔗 Połącz w superserię'}</button>}
+      <div className="tiny muted mt8">Szare liczby to podpowiedzi. Naciśnij ✓, żeby je przyjąć, albo wpisz swoje. Kolejna seria przejmuje ciężar z poprzedniej. Dotknij numeru serii, aby zmienić typ: R rozgrzewka, D drop set, U do upadku, M test maksa. Nieudane podejście pod maksa: wpisz 0 powtórzeń i naciśnij ✓. Przytrzymaj ✓, aby usunąć serię.</div>
     </>
   );
 }

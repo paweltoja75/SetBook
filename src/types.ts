@@ -18,6 +18,7 @@ export interface ExerciseLog {
   exerciseId: string;
   sets: SetEntry[];
   note?: string;
+  superset?: string;       // wspólny znacznik dwóch ćwiczeń robionych na przemian
   target?: { sets: number; repMin: number; repMax: number };
 }
 
@@ -107,6 +108,11 @@ export interface Settings {
   vibrate: boolean;
   remindersOn: boolean;
   reminderTime: string;
+  waterBar: boolean;     // woda przypięta na pasku powiadomień, aż do wypełnienia celu
+  waterRemind: boolean;  // przypomnienia o wodzie (telefon i zegarek)
+  waterEveryH: number;
+  waterFrom: string;
+  waterTo: string;
   weeklyTarget: number;
   showRir: boolean;
   compact: boolean;

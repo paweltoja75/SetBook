@@ -1,0 +1,8 @@
+{
+  "name": "gainform-water",
+  "version": "1.0.0",
+  "description": "Przypięte powiadomienie o wodzie z przyciskami i przypomnienia na zegarek (wtyczka tylko dla GainForm)",
+  "private": true,
+  "files": ["android"],
+  "capacitor": { "android": { "src": "android" } }
+}
