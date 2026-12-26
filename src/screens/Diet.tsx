@@ -50,6 +50,9 @@ export function DietSection({ date, compact, onFull }: { date?: string; compact?
       <div style={{ height: 7, background: '#26262a', borderRadius: 4, overflow: 'hidden', marginTop: 3 }}><div style={{ width: Math.min(100, v / Math.max(1, max) * 100) + '%', height: '100%', background: v > max * 1.1 ? '#e0b000' : 'var(--or)' }} /></div></div>
   );
 
+  const hd = st.health.today;
+  const ext = hd && (hd.eatenKcal || hd.proteinG) && isToday && todayStr(new Date(hd.fetchedAt)) === today ? hd : undefined;
+
   return (
     <>
       {compact && <div className="between" id="diet"><span className="sec-title">Dzisiejsza dieta</span>{onFull && <button className="chip" onClick={onFull}>Tydzień i cele ›</button>}</div>}
@@ -59,6 +62,7 @@ export function DietSection({ date, compact, onFull }: { date?: string; compact?
         {bar(tot.protein, t.protein, 'Białko', 'g')}
         {bar(tot.carbs, t.carbs, 'Węglowodany', 'g')}
         {bar(tot.fat, t.fat, 'Tłuszcze', 'g')}
+        {!!ext && <div className="tiny muted mt8">🔗 Z innych aplikacji dziś: {ext.eatenKcal || 0} kcal{ext.proteinG ? ` · białko ${ext.proteinG} g` : ''}. Nie dodaje się do sumy, żeby ten sam posiłek nie liczył się dwa razy.</div>}
         <div className="row mt12">
           <button className="btn or grow" onClick={need(() => file.current?.click())}>📷 Zdjęcie</button>
           <button className="btn grow" onClick={need(onVoice)}>🎤 Powiedz</button>

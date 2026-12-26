@@ -5,7 +5,7 @@ import { refreshReminders } from './logic/ops';
 import { dailyTargets } from './logic/nutrition';
 import { initNotifications, isNative } from './native';
 import { onWaterAdded, syncWater, waterKey } from './logic/water';
-import { healthReadHistory, healthReadToday, healthWorkoutHr } from './health';
+import { healthDenied, healthReadHistory, healthReadToday, healthWorkoutHr, healthWorkouts, takeSources } from './health';
 import { I, Toast, toast } from './ui/common';
 import type { Workout } from './types';
 import Onboarding from './screens/Onboarding';
@@ -34,9 +34,17 @@ export async function syncHealth(silent = true) {
     const st0 = getState().health;
     // Historia (norma HRV i tętna, wykresy) co 3 h albo na żądanie, żeby nie przekroczyć limitów Health Connect.
     const hist = !silent || !st0.daysAt || Date.now() - st0.daysAt > 3 * 36e5 ? await healthReadHistory(21) : null;
+    const ext = hist ? await healthWorkouts() : null;
+    const denied = await healthDenied();
+    const found = takeSources();
     const d = todayStr();
     update(st => {
       st.health.today = h;
+      if (denied) st.health.denied = denied;
+      if (ext) st.health.ext = ext;
+      const src = (st.health.sources ||= {});
+      Object.entries(found).forEach(([id, x]) => { src[id] = { at: Math.max(src[id]?.at || 0, x.at), types: { ...src[id]?.types, ...x.types } }; });
+      Object.keys(src).forEach(id => { if (src[id].at < Date.now() - 90 * 864e5) delete src[id]; });
       const days = (st.health.days ||= {});
       if (hist) { Object.entries(hist).forEach(([k, v]) => { days[k] = { ...days[k], ...v }; }); st.health.daysAt = Date.now(); }
       const td = (days[d] ||= {});
@@ -51,9 +59,17 @@ export async function syncHealth(silent = true) {
       if (h.sleepH !== undefined) log.sleep = h.sleepH; // sen z zegarka (Health Connect)
       if (h.waterL !== undefined) log.water = Math.max(log.water || 0, h.waterL);
       if (h.proteinG !== undefined) log.protein = Math.max(log.protein || 0, h.proteinG);
-      if (h.weight && !st.body.some(b => b.date === d)) { st.body.push({ date: d, weight: h.weight }); st.profile.weight = h.weight; }
+      if (h.heightCm && !st.profile.height) st.profile.height = h.heightCm;
+      // Waga trafia do dnia, w którym ją zmierzono. Nowszy pomiar tego samego dnia zastępuje starszy, a wpis ręczny zostaje.
+      if (h.weight && h.weightAt) {
+        const wd = todayStr(new Date(h.weightAt)), e = st.body.find(b => b.date === wd);
+        if (!e) { st.body.push({ date: wd, weight: h.weight, hc: h.weightAt }); st.body.sort((a, b) => a.date.localeCompare(b.date)); }
+        else if (e.hc && e.hc < h.weightAt) { e.weight = h.weight; e.hc = h.weightAt; }
+        const newest = st.body[st.body.length - 1];
+        if (newest.date === wd && newest.hc) st.profile.weight = newest.weight;
+      }
     });
-    if (!silent) toast('Zsynchronizowano z Health Connect');
+    if (!silent) toast(Object.keys(found).length ? 'Zsynchronizowano z Health Connect' : 'Połączono, ale żadna aplikacja nie zapisała ostatnio danych w Health Connect.', Object.keys(found).length ? undefined : 5000);
   } finally { syncing = false; }
 }
 

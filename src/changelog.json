@@ -1,5 +1,18 @@
 [
   {
+    "version": "3.24.0",
+    "date": "2026-12-26",
+    "title": "Dane ze wszystkich aplikacji w Health Connect",
+    "changes": [
+      "GainForm zbiera dane z każdej aplikacji podłączonej do Health Connect: ruch, sen, tętno, waga, woda i jedzenie, a od teraz też ciśnienie, cukier, temperatura, wzrost i spoczynkowa przemiana materii.",
+      "Kroki, dystans i kalorie liczą się też z aplikacji, które Health Connect pomija w swoim podsumowaniu. Gdy dwie aplikacje mierzą to samo, nic nie liczy się podwójnie.",
+      "Zdrowie z zegarka → „Skąd są dane”: lista aplikacji z tym, co wysyłają i kiedy ostatnio, brakujące zgody i zainstalowane aplikacje, które jeszcze nic nie wysłały. Do tego baza 20 aplikacji (Samsung, Xiaomi, Amazfit, Garmin, Fitbit i inne) z instrukcją, gdzie włączyć w nich Health Connect. Aplikacje spoza bazy też działają.",
+      "Nowe na ekranie zdrowia: treningi z innych aplikacji i ostatnie tętno. Jedzenie zapisane gdzie indziej widać też w Diecie.",
+      "Poprawka: VO2max i tkanka tłuszczowa mogły się nie pokazywać, a przy wielu pomiarach aplikacja brała najstarsze zamiast najnowszych.",
+      "Poprawka: waga z innej aplikacji trafia do dnia, w którym się ważyłeś, a nowszy pomiar z tego samego dnia zastępuje starszy."
+    ]
+  },
+  {
     "version": "3.23.0",
     "date": "2026-12-26",
     "title": "Kreatyna w gramach",
