@@ -121,6 +121,8 @@ export interface Settings {
   waterTo: string;
   creatineBar: boolean;    // kreatyna przypięta na pasku, aż do odhaczenia (gdy zadanie jest włączone)
   creatineRemind: boolean;
+  creatineG: number;       // ile gramów to dzienna porcja
+  creatineCaps?: number;   // ile to kapsułek (puste = proszek)
   creatineFrom: string;    // pierwsze przypomnienie, potem co 3 h do 22:00
   ideasOff?: boolean;    // ukryta sugestia dodatku na ekranie Dziś
   weeklyTarget: number;
@@ -165,7 +167,8 @@ export interface HealthToday {
   sleepH?: number; deepMin?: number; remMin?: number; lightMin?: number; awakeMin?: number; bedAt?: number; wakeAt?: number;
   restingHr?: number; hrv?: number; spo2?: number; respRate?: number; vo2max?: number; bodyFat?: number; weight?: number;
   weightAt?: number; lastHr?: number; lastHrAt?: number;
-  waterL?: number; proteinG?: number; eatenKcal?: number; fetchedAt: number;
+  waterL?: number; proteinG?: number; eatenKcal?: number;
+  bp?: { sys: number; dia: number; at: number }; glucose?: { v: number; at: number }; temp?: { v: number; at: number }; bmrKcal?: number; heightCm?: number; fetchedAt: number;
 }
 /** Aplikacja, która zapisuje dane w Health Connect: ostatni zapis każdego rodzaju. */
 export interface HealthSource { at: number; types: Record<string, number> }

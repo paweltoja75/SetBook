@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore, update, todayStr, parseDate } from '../store';
 import { readiness, baseline, type Readiness } from '../logic/readiness';
-import { HEALTH_PERMS_V, healthConnect, healthDenied, healthOpenSettings } from '../health';
+import { HEALTH_PERMS_V, healthConnect, healthDenied, healthInstalled, healthOpenSettings, type InstalledApp } from '../health';
 import { syncHealth } from '../App';
+import { HEALTH_APPS, HOW_ANY, healthApp } from '../data/healthApps';
 import { appName, uniqueWorkouts, workoutName } from '../logic/healthMerge';
 import { BarChart, Full, LineChart, Sheet, toast } from '../ui/common';
 import { fmtMin } from '../ui/Dial';
@@ -32,7 +33,7 @@ export function ReadinessCard({ onOpen, onLight }: { onOpen: () => void; onLight
   if (!st.health.connected) return null;
   if (!r) return (
     <div className="card tight clickable small" onClick={onOpen}>
-      ⌚ <b>Zdrowie z zegarka</b> · {needPerms ? 'nowe dane do włączenia: tętno nocne, HRV, saturacja, VO2max. Dotknij.' : 'sen, tętno, HRV, kroki i więcej. Gotowość pojawi się, gdy zegarek zmierzy sen.'}
+      ⌚ <b>Zdrowie z zegarka</b> · {needPerms ? 'nowe dane do włączenia: ciśnienie, cukier, temperatura i więcej. Dotknij.' : 'sen, tętno, HRV, kroki i więcej. Gotowość pojawi się, gdy zegarek zmierzy sen.'}
     </div>
   );
   return (
@@ -47,7 +48,7 @@ export function ReadinessCard({ onOpen, onLight }: { onOpen: () => void; onLight
         </div>
       </div>
       {r.score < 55 && <button className="btn block small mt8" onClick={e => { e.stopPropagation(); onLight(); }}>😮‍💨 Włącz słabszy dzień</button>}
-      {needPerms && <div className="tiny or mt8">Dotknij, żeby włączyć nowe dane z zegarka (HRV, saturacja, VO2max).</div>}
+      {needPerms && <div className="tiny or mt8">Dotknij, żeby włączyć nowe dane z Health Connect (ciśnienie, cukier, temperatura).</div>}
     </div>
   );
 }
@@ -67,13 +68,19 @@ function tiles(h: HealthToday | undefined, st: AppState): Tile[] {
     { k: 'kcal', icon: '🔥', name: 'Aktywne kcal', v: h?.activeKcal, info: 'Kalorie spalone ruchem. Nie wliczają przemiany materii w spoczynku.' },
     { k: 'tot', icon: '⚡', name: 'Kcal łącznie', v: h?.totalKcal, info: 'Wszystkie spalone dziś kalorie razem z przemianą materii. Porównaj z tym, ile zjadłeś w diecie.' },
     { k: 'rhr', icon: '❤️', name: 'Tętno spocz.', v: h?.restingHr, unit: 'bpm', info: 'Tętno w spoczynku. Gdy rano jest o 5+ uderzeń wyższe niż zwykle, organizm się jeszcze regeneruje albo łapie Cię choroba.' },
-    ...(h?.lastHr ? [{ k: 'hr', icon: '💓', name: 'Tętno ' + hm(h.lastHrAt), v: h.lastHr, unit: 'bpm', info: 'Ostatni pomiar tętna z ostatnich 3 godzin.' }] : []),
+    ...(h?.lastHr ? [{ k: 'hr', icon: '💓', name: 'Tętno ' + hm(h.lastHrAt), v: h.lastHr, unit: 'bpm', info: 'Ostatni pomiar tętna z ostatniej doby.' }] : []),
     { k: 'hrv', icon: '〰️', name: 'HRV', v: h?.hrv, unit: 'ms', info: 'Zmienność rytmu serca w nocy (RMSSD). Wyższa niż Twoja norma = dobra regeneracja, wyraźnie niższa = zmęczenie, stres albo za mało snu. Porównuj tylko ze sobą.' },
     { k: 'spo2', icon: '🫁', name: 'Saturacja', v: h?.spo2, unit: '%', info: 'Natlenienie krwi w nocy. Zwykle 95–100%. Stale niższe wyniki warto skonsultować z lekarzem.' },
     { k: 'resp', icon: '🌬️', name: 'Oddechy', v: h?.respRate, unit: '/min', info: 'Oddechy na minutę w czasie snu. Nagły wzrost bywa pierwszym znakiem przeziębienia.' },
     { k: 'vo2', icon: '🏃', name: 'VO2max', v: h?.vo2max, unit: h?.vo2max ? ' · ' + vo2Label(h.vo2max, st) : '', info: 'Wydolność tlenowa szacowana przez zegarek (ml/kg/min). Rośnie od cardio i interwałów. Ocena według wieku i płci.' },
     { k: 'fat', icon: '📊', name: 'Tkanka tł.', v: h?.bodyFat, unit: '%', info: 'Procent tkanki tłuszczowej z wagi albo zegarka.' },
     { k: 'w', icon: '⚖️', name: 'Waga', v: h?.weight, unit: 'kg', info: 'Ostatni pomiar wagi z Health Connect. Wpisuje się też do Progresu.' },
+    ...(h?.bp ? [{ k: 'bp', icon: '🩺', name: 'Ciśnienie ' + short(todayStr(new Date(h.bp.at))), v: h.bp.sys + '/' + h.bp.dia, info: 'Ostatni pomiar ciśnienia (mmHg). Zegarki mierzą je tylko orientacyjnie, dokładny wynik da ciśnieniomierz.' }] : []),
+    ...(h?.glucose ? [{ k: 'glu', icon: '🩸', name: 'Cukier ' + short(todayStr(new Date(h.glucose.at))), v: h.glucose.v, unit: 'mg/dL', info: 'Ostatni pomiar cukru we krwi.' }] : []),
+    ...(h?.temp ? [{ k: 'temp', icon: '🌡️', name: 'Temp. ' + short(todayStr(new Date(h.temp.at))), v: h.temp.v, unit: '°C', info: 'Ostatni pomiar temperatury ciała.' }] : []),
+    ...(h?.bmrKcal ? [{ k: 'bmr', icon: '🛌', name: 'Spoczynkowe', v: h.bmrKcal, unit: 'kcal', info: 'Spoczynkowa przemiana materii: tyle organizm spala na dobę bez ruchu.' }] : []),
+    ...(h?.waterL ? [{ k: 'water', icon: '💧', name: 'Woda', v: h.waterL, unit: 'l', info: 'Woda zapisana dziś w Health Connect. Wpisuje się też do zadania dnia.' }] : []),
+    ...(h?.proteinG ? [{ k: 'prot', icon: '🥩', name: 'Białko', v: h.proteinG, unit: 'g', info: 'Białko z posiłków zapisanych w innych aplikacjach.' }] : []),
     ...(h?.eatenKcal ? [{ k: 'eat', icon: '🍽️', name: 'Zjedzone', v: h.eatenKcal, unit: 'kcal', info: 'Kalorie z posiłków zapisanych w innych aplikacjach. Nie dodają się do diety w GainForm.' }] : []),
   ];
 }
@@ -81,35 +88,49 @@ function tiles(h: HealthToday | undefined, st: AppState): Tile[] {
 const SENDS: Record<string, string> = {
   steps: 'kroki', distance: 'dystans', calories: 'aktywne kalorie', totalCalories: 'kalorie łącznie', flightsClimbed: 'piętra', sleep: 'sen', heartRate: 'tętno',
   restingHeartRate: 'tętno spoczynkowe', heartRateVariability: 'HRV', oxygenSaturation: 'saturacja', respiratoryRate: 'oddechy', vo2Max: 'VO2max', weight: 'waga',
-  bodyFat: 'tkanka tłuszczowa', workouts: 'treningi', dietaryWater: 'woda', dietaryProtein: 'białko', dietaryEnergyConsumed: 'kalorie z posiłków',
+  bodyFat: 'tkanka tłuszczowa', workouts: 'treningi', bloodPressure: 'ciśnienie', bloodGlucose: 'cukier', bodyTemperature: 'temperatura', height: 'wzrost', basalCalories: 'spoczynkowa przemiana materii', dietaryWater: 'woda', dietaryProtein: 'białko', dietaryEnergyConsumed: 'kalorie z posiłków',
 };
 const ago = (at: number) => { const d = todayStr(new Date(at)); return (d === todayStr() ? 'dziś' : short(d)) + ', ' + hm(at); };
 
 /** Które aplikacje zapisują dane w Health Connect i co zrobić, gdy którejś brakuje. */
-function Sources({ onGrant }: { onGrant: () => void }) {
+function Sources({ apps, name, onGrant }: { apps: InstalledApp[]; name: (id: string) => string; onGrant: () => void }) {
   const h = useStore(s => s.health);
   const [help, setHelp] = useState(false);
-  const list = Object.entries(h.sources || {}).filter(([id]) => id !== 'pl.trening.dziennik').sort((a, b) => b[1].at - a[1].at);
+  const [open, setOpen] = useState<string>();
+  const src = h.sources || {};
+  const sending = Object.entries(src).filter(([id]) => id !== 'pl.trening.dziennik').sort((a, b) => b[1].at - a[1].at);
+  // Są w telefonie, ale nic z nich nie przyszło. Aplikacje, które tylko czytają Health Connect, pomijamy.
+  const silent = apps.filter(a => !src[a.id] && (a.writes > 0 || healthApp(a.id)));
+  const why = (a: InstalledApp) => !a.writes ? 'Ta wersja nie obsługuje Health Connect'
+    : a.granted === 0 ? 'Nie ma zgody na zapis w Health Connect' : 'Może wysyłać dane, ale jeszcze nic nie przyszło';
+  const tip = (a: InstalledApp) => { const k = healthApp(a.id); return k?.how && (k.hc === 'yes' || !a.writes) ? k.how : HOW_ANY; };
   return <>
     <div className="sec-title">🔗 Skąd są dane</div>
-    {!!h.denied?.length && <div className="card" style={{ borderColor: 'var(--or)' }}>
+    {!!h.denied?.length && (h.permsV || 1) >= HEALTH_PERMS_V && <div className="card" style={{ borderColor: 'var(--or)' }}>
       <b>Brakuje zgody</b>
       <div className="small mt8">Health Connect nie pozwala GainForm czytać: {[...new Set(h.denied.map(x => SENDS[x] || x))].join(', ')}.</div>
       <button className="btn or block mt8" onClick={onGrant}>Przyznaj dostęp</button>
     </div>}
-    {list.map(([id, s]) => <div key={id} className="li"><div className="grow">
-      <div className="t">{appName(id)}</div>
+    {sending.map(([id, s]) => <div key={id} className="li"><div className="grow">
+      <div className="t">✅ {name(id)}</div>
       <div className="s">{Object.keys(s.types).map(x => SENDS[x] || x).join(', ')} · ostatnio {ago(s.at)}</div>
     </div></div>)}
-    {!list.length && <div className="card small muted">Żadna aplikacja nie zapisała jeszcze danych, które GainForm może odczytać.</div>}
-    <button className="btn ghost block small mt8" onClick={() => setHelp(true)}>Nie widzisz swojej aplikacji?</button>
-    {help && <Sheet onClose={() => setHelp(false)} title="Brakuje aplikacji?">
-      <p className="small">GainForm widzi tylko to, co inna aplikacja sama zapisze w Health Connect.</p>
-      <p className="small"><b>1.</b> Otwórz Health Connect → Uprawnienia aplikacji. Jeśli Twojej aplikacji tam nie ma, najpewniej nie obsługuje Health Connect i GainForm nie ma skąd wziąć jej danych.</p>
-      <p className="small"><b>2.</b> Jeśli jest, włącz jej wszystkie zgody na <b>zapis</b>. Sprawdź też w jej ustawieniach, czy synchronizacja z Health Connect jest włączona.</p>
-      <p className="small"><b>3.</b> Otwórz tamtą aplikację, poczekaj, aż pobierze dane z zegarka, wróć tu i dotknij „Synchronizuj”.</p>
-      <p className="small"><b>4.</b> Aplikacja umie wysyłać tylko do Google Fit? Połącz ją z Google Fit, a w Google Fit włącz synchronizację z Health Connect.</p>
-      <p className="tiny muted">Gdy kilka aplikacji mierzy to samo, kroki, sen i kalorie nie sumują się podwójnie.</p>
+    {silent.map(a => <div key={a.id} className="li clickable" onClick={() => setOpen(open === a.id ? undefined : a.id)}><div className="grow">
+      <div className="t">{a.writes ? '⚠️' : '🚫'} {name(a.id)}</div>
+      <div className="s">{why(a)} · {open === a.id ? 'zwiń' : 'co zrobić?'}</div>
+      {open === a.id && <div className="small mt8">{tip(a)}</div>}
+    </div></div>)}
+    {!sending.length && !silent.length && <div className="card small muted">Żadna aplikacja nie zapisała jeszcze danych, które GainForm może odczytać.</div>}
+    <button className="btn ghost block small mt8" onClick={() => setHelp(true)}>Jak podłączyć zegarek albo aplikację?</button>
+    {help && <Sheet onClose={() => setHelp(false)} title="Podłącz swoją aplikację">
+      <p className="small">GainForm bierze dane z <b>każdej</b> aplikacji, która zapisuje je w Health Connect, także spoza tej listy. Dotknij swojej, żeby zobaczyć, gdzie to włączyć.</p>
+      {HEALTH_APPS.map(a => <div key={a.id} className="li clickable" onClick={() => setOpen(open === a.id ? undefined : a.id)}><div className="grow">
+        <div className="t">{a.hc === 'yes' ? '✅' : a.hc === 'no' ? '🚫' : '❔'} {a.name}</div>
+        <div className="s">{a.brand}</div>
+        {open === a.id && <div className="small mt8">{a.how || HOW_ANY}</div>}
+      </div></div>)}
+      <p className="small mt8"><b>Inna aplikacja?</b> {HOW_ANY} Jeśli umie wysyłać tylko do Google Fit, połącz ją z Google Fit, a w Google Fit włącz synchronizację z Health Connect.</p>
+      <p className="tiny muted">Po włączeniu otwórz tamtą aplikację, poczekaj, aż pobierze dane z zegarka, wróć tu i dotknij „Synchronizuj”. Nazwy w menu mogą się trochę różnić między wersjami.</p>
       <button className="btn or block mt8" onClick={healthOpenSettings}>Otwórz Health Connect</button>
     </Sheet>}
   </>;
@@ -120,6 +141,10 @@ export function HealthScreen({ onClose }: { onClose: () => void }) {
   const h = st.health.today;
   const r = useMemo(() => readiness(st), [st]);
   const [how, setHow] = useState(false);
+  const [apps, setApps] = useState<InstalledApp[]>([]);
+  useEffect(() => { healthInstalled().then(setApps); }, [st.health.today?.fetchedAt]);
+  // Nazwa prosto z telefonu, więc działa też dla aplikacji spoza bazy.
+  const name = (id: string) => apps.find(a => a.id === id)?.name || appName(id);
   const needPerms = (st.health.permsV || 1) < HEALTH_PERMS_V;
   const grant = async () => {
     const ok = await healthConnect();
@@ -143,8 +168,8 @@ export function HealthScreen({ onClose }: { onClose: () => void }) {
   return (
     <Full title="Zdrowie z zegarka" onClose={onClose}>
       {needPerms && <div className="card" style={{ borderColor: 'var(--or)' }}>
-        <b>Nowe dane z zegarka</b>
-        <div className="small mt8">GainForm umie teraz czytać HRV, saturację, oddechy, VO2max, tkankę tłuszczową, piętra, wszystkie kalorie i treningi z zegarka. Przyznaj dostęp jednym dotknięciem.</div>
+        <b>Nowe dane z Health Connect</b>
+        <div className="small mt8">GainForm zbiera teraz też ciśnienie, cukier, temperaturę, wzrost i spoczynkową przemianę materii, z każdej aplikacji. Przyznaj dostęp jednym dotknięciem.</div>
         <button className="btn or block mt8" onClick={grant}>⌚ Przyznaj dostęp</button>
       </div>}
 
@@ -203,11 +228,11 @@ export function HealthScreen({ onClose }: { onClose: () => void }) {
 
       {ext.length > 0 && <>
         <div className="sec-title">🏃 Treningi z innych aplikacji</div>
-        {ext.map(w => <div key={w.id} className="li"><div className="grow"><div className="t">{workoutName(w.type)}</div><div className="s">{ago(w.at)} · {fmtMin(w.min)}{w.km ? ' · ' + w.km + ' km' : ''}{w.kcal ? ' · ' + w.kcal + ' kcal' : ''} · {appName(w.src)}</div></div></div>)}
+        {ext.map(w => <div key={w.id} className="li"><div className="grow"><div className="t">{workoutName(w.type)}</div><div className="s">{ago(w.at)} · {fmtMin(w.min)}{w.km ? ' · ' + w.km + ' km' : ''}{w.kcal ? ' · ' + w.kcal + ' kcal' : ''} · {name(w.src)}</div></div></div>)}
         <div className="tiny muted mt8">Tylko podgląd. Poziom i serię dni budują treningi zapisane w GainForm.</div>
       </>}
 
-      <Sources onGrant={grant} />
+      <Sources apps={apps} name={name} onGrant={grant} />
 
       <div className="row mt16">
         <button className="btn or grow" onClick={() => syncHealth(false)}>⌚ Synchronizuj</button>

@@ -1,15 +1,18 @@
 // Health Connect (Android): wszystko, co zegarek i inne aplikacje zapisują i ma sens dla treningu.
 import { Health, type HealthDataType, type HealthSample } from '@capgo/capacitor-health';
+import { registerPlugin } from '@capacitor/core';
 import { isNative } from './native';
+import { HEALTH_APPS } from './data/healthApps';
 import type { ExtWorkout, HealthDay, HealthSource, HealthToday, WorkoutHr } from './types';
 import { bestNight, bestSource, bySource, entriesTotal, mainSource, pickTotal } from './logic/healthMerge';
 
 export type { HealthToday };
 
 /** Wersja zestawu uprawnień. Podbij, gdy dochodzą nowe typy danych, a aplikacja poprosi o nie jeszcze raz. */
-export const HEALTH_PERMS_V = 2;
+export const HEALTH_PERMS_V = 3;
 const READ: HealthDataType[] = ['steps', 'sleep', 'restingHeartRate', 'heartRate', 'heartRateVariability', 'oxygenSaturation', 'respiratoryRate',
-  'vo2Max', 'weight', 'bodyFat', 'calories', 'totalCalories', 'distance', 'flightsClimbed', 'workouts', 'dietaryWater', 'dietaryProtein', 'dietaryEnergyConsumed'];
+  'vo2Max', 'weight', 'bodyFat', 'calories', 'totalCalories', 'distance', 'flightsClimbed', 'workouts', 'dietaryWater', 'dietaryProtein', 'dietaryEnergyConsumed',
+  'bloodPressure', 'bloodGlucose', 'bodyTemperature', 'height', 'basalCalories'];
 const WRITE: HealthDataType[] = ['weight'];
 
 export async function healthAvailable(): Promise<{ ok: boolean; reason?: string }> {
@@ -37,6 +40,14 @@ export async function healthOpenSettings() { try { await Health.openHealthConnec
 export async function healthDenied(): Promise<string[] | undefined> {
   if (!isNative()) return undefined;
   try { return (await Health.checkAuthorization({ read: READ })).readDenied; } catch { return undefined; }
+}
+
+/** Zainstalowana aplikacja: ile rodzajów danych umie zapisać w Health Connect i na ile ma zgodę (zgody widać od Androida 14). */
+export interface InstalledApp { id: string; name: string; writes: number; granted?: number }
+const HealthApps = registerPlugin<{ list(o: { check: string[] }): Promise<{ apps: InstalledApp[] }> }>('HealthApps');
+export async function healthInstalled(): Promise<InstalledApp[]> {
+  if (!isNative()) return [];
+  try { return (await HealthApps.list({ check: HEALTH_APPS.filter(a => a.hc !== 'yes').map(a => a.id) })).apps; } catch { return []; }
 }
 
 /** Która aplikacja co zapisała (zbierane przy każdym odczycie). */
@@ -145,7 +156,7 @@ export async function healthReadToday(): Promise<HealthToday | null> {
   out.eatenKcal = r1(entriesTotal(await samples('dietaryEnergyConsumed', start, now)));
   out.totalKcal = r1(bestSource(await samples('totalCalories', start, now), start.getTime(), now.getTime()));
   out.floors = r1(bestSource(await samples('flightsClimbed', start, now), start.getTime(), now.getTime()));
-  const pulse = await samples('heartRate', new Date(now.getTime() - 3 * 36e5), now);
+  const pulse = await samples('heartRate', ago(1), now);
   if (pulse.length) { const x = pulse[pulse.length - 1]; out.lastHr = Math.round(x.value); out.lastHrAt = t(x.startDate); }
 
   const [ns, ne] = nightWindow(start);
@@ -169,6 +180,15 @@ export async function healthReadToday(): Promise<HealthToday | null> {
   if (vo.length) out.vo2max = r1(vo[vo.length - 1].value, 1);
   const bf = await longSamples('bodyFat');
   if (bf.length) out.bodyFat = r1(bf[bf.length - 1].value, 1);
+  const last = async (type: HealthDataType) => { const l = await longSamples(type); return l[l.length - 1]; };
+  const bp = await last('bloodPressure');
+  if (bp?.systolic && bp.diastolic) out.bp = { sys: Math.round(bp.systolic), dia: Math.round(bp.diastolic), at: t(bp.startDate) };
+  const gl = await last('bloodGlucose');
+  if (gl) out.glucose = { v: Math.round(gl.value), at: t(gl.startDate) };
+  const tp = await last('bodyTemperature');
+  if (tp) out.temp = { v: r1(tp.value, 1)!, at: t(tp.startDate) };
+  out.bmrKcal = r1((await last('basalCalories'))?.value);
+  out.heightCm = r1((await last('height'))?.value);
   const w = await samples('weight', ago(29), now);
   if (w.length) { const x = w[w.length - 1]; out.weight = r1(x.value, 1); out.weightAt = t(x.startDate); }
   return out;
@@ -187,6 +207,8 @@ export async function healthReadHistory(days = 21): Promise<Record<string, Healt
     const r = await Health.queryAggregated({ dataType: 'steps', startDate: from.toISOString(), endDate: now.toISOString(), bucket: 'day', aggregation: 'sum' });
     r.samples.forEach(s => { day(ds(new Date(s.startDate))).steps = Math.round(s.value); });
   } catch { /* brak */ }
+  // Lista źródeł ma pokazać też aplikacje, które dziś jeszcze nic nie zapisały.
+  for (const type of ['steps', 'distance', 'calories', 'totalCalories', 'dietaryWater', 'dietaryEnergyConsumed'] as HealthDataType[]) await samples(type, ago(3), now);
   // Dni bez kroków w podsumowaniu: aplikacja mogła zapisać kroki, a Health Connect jej nie policzył.
   for (let i = 0; i < days; i++) {
     const a = new Date(from); a.setDate(a.getDate() + i);

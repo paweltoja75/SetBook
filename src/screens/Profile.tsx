@@ -10,6 +10,7 @@ import { dailyTargets } from '../logic/nutrition';
 import { e1rm, fmt } from '../logic/training';
 import { copyText, saveOrShare, isNative } from '../native';
 import { HEALTH_PERMS_V, healthAvailable, healthConnect, healthOpenSettings } from '../health';
+import CreatineDose from '../ui/CreatineDose';
 import { testWatch } from '../logic/water';
 import { HealthScreen } from './Health';
 import { syncHealth } from '../App';
@@ -84,6 +85,7 @@ export default function Profile() {
         <div className="set-row"><div className="t">Od – do</div><div className="row"><input type="time" aria-label="Przypomnienia o wodzie od" value={s.waterFrom} style={{ width: 110 }} onChange={e => { if (e.target.value) setS('waterFrom', e.target.value); }} /><input type="time" aria-label="Przypomnienia o wodzie do" value={s.waterTo} style={{ width: 110 }} onChange={e => { if (e.target.value) setS('waterTo', e.target.value); }} /></div></div>
       </>}
       <div className="set-row"><div className="t">💊 Kreatyna na pasku<div className="s">przypięta z przyciskiem „Wzięta”, znika po odhaczeniu porcji. Włącza też zadanie dnia</div></div><Toggle on={creatineOn && s.creatineBar} onChange={v => update(x => { x.settings.creatineBar = v; if (v) { const q = x.quests.find(y => y.id === 'creatine'); if (q) { if (!q.active) x.settings.creatineRemind = true; q.active = true; } } })} /></div>
+      {creatineOn && <div className="card tight"><CreatineDose /></div>}
       {creatineOn && <div className="set-row"><div className="t">⌚ Przypomnienia o kreatynie<div className="s">na telefonie i zegarku co 3 h do 22:00, dopóki nie odhaczysz</div></div><Toggle on={s.creatineRemind} onChange={v => setS('creatineRemind', v)} /></div>}
       {creatineOn && s.creatineRemind && <div className="set-row"><div className="t">Pierwsze przypomnienie</div><input type="time" aria-label="Pierwsze przypomnienie o kreatynie" value={s.creatineFrom} style={{ width: 120 }} onChange={e => { if (e.target.value) setS('creatineFrom', e.target.value); }} /></div>}
       {(s.waterRemind || (creatineOn && s.creatineRemind)) && <>
@@ -209,7 +211,8 @@ function QuestsSheet({ onClose }: { onClose: () => void }) {
       {quests.map(q => (
         <div key={q.id} className="card tight">
           <div className="between"><b>{q.icon} {q.title}</b><Toggle on={q.active} onChange={v => upd(q.id, { active: v })} /></div>
-          {q.active && <div className="row mt8">
+          {q.active && q.id === 'creatine' && <div className="mt8"><CreatineDose /></div>}
+          {q.active && q.id !== 'creatine' && <div className="row mt8">
             <div className="grow"><div className="tiny muted">cel ({q.unit})</div>{q.id === 'water' ? <div className="small" style={{ padding: '10px 0' }}>{q.target} l = 40 ml × {bw || 75} kg</div> : <NumInput value={q.target} onChange={v => upd(q.id, { target: Math.max(q.step, v || q.step) })} />}</div>
             {q.id.startsWith('q_') && <button className="iconbtn" style={{ marginTop: 14 }} onClick={() => update(x => { x.quests = x.quests.filter(y => y.id !== q.id); })}>{I.trash}</button>}
           </div>}

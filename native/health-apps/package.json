@@ -1,0 +1,8 @@
+{
+  "name": "gainform-health-apps",
+  "version": "1.0.0",
+  "description": "Lista zainstalowanych aplikacji, które obsługują Health Connect (wtyczka tylko dla GainForm)",
+  "private": true,
+  "files": ["android"],
+  "capacitor": { "android": { "src": "android" } }
+}

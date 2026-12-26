@@ -1,6 +1,7 @@
 import type { AppState, IdeaId, ExerciseLog, PlanDay, PlanExercise, SetEntry, Workout } from '../types';
 import { getExercise, getPlan, getState, migrateLegacy, replaceState, freshState, todayStr, uid, update, STORAGE_KEY } from '../store';
 import { getIdea, ideaDay, type Idea } from '../data/ideas';
+import { migrateCreatine } from './creatine';
 import { applyBudget, comparableHistory } from './training';
 import { copySupersets, link, supersetsAllowed } from './superset';
 import { autoBackup, cancelNotifications, N_REST, N_WORKOUT, notifyOngoing, scheduleReminders, N_REMIND } from '../native';
@@ -126,6 +127,7 @@ export function importText(text: string): { ok: boolean; msg: string } {
     if (cur.experts) merged.experts = { ...cur.experts, ...merged.experts, saved: [...(merged.experts?.saved || []), ...cur.experts.saved.filter(t => !tipIds.has(t.id))], no: merged.experts?.no || cur.experts.no };
     if (cur.settings.geminiKey) merged.settings.geminiKey = cur.settings.geminiKey;
     merged.onboarded = true;
+    migrateCreatine(merged);
     replaceState(merged);
     return { ok: true, msg: 'Wczytano kopię: ' + merged.workouts.length + ' treningów.' };
   }

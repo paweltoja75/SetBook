@@ -59,6 +59,7 @@ export async function syncHealth(silent = true) {
       if (h.sleepH !== undefined) log.sleep = h.sleepH; // sen z zegarka (Health Connect)
       if (h.waterL !== undefined) log.water = Math.max(log.water || 0, h.waterL);
       if (h.proteinG !== undefined) log.protein = Math.max(log.protein || 0, h.proteinG);
+      if (h.heightCm && !st.profile.height) st.profile.height = h.heightCm;
       // Waga trafia do dnia, w którym ją zmierzono. Nowszy pomiar tego samego dnia zastępuje starszy, a wpis ręczny zostaje.
       if (h.weight && h.weightAt) {
         const wd = todayStr(new Date(h.weightAt)), e = st.body.find(b => b.date === wd);

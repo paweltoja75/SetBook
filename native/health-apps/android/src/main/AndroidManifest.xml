@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 11+ ukrywa inne aplikacje. Pytamy tylko o te, które mają ekran zgód Health Connect, i o kilka znanych bez jego obsługi. -->
+    <queries>
+        <intent>
+            <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+            <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+        </intent>
+        <package android:name="com.topstep.fitcloudpro" />
+        <package android:name="com.huawei.health" />
+        <package android:name="com.stt.android.suunto" />
+        <package android:name="com.xiaomi.hm.health" />
+    </queries>
+</manifest>

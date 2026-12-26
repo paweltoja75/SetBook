@@ -1,6 +1,7 @@
 // Łączenie danych z kilku aplikacji w Health Connect (zegarek, telefon, waga, dieta) bez podwójnego liczenia.
 import type { HealthSample } from '@capgo/capacitor-health';
 import type { ExtWorkout } from '../types';
+import { healthApp } from '../data/healthApps';
 
 export type Rec = Pick<HealthSample, 'startDate' | 'endDate' | 'value' | 'sourceId'>;
 const ms = (s: string) => new Date(s).getTime();
@@ -79,14 +80,8 @@ export function uniqueWorkouts(list: ExtWorkout[], own: { startedAt?: number; fi
   return out.sort((a, b) => b.at - a.at);
 }
 
-const APPS: Record<string, string> = {
-  'com.topstep.fitcloudpro': 'FitCloudPro', 'com.huami.watch.hmwatchmanager': 'Zepp', 'com.xiaomi.hm.health': 'Zepp Life', 'com.xiaomi.wearable': 'Mi Fitness',
-  'com.google.android.apps.fitness': 'Google Fit', 'com.sec.android.app.shealth': 'Samsung Health', 'com.garmin.android.apps.connectmobile': 'Garmin Connect',
-  'com.fitbit.FitbitMobile': 'Fitbit', 'com.strava': 'Strava', 'com.google.android.apps.healthdata': 'Health Connect', 'android': 'Telefon',
-  'com.myfitnesspal.android': 'MyFitnessPal', 'pl.trening.dziennik': 'GainForm',
-};
 /** Nazwa aplikacji po identyfikatorze pakietu. Nieznane pokazujemy tak, jak podaje je Health Connect. */
-export const appName = (id: string) => APPS[id] || id;
+export const appName = (id: string) => healthApp(id)?.name || (id === 'android' ? 'Telefon' : id);
 
 const TYPES: Record<string, string> = {
   walking: 'Spacer', hiking: 'Wędrówka', running: 'Bieg', runningTreadmill: 'Bieżnia', cycling: 'Rower', bikingStationary: 'Rower stacjonarny',

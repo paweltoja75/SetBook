@@ -41,7 +41,9 @@ public class WaterPlugin extends Plugin {
             Boolean.TRUE.equals(call.getBoolean("remind", false)),
             call.getInt("everyMin", 120),
             call.getInt("fromMin", 9 * 60),
-            call.getInt("toMin", 21 * 60)
+            call.getInt("toMin", 21 * 60),
+            call.getString("dose", ""),
+            call.getString("caps", "")
         );
         call.resolve();
     }

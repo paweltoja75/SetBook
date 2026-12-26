@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/check-version.mjs && tsc --noEmit && vite build",
+    "build": "node scripts/check-version.mjs && node scripts/check-exercises.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
@@ -23,6 +23,7 @@
     "@capacitor/share": "^8.0.3",
     "@capgo/capacitor-health": "^8.14.1",
     "@capgo/capacitor-speech-recognition": "^8.6.0",
+    "gainform-health-apps": "file:native/health-apps",
     "gainform-water": "file:native/water",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
