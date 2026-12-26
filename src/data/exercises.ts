@@ -200,6 +200,11 @@ export const EXERCISES: Exercise[] = [
   ...list([
     ['wrist_curl', 'Uginanie nadgarstków', 'przedramiona', 'sztanga', 'weight', [], 1],
     ['reverse_curl', 'Uginanie ramion nachwytem', 'przedramiona', 'sztanga', 'weight', ['biceps'], 1],
+    ['wrist_curl_reverse', 'Uginanie nadgarstków nachwytem (hantel)', 'przedramiona', 'hantle', 'weight', [], 1, 'Lekki hantel, dłoń skierowana w dół, przedramię oparte. Wolny ruch.'],
+    ['gripper', 'Ściskacz do dłoni', 'przedramiona', 'inne', 'bodyweight', [], 1, 'Powtórzenia na każdą rękę, ręce na zmianę. Ostatnie powtórzenie przytrzymaj 3–5 s.'],
+    ['finger_ext_band', 'Rozwieranie palców z gumą', 'przedramiona', 'gumy', 'bodyweight', [], 1, 'Guma na palcach, rozwieraj je powoli. Powtórzenia na każdą rękę.'],
+    ['wrist_roller', 'Wałek na nadgarstki (rundy)', 'przedramiona', 'inne', 'bodyweight', [], 1, 'Kij, 1–1,5 m sznurka i lekki ciężar. Nawiń do góry i powoli opuść: to jedna runda. Raz do siebie, raz od siebie.'],
+    ['towel_wring', 'Wykręcanie ręcznika', 'przedramiona', 'inne', 'time', [], 1, 'Wykręcaj mocno w obie strony.'],
     ['farmers_walk', 'Spacer farmera', 'przedramiona', 'hantle', 'time', ['kaptury', 'calosc'], 1],
     ['plate_pinch', 'Trzymanie talerzy (pinch grip)', 'przedramiona', 'inne', 'time', [], 1],
   ]),

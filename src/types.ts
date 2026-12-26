@@ -22,12 +22,16 @@ export interface ExerciseLog {
   target?: { sets: number; repMin: number; repMax: number };
 }
 
+/** Pomysły treningowe: dodatki poza planem (src/data/ideas.ts). */
+export type IdeaId = 'core' | 'grip' | 'gripMini' | 'legs' | 'upper';
+
 export interface Workout {
   id: string;
   date: string;            // YYYY-MM-DD (lokalnie)
   name: string;
   planId?: string;
   dayId?: string;
+  idea?: IdeaId;           // dodatek z pomysłów: nie wpływa na rotację ani podpowiedzi własnego planu
   startedAt?: number;
   finishedAt?: number;
   minutes?: number;
@@ -116,6 +120,7 @@ export interface Settings {
   creatineBar: boolean;    // kreatyna przypięta na pasku, aż do odhaczenia (gdy zadanie jest włączone)
   creatineRemind: boolean;
   creatineFrom: string;    // pierwsze przypomnienie, potem co 3 h do 22:00
+  ideasOff?: boolean;    // ukryta sugestia dodatku na ekranie Dziś
   weeklyTarget: number;
   showRir: boolean;
   compact: boolean;

@@ -17,6 +17,7 @@ import { EXTRAS, EXTRA_CATS } from '../data/extras';
 import { MinuteDial, hoursLabel } from '../ui/Dial';
 import type { Quest } from '../types';
 import { MUSCLE_LABEL } from '../data/exercises';
+import { IdeaRow, IdeasSheet } from './Ideas';
 import { HealthScreen, ReadinessCard } from './Health';
 
 const QUEST_ART: Record<string, [string, string]> = {
@@ -43,6 +44,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
   const [light, setLight] = useState(false);
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
   const [hist, setHist] = useState<string | null>(null);
+  const [ideasOpen, setIdeasOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
   useEffect(() => {
     const check = () => { if (!document.hidden) checkUpdate().then(setUpd); };
@@ -139,6 +141,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
           </div>
         </>
       ) : <button className="btn block" onClick={() => go('plans')}>Wybierz plan treningowy</button>}
+      <IdeaRow onOpen={() => setIdeasOpen(true)} />
 
       <div className="seg"><span className="sec-title" style={{ margin: 0 }}>Misje tygodnia</span><span className="chip ml-auto">{missions.filter(m => m.done).length}/{missions.length}</span></div>
       {missions.map(m => (
@@ -202,6 +205,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       </div>
 
       {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
+      {ideasOpen && <IdeasSheet onClose={() => setIdeasOpen(false)} />}
       {timeOpen && day && <TimeSheet day={day} value={minutes} onClose={() => setTimeOpen(false)} onSave={m => { setMinutes(m); setLight(false); update(x => { x.profile.minutes = m; }); setTimeOpen(false); }} />}
 
       {quest && (quest.id === 'steps'

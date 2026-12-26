@@ -6,6 +6,7 @@ import { EQUIP_LABEL, MUSCLE_LABEL, type Exercise } from '../data/exercises';
 import { addSet, discardWorkout, editWorkout, finishWorkout, lastSets, makeLog } from '../logic/ops';
 import { bestMetric, fmt, fmtTon, isFailed, isScored, maxAttempt, metricLabel, personalBest, platesFor, previousSet, SET_LETTER, suggest, taggedSetLabel, warmupSets, workoutTonnage, increment, type Suggestion } from '../logic/training';
 import { link, partnerOf, supersetsAllowed, supersetStep, unlink } from '../logic/superset';
+import { getIdea, ideaDay } from '../data/ideas';
 import { computeGame, workoutXp } from '../logic/game';
 import { I, MUSCLE_GRAD, Sheet, Stepper, toast } from '../ui/common';
 import { cancelNotifications, haptic, N_REST, notifyOngoing, notifyRestAt, playRestEnd } from '../native';
@@ -60,7 +61,8 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
   if (!w) return null;
   const elapsed = Math.floor((now - (w.startedAt || now)) / 1000);
   const plan = w.planId ? getPlan(w.planId) : undefined;
-  const planDay = plan?.days.find(d => d.id === w.dayId);
+  const idea = getIdea(w.idea);
+  const planDay = idea ? ideaDay(idea) : plan?.days.find(d => d.id === w.dayId);
   const restOf = (l?: ExerciseLog) => planDay?.exercises.find(e => e.exerciseId === l?.exerciseId)?.restSec || settings.restSec;
   const partner = cur && partnerOf(w, cur);
   const restFor = partner ? Math.max(restOf(cur), restOf(partner)) : restOf(cur);
