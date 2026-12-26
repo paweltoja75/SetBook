@@ -23,11 +23,16 @@ public class WaterPlugin extends Plugin {
         if (p != null) p.notifyListeners("added", new JSObject());
     }
 
-    /** Stan z aplikacji: ile wypito, jaki cel i jakie ustawienia przypomnień. */
+    private static WaterBar.Item item(PluginCall call) {
+        return WaterBar.Item.of(call.getString("item", "water"));
+    }
+
+    /** Stan z aplikacji: ile wypito (albo wzięto), jaki cel i jakie ustawienia przypomnień. */
     @PluginMethod
     public void sync(PluginCall call) {
         WaterBar.sync(
             getContext(),
+            item(call),
             call.getString("date", ""),
             call.getInt("ml", 0),
             call.getInt("targetMl", 0),
@@ -41,11 +46,11 @@ public class WaterPlugin extends Plugin {
         call.resolve();
     }
 
-    /** Oddaje (jeden raz) wodę dopisaną przyciskami na powiadomieniu: { days: { "2026-12-26": 500 } }. */
+    /** Oddaje (jeden raz) to, co dopisano przyciskami na powiadomieniu: { days: { "2026-12-26": 500 } }. */
     @PluginMethod
     public void take(PluginCall call) {
         JSObject days = new JSObject();
-        for (Map.Entry<String, Integer> e : WaterBar.take(getContext()).entrySet()) days.put(e.getKey(), e.getValue());
+        for (Map.Entry<String, Integer> e : WaterBar.take(getContext(), item(call)).entrySet()) days.put(e.getKey(), e.getValue());
         JSObject out = new JSObject();
         out.put("days", days);
         call.resolve(out);
@@ -55,7 +60,7 @@ public class WaterPlugin extends Plugin {
     @PluginMethod
     public void test(PluginCall call) {
         JSObject out = new JSObject();
-        out.put("sent", WaterBar.test(getContext()));
+        out.put("sent", WaterBar.test(getContext(), item(call)));
         call.resolve(out);
     }
 }

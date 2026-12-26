@@ -113,6 +113,9 @@ export interface Settings {
   waterEveryH: number;
   waterFrom: string;
   waterTo: string;
+  creatineBar: boolean;    // kreatyna przypięta na pasku, aż do odhaczenia (gdy zadanie jest włączone)
+  creatineRemind: boolean;
+  creatineFrom: string;    // pierwsze przypomnienie, potem co 3 h do 22:00
   weeklyTarget: number;
   showRir: boolean;
   compact: boolean;
