@@ -17,6 +17,8 @@ import { DietSection, DietScreen } from './Diet';
 import { EXTRAS, EXTRA_CATS } from '../data/extras';
 import { MinuteDial, hoursLabel } from '../ui/Dial';
 import type { Quest } from '../types';
+import { capsules, doseLabel, grams } from '../logic/creatine';
+import CreatineDose from '../ui/CreatineDose';
 import { MUSCLE_LABEL } from '../data/exercises';
 import { IdeaRow, IdeasSheet } from './Ideas';
 import { HealthScreen, ReadinessCard } from './Health';
@@ -78,6 +80,11 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
     const before = (log[q.id] || 0) >= q.target;
     update(s => { (s.questLog[today] ||= {})[q.id] = Math.max(0, Math.round(v * 100) / 100); });
     if (!before && v >= q.target) { haptic('success'); toast(`${q.icon} Zadanie zaliczone!`); }
+  };
+
+  const skipQ = (q: Quest, sk: boolean) => {
+    update(s => { const l = (s.questLog[today] ||= {}); if (sk) l['skip:' + q.id] = 1; else delete l['skip:' + q.id]; });
+    setQuest(null); toast(sk ? 'Pominięte na dziś' : 'Przywrócone');
   };
 
   return (
@@ -181,7 +188,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
         return (
           <div key={q.id} className={'task' + (done ? ' done' : '')} onClick={() => setQuest(q)}>
             <div className={'bg ' + grad} /><div className="art"><Art k={art} /></div><div className="shade" />
-            <div className="body"><h3>{q.title}</h3><div className="meta"><span>{fmtQ(v, q.unit)} / {fmtQ(q.target, q.unit)}</span>{(q.id === 'steps' && st.health.today?.steps !== undefined || q.id === 'sleep' && st.health.today?.sleepH !== undefined) && <span>⌚ z zegarka</span>}</div></div>
+            <div className="body"><h3>{q.title}</h3><div className="meta"><span>{q.id === 'creatine' ? (done ? 'Wzięte ' : v > 0 ? grams(v * st.settings.creatineG) + ' / ' : '') + doseLabel(st.settings) : fmtQ(v, q.unit) + ' / ' + fmtQ(q.target, q.unit)}</span>{(q.id === 'steps' && st.health.today?.steps !== undefined || q.id === 'sleep' && st.health.today?.sleepH !== undefined) && <span>⌚ z zegarka</span>}</div></div>
             {q.id === 'steps'
               ? <button className={'check' + (done ? ' done' : '')} onClick={e => { e.stopPropagation(); if (st.health.connected) syncHealth(false); else go('profile'); }} aria-label="Pobierz kroki z zegarka">{done ? '✓' : '⌚'}</button>
               : q.id === 'sleep' && st.health.connected
@@ -212,7 +219,9 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
 
       {quest && (quest.id === 'steps'
         ? <StepsSheet q={st.quests.find(x => x.id === 'steps') || quest} value={log.steps || 0} connected={st.health.connected} onClose={() => setQuest(null)} onConnect={() => { setQuest(null); go('profile'); }} />
-        : <QuestSheet q={quest} value={log[quest.id] || 0} onSet={v => setQ(quest, v)} onClose={() => setQuest(null)} skipped={skipped(quest)} onSkip={sk => { update(s => { const l = (s.questLog[today] ||= {}); if (sk) l['skip:' + quest.id] = 1; else delete l['skip:' + quest.id]; }); setQuest(null); toast(sk ? 'Pominięte na dziś' : 'Przywrócone'); }} />)}
+        : quest.id === 'creatine'
+        ? <CreatineSheet done={(log.creatine || 0) >= 1} onDone={v => { setQ(quest, v ? 1 : 0); setQuest(null); }} skipped={skipped(quest)} onSkip={sk => skipQ(quest, sk)} onClose={() => setQuest(null)} />
+        : <QuestSheet q={quest} value={log[quest.id] || 0} onSet={v => setQ(quest, v)} onClose={() => setQuest(null)} skipped={skipped(quest)} onSkip={sk => skipQ(quest, sk)} />)}
       {extraOpen && <ExtraSheet onClose={() => setExtraOpen(false)} onPlan={() => { setExtraOpen(false); go('profile'); }} />}
     </>
   );
@@ -267,6 +276,21 @@ function QuestSheet({ q, value, onSet, onClose, skipped, onSkip }: { q: Quest; v
       <NumInput value={value || undefined} onChange={v => onSet(v || 0)} placeholder="0" />
       <button className="btn or block mt12" onClick={() => { onSet(Math.max(value, q.target)); onClose(); }}>Zalicz zadanie</button>
       {value < q.target && <button className="btn ghost block mt8 muted" onClick={() => onSkip(!skipped)}>{skipped ? '↺ Przywróć do zrobienia' : '⤼ Pomiń na dziś'}</button>}
+    </Sheet>
+  );
+}
+
+/** Kreatyna: jedna porcja dziennie, zawsze w gramach. */
+function CreatineSheet({ done, onDone, skipped, onSkip, onClose }: { done: boolean; onDone: (v: boolean) => void; skipped: boolean; onSkip: (skip: boolean) => void; onClose: () => void }) {
+  const s = useStore(x => x.settings);
+  return (
+    <Sheet onClose={onClose} title="💊 Kreatyna">
+      <div className="center display" style={{ fontSize: 40 }}>{grams(s.creatineG)}</div>
+      <div className="center muted small">{s.creatineCaps ? capsules(s.creatineCaps) + ' · ' : ''}{done ? 'dziś już wzięta' : 'dzisiejsza porcja'}</div>
+      <button className={'btn block mt16' + (done ? ' ghost' : ' or')} onClick={() => onDone(!done)}>{done ? '↺ Cofnij' : '✓ Wzięta'}</button>
+      {!done && <button className="btn ghost block mt8 muted" onClick={() => onSkip(!skipped)}>{skipped ? '↺ Przywróć do zrobienia' : '⤼ Pomiń na dziś'}</button>}
+      <label className="f">Twoja dzienna porcja</label>
+      <CreatineDose />
     </Sheet>
   );
 }

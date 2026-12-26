@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AppState, Workout, ExerciseLog, SetEntry, Plan } from './types';
 import { PRESET_PLANS, DEFAULT_QUESTS } from './data/presets';
+import { migrateCreatine } from './logic/creatine';
 import { EXERCISES, LEGACY_NAME_MAP, builtinExercise, type Exercise } from './data/exercises';
 
 export const STORAGE_KEY = 'setbook_v3';
@@ -21,7 +22,7 @@ function defaultState(): AppState {
     version: 3,
     onboarded: false,
     profile: { name: '', sex: 'm', goal: 'sila', experience: 'sredni', daysPerWeek: 3, minutes: 75, place: 'silownia', activity: 'mieszana', equipment: ['sztanga', 'hantle', 'maszyna', 'wyciag', 'drazek'], injuries: [], priorities: [], diet: 'brak' },
-    settings: { restSec: 120, autoRest: true, vibrate: true, remindersOn: true, reminderTime: '17:00', waterBar: true, waterRemind: true, waterEveryH: 2, waterFrom: '09:00', waterTo: '21:00', creatineBar: true, creatineRemind: true, creatineFrom: '10:00', weeklyTarget: 3, showRir: false, compact: false },
+    settings: { restSec: 120, autoRest: true, vibrate: true, remindersOn: true, reminderTime: '17:00', waterBar: true, waterRemind: true, waterEveryH: 2, waterFrom: '09:00', waterTo: '21:00', creatineBar: true, creatineRemind: true, creatineFrom: '10:00', creatineG: 5, weeklyTarget: 3, showRir: false, compact: false },
     workouts: [],
     plans: PRESET_PLANS.map(p => structuredClone(p)),
     activePlanId: 'preset_ab',
@@ -113,7 +114,7 @@ function load(): AppState {
       PRESET_PLANS.forEach(pp => { if (!st.plans.some(p => p.id === pp.id)) st.plans.push(structuredClone(pp)); });
       // „Dom bez sprzętu” miał kiedyś podciąganie. Gotowych planów nie da się edytować, więc zapisaną kopię można bezpiecznie odświeżyć.
       st.plans = st.plans.map(p => p.id === 'preset_home' && p.preset ? structuredClone(PRESET_PLANS.find(x => x.id === p.id)!) : p);
-      return st;
+      return migrateCreatine(st);
     }
     const legacyRaw = localStorage.getItem(LEGACY_KEY);
     if (legacyRaw && !localStorage.getItem('setbook_legacy_migrated')) {
