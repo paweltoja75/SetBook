@@ -1,12 +1,12 @@
 {
   "name": "setbook",
-  "version": "3.21.0",
+  "version": "3.22.0",
   "description": "GainForm – dziennik i trener siłowy z grywalizacją",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/check-version.mjs && tsc --noEmit && vite build",
+    "build": "node scripts/check-version.mjs && node scripts/check-exercises.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },

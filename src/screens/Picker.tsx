@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ExThumb } from '../ui/Stickman';
 import { useStore, update, uid, allExercises, finishedWorkouts } from '../store';
 import { EQUIP_LABEL, MUSCLE_LABEL, equipLabel, isBasic, searchScore, styleOf, usesEquip, type Equip, type Exercise, type Kind, type Muscle, type Style } from '../data/exercises';
+import { howTo } from '../data/exerciseHow';
 import { I, Sheet, toast } from '../ui/common';
 
 const KIND_LABEL: Record<Kind, string> = { weight: 'Ciężar × powt.', bodyweight: 'Masa ciała (powt.)', weighted_bw: 'Masa ciała + obciążenie', assisted: 'Ze wspomaganiem', time: 'Na czas', cardio: 'Cardio (min, km)' };
@@ -18,6 +19,7 @@ export default function Picker({ onPick, onClose, muscle, title = 'Wybierz ćwic
   const [style, setStyle] = useState<Style | ''>('');
   const [limit, setLimit] = useState(PAGE);
   const [sel, setSel] = useState<string[]>([]);
+  const [info, setInfo] = useState('');
   const [creating, setCreating] = useState(false);
   const list = useMemo(() => {
     const used = new Map<string, number>();
@@ -53,11 +55,14 @@ export default function Picker({ onPick, onClose, muscle, title = 'Wybierz ćwic
       </div>
       <button className="btn block mb8" onClick={() => setCreating(true)}>+ Własne ćwiczenie{q ? ': „' + q + '”' : ''}</button>
       {list.slice(0, limit).map(e => (
-        <div key={e.id} className="li" onClick={() => pick(e.id)} style={sel.includes(e.id) ? { borderColor: 'var(--or)' } : undefined}>
+        <Fragment key={e.id}><div className="li" onClick={() => pick(e.id)} style={sel.includes(e.id) ? { borderColor: 'var(--or)' } : undefined}>
           <ExThumb ex={e} />
           <div className="grow"><div className="t">{e.name}{e.custom && <span className="badge-mini">własne</span>}</div><div className="s">{MUSCLE_LABEL[e.muscle]} · {equipLabel(e)}{e.level === 3 ? ' · trudne' : ''}</div></div>
           {sel.includes(e.id) && <span className="or">{I.check}</span>}
+          {howTo(e.id) && <button className="iconbtn" aria-label={'Jak zrobić: ' + e.name} aria-expanded={info === e.id} onClick={ev => { ev.stopPropagation(); setInfo(info === e.id ? '' : e.id); }}>{I.info}</button>}
         </div>
+        {info === e.id && <div className="card tight small" style={{ marginTop: -4 }}>{howTo(e.id)}</div>}
+        </Fragment>
       ))}
       {list.length > limit && <button className="btn block" onClick={() => setLimit(limit + PAGE)}>Pokaż więcej (jeszcze {list.length - limit})</button>}
       {!list.length && <div className="muted center" style={{ padding: 20 }}>Nic nie znaleziono. Dodaj własne ćwiczenie.</div>}

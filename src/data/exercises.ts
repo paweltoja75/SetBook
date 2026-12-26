@@ -900,6 +900,26 @@ export const EXERCISES: Exercise[] = [
     ['run_sprint', 'Sprinty', 'calosc', 'cardio', 'cardio', ['dwuglowe', 'lydki'], 2, { aka: 'sprint interwały' }],
     ['battle_boxing', 'Worek bokserski', 'calosc', 'cardio', 'cardio', ['barki'], 1, { aka: 'boxing heavy bag boks' }],
   ]),
+  // ---------- łagodne ćwiczenia do planów „Gdy coś boli” (3.22.0) ----------
+  ...list([
+    ['quad_leg_raise_lying', 'Unoszenie prostej nogi leżąc (udo)', 'czworoglowe', 'masa', 'bodyweight', [], 1, { aka: 'straight leg raise kolano rehabilitacja', bw: 0 }],
+    ['knee_ext_chair', 'Prostowanie kolana na krześle', 'czworoglowe', 'masa', 'bodyweight', [], 1, { aka: 'seated knee extension rehabilitacja', bw: 0 }],
+    ['abductor_side_lying', 'Unoszenie nogi w bok leżąc', 'posladki', 'masa', 'bodyweight', [], 1, { aka: 'side lying hip abduction biodro rehabilitacja', bw: 0 }],
+    ['hip_flexor_stretch', 'Rozciąganie przodu biodra w klęku', 'posladki', 'masa', 'time', ['czworoglowe'], 1, { aka: 'hip flexor stretch zginacz biodra', bw: 0 }],
+    ['cat_cow', 'Koci grzbiet', 'plecy', 'masa', 'bodyweight', ['brzuch'], 1, { aka: 'cat cow lędźwie kręgosłup rehabilitacja', bw: 0 }],
+    ['wall_slide_arms', 'Ślizgi rąk po ścianie', 'barki', 'masa', 'bodyweight', ['plecy'], 1, { aka: 'wall slides bark rehabilitacja', bw: 0 }],
+    ['neck_chin_tuck', 'Cofanie brody (szyja)', 'kaptury', 'masa', 'bodyweight', [], 1, { aka: 'chin tuck kark szyja rehabilitacja', bw: 0 }],
+    ['neck_isometric', 'Napinanie szyi z oporem dłoni', 'kaptury', 'masa', 'time', [], 1, { aka: 'neck isometric kark rehabilitacja', bw: 0 }],
+    ['wrist_isometric', 'Utrzymanie nadgarstka z oporem dłoni', 'przedramiona', 'masa', 'time', [], 1, { aka: 'wrist isometric łokieć tenisisty rehabilitacja', bw: 0 }],
+    ['single_leg_balance', 'Stanie na jednej nodze', 'lydki', 'masa', 'time', ['posladki'], 1, { aka: 'balance równowaga kostka rehabilitacja', bw: 0 }],
+    ['ankle_circles', 'Koła stopą', 'lydki', 'masa', 'bodyweight', [], 1, { aka: 'ankle circles kostka rehabilitacja', bw: 0 }],
+    ['towel_scrunch', 'Przyciąganie ręcznika palcami stóp', 'lydki', 'masa', 'bodyweight', [], 1, { aka: 'towel curl stopa rehabilitacja', bw: 0 }],
+    ['calf_slow', 'Wspięcia z wolnym opuszczaniem na jednej nodze', 'lydki', 'masa', 'bodyweight', [], 1, { aka: 'eccentric calf raise achilles rehabilitacja', bw: 0.97 }]
+  ]),
+  ...list([
+    ['sit_to_stand', 'Wstawanie z krzesła', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 1, { aka: 'sit to stand chair squat', bw: 0.8 }],
+    ['step_down_bw', 'Wolne zejście ze stopnia', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 1, { aka: 'step down kolano rehabilitacja', bw: 0.88 }]
+  ], C)
 ];
 
 // Ten sam ruch na innym sprzęcie: jeden wpis w bazie, widoczny pod każdym z tych filtrów.
