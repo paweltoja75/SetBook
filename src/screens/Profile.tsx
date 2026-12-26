@@ -157,13 +157,14 @@ function UpdateRow() {
     : st.kind === 'new' ? `Nowa wersja ${st.info.version} (build ${st.info.build}) jest gotowa. Instaluje się na starą, dane zostają.`
     : st.kind === 'building' ? '⏳ Nowa wersja właśnie się przygotowuje. Odśwież za kilka minut.'
     : st.kind === 'current' ? `✓ Masz najnowszą wersję. Sprawdzono o ${new Date(st.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}.`
-    : 'Nie udało się sprawdzić. Zobacz, czy masz internet, i odśwież ponownie.';
+    : navigator.onLine ? 'GitHub teraz nie odpowiada. Spróbuj później albo pobierz najnowszą wersję od razu.' : 'Brak internetu. Połącz się i odśwież ponownie.';
   return (
     <div className="card tight" style={isNew ? { borderColor: 'var(--or)' } : undefined}>
       <div className="row" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div className="grow" style={{ flex: 1 }}><b className="small">Wersja {CURRENT_VERSION}{CURRENT_BUILD ? ` · build ${CURRENT_BUILD}` : ''}</b><div className="tiny muted" role="status">{msg}</div></div>
         <button className="btn" disabled={busy} onClick={refresh}>🔄 Odśwież</button>
       </div>
+      {st?.kind === 'error' && navigator.onLine && <button className="btn block mt8" onClick={() => window.open(APK_URL, '_blank')}>⬇️ Pobierz najnowszą</button>}
       {isNew && <button className="btn or block mt8" onClick={() => window.open(APK_URL, '_blank')}>⬇️ Pobierz {st.info.version || 'nową wersję'}</button>}
     </div>
   );

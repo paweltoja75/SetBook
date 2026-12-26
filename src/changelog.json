@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.19.1",
+    "date": "2026-12-26",
+    "title": "Pewniejsze sprawdzanie aktualizacji",
+    "changes": [
+      "Poprawka: aplikacja sprawdza nową wersję bez limitu zapytań GitHuba, przez który mogło się pojawiać „Nie udało się sprawdzić” mimo działającego internetu.",
+      "Gdy sprawdzenie mimo to się nie uda, w Profilu jest przycisk do pobrania najnowszej wersji."
+    ]
+  },
+  {
     "version": "3.19.0",
     "date": "2026-12-26",
     "title": "Poprawianie zapisanych treningów",

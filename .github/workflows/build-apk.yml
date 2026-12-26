@@ -138,6 +138,7 @@ jobs:
             echo "Co nowego:"
             node scripts/check-version.mjs --notes
           } > notes.md
-          gh release create gainform-latest GainForm.apk \
+          echo "{\"version\":\"${VERSION_NAME}\",\"build\":${VERSION_CODE}}" > version.json
+          gh release create gainform-latest GainForm.apk version.json \
             --title "GainForm ${VERSION_NAME}" \
             --notes-file notes.md
