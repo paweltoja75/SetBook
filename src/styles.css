@@ -279,6 +279,9 @@ button.chip.or { color: var(--or2); }
 .changelog summary b { color: var(--or); margin-right: 6px; }
 .changelog ul { margin: 8px 0 2px; padding-left: 18px; color: var(--text); }
 .changelog li { margin: 4px 0; }
+.changelog-more { margin: 8px 0; }
+.changelog-more .arr { display: inline-block; margin-right: 8px; font-size: 11px; color: var(--or); transition: transform .2s; }
+.changelog-more[aria-expanded="true"] .arr { transform: rotate(180deg); }
 /* ---- Narzędzia ---- */
 .nav button { min-width: 0; flex: 1; padding: 4px 2px; }
 .tools-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

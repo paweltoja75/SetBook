@@ -119,12 +119,7 @@ export default function Profile() {
       <UpdateRow />
       <div className="sec-title">Co nowego</div>
       <div className="tiny muted mb8">Numer wersji: MAJOR.MINOR.PATCH. Pierwsza cyfra rośnie przy przebudowie aplikacji, druga przy nowych funkcjach, trzecia przy samych poprawkach.</div>
-      {CHANGELOG.map((e, i) => (
-        <details key={e.version} className="card tight changelog" open={i === 0}>
-          <summary><b>{e.version}</b>{e.version === CURRENT_VERSION && <span className="badge-mini">masz tę</span>} <span className="small">{e.title}</span><div className="tiny muted">{new Date(e.date + 'T12:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })}</div></summary>
-          <ul className="small">{e.changes.map(c => <li key={c}>{c}</li>)}</ul>
-        </details>
-      ))}
+      <Changelog />
       <button className="btn ghost block muted mt8" onClick={() => setSheet('reset')}>Zacznij od nowa…</button>
       <div className="center mt16" style={{ opacity: .9 }}><div style={{ display: 'inline-block' }}><Logo size={72} /></div><div className="tiny muted mt8">GainForm · zrobione dla siebie i kumpli 💪</div></div>
 
@@ -252,5 +247,27 @@ function OneRm({ onClose }: { onClose: () => void }) {
       <div className="center muted small">szacowany maks na 1 powtórzenie (Epley)</div>
       <div className="card mt12">{[95, 90, 85, 80, 75, 70, 65, 60].map(p => <div key={p} className="between small" style={{ padding: '3px 0' }}><span>{p}%</span><b>{fmt(Math.round(one * p / 100 / 2.5) * 2.5)} kg</b><span className="muted">~{Math.max(1, Math.round((100 / p - 1) * 30))} powt.</span></div>)}</div>
     </Sheet>
+  );
+}
+
+/** Najnowsza wersja rozwinięta; starsze dopiero po „Rozwiń”, każda otwierana osobno. */
+function Changelog() {
+  const [older, setOlder] = useState(false);
+  const [latest, ...rest] = CHANGELOG;
+  return (
+    <>
+      <ChangelogEntry e={latest} open />
+      {rest.length > 0 && <button className="btn block changelog-more" aria-expanded={older} onClick={() => setOlder(o => !o)}><span className="arr" aria-hidden>▼</span>{older ? 'Zwiń' : 'Rozwiń'}</button>}
+      {older && rest.map(e => <ChangelogEntry key={e.version} e={e} />)}
+    </>
+  );
+}
+
+function ChangelogEntry({ e, open }: { e: (typeof CHANGELOG)[number]; open?: boolean }) {
+  return (
+    <details className="card tight changelog" open={open}>
+      <summary><b>{e.version}</b>{e.version === CURRENT_VERSION && <span className="badge-mini">masz tę</span>} <span className="small">{e.title}</span><div className="tiny muted">{new Date(e.date + 'T12:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })}</div></summary>
+      <ul className="small">{e.changes.map(c => <li key={c}>{c}</li>)}</ul>
+    </details>
   );
 }
