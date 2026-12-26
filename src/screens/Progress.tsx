@@ -2,6 +2,7 @@ import { powerIndex } from '../logic/power';
 import { fmtMin, hoursLabel } from '../ui/Dial';
 import { DurationSheet, HrBlock } from './Workout';
 import { Insights } from './Insights';
+import EditWorkout from './EditWorkout';
 import { useMemo, useState } from 'react';
 import Stickman, { ExThumb } from '../ui/Stickman';
 import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } from '../store';
@@ -25,6 +26,7 @@ export default function Progress() {
   const ws = useMemo(() => finishedWorkouts(st).slice().sort((a, b) => b.date.localeCompare(a.date)), [st]);
   const [ex, setEx] = useState<string>('');
   const [open, setOpen] = useState<Workout | null>(null);
+  const [edit, setEdit] = useState<Workout | null>(null);
   const [hist, setHist] = useState<string | null>(null);
   const [weight, setWeight] = useState<number | undefined>(undefined);
   const [muscle, setMuscle] = useState<Muscle | null>(null);
@@ -165,12 +167,14 @@ export default function Progress() {
 
       {open && <Sheet onClose={() => setOpen(null)} title={open.name + ' · ' + short(open.date)}>
         <div className="muted small mb8">{fmtTon(workoutTonnage(open, st))}{open.legacy ? ' · ze starej wersji' : ''}</div>
+        <button className="btn or block mb8" onClick={() => { setEdit(st.workouts.find(x => x.id === open.id) || open); setOpen(null); }}>Popraw trening</button>
         <button className="btn block small mb8" onClick={() => setDur(open.id)}>⏱ Czas: {fmtMin(st.workouts.find(x => x.id === open.id)?.minutes)} · zmień</button>
         <HrBlock id={open.id} />
         {open.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li" onClick={() => setHist(e.exerciseId)}><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => taggedSetLabel(x, s)).join(' · ')}</div></div></div>; })}
         {open.notes && <div className="card small mt8">📝 {open.notes}</div>}
         <DeleteButton onDelete={() => { deleteWorkout(open.id); setOpen(null); toast('Usunięto trening'); }} />
       </Sheet>}
+      {edit && <EditWorkout workout={edit} title={edit.name + ' · ' + short(edit.date)} onClose={saved => { setOpen(saved || edit); setEdit(null); }} />}
       {dur && <DurationSheet id={dur} value={st.workouts.find(x => x.id === dur)?.minutes || 60} onClose={() => setDur(null)} />}
       {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
       {muscle && <MuscleSheet m={muscle} sets={Math.round(vol[muscle] || 0)} rec={rec[muscle]} onClose={() => setMuscle(null)} onEx={id => { setMuscle(null); setHist(id); }} />}

@@ -160,6 +160,10 @@ input::placeholder, textarea::placeholder { color: #5f5c58; }
 .step input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; text-align: center; font-size: 18px; font-weight: 800; border-radius: 0; }
 .set .ok { height: 48px; border-radius: 12px; border: 1.5px solid #4a4a50; background: transparent; color: #66666c; font-size: 19px; font-weight: 900; }
 .set.done .ok { background: var(--or); border-color: var(--or); color: #140700; }
+.set .del { height: 48px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; }
+.set .del svg { width: 20px; height: 20px; }
+.set.bad .step { border-color: var(--red); }
+.edit-save { position: sticky; bottom: calc(-24px - var(--safe-b)); margin-top: 12px; padding: 10px 0 calc(12px + var(--safe-b)); background: linear-gradient(transparent, var(--bg) 25%); }
 .set.done input { color: var(--cream); }
 .set .rir { grid-column: 2 / 5; display: flex; gap: 4px; align-items: center; font-size: 11px; color: var(--muted); }
 .set .rir button { border: 1px solid var(--line2); background: var(--card2); border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 800; }
