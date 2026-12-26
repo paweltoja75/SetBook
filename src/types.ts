@@ -18,6 +18,7 @@ export interface ExerciseLog {
   exerciseId: string;
   sets: SetEntry[];
   note?: string;
+  superset?: string;       // wspólny znacznik dwóch ćwiczeń robionych na przemian
   target?: { sets: number; repMin: number; repMax: number };
 }
 

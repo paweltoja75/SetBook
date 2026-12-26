@@ -94,6 +94,12 @@ export function setLabel(ex: Exercise, s: SetEntry): string {
 export const SET_LETTER: Record<SetType, string> = { warmup: 'R', work: '', drop: 'D', failure: 'U', max: 'M' };
 export const taggedSetLabel = (ex: Exercise, s: SetEntry) => (SET_LETTER[s.type] ? SET_LETTER[s.type] + ' ' : '') + setLabel(ex, s) + (isFailed(s) ? ' ✗' : '');
 
+/** Ostatnia zaliczona seria robocza przed serią i: jej ciężar przejmuje kolejna seria. Drop set bierze ciężar tylko z wcześniejszego drop setu. */
+export function previousSet(sets: SetEntry[], i: number): SetEntry | undefined {
+  const drop = sets[i].type === 'drop';
+  return sets.slice(0, i).reverse().find(x => isScored(x) && x.type !== 'max' && (x.type === 'drop') === drop);
+}
+
 /** Podpowiedź do testu maksa: o krok więcej niż dotychczasowy rekord (best z bestMetric). */
 export function maxAttempt(ex: Exercise, best: number, step: number): Pick<SetEntry, 'w' | 'reps' | 'sec'> {
   const known = isFinite(best);
