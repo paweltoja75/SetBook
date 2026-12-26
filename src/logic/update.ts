@@ -1,10 +1,10 @@
 // Sprawdzanie aktualizacji (pomysł z CycleMetric): czyta publiczne wydanie „gainform-latest” z GitHuba,
-// bez klucza, w tle najwyżej raz na godzinę, i porównuje numer buildu z zainstalowanym.
+// bez klucza, w tle najwyżej raz na godzinę (co 10 min, gdy nowsza czeka na instalację), i porównuje numer buildu z zainstalowanym.
 const API = 'https://api.github.com/repos/paweltoja75/SetBook/releases/tags/gainform-latest';
 const RUNS = 'https://api.github.com/repos/paweltoja75/SetBook/actions/workflows/build-apk.yml/runs?branch=main&per_page=1';
 export const APK_URL = 'https://github.com/paweltoja75/SetBook/releases/download/gainform-latest/GainForm.apk';
 const KEY = 'gainform_update';
-const EVERY = 3600e3;
+const EVERY = 3600e3, EVERY_WAITING = 10 * 60e3;
 
 export interface UpdateInfo { build: number; version: string; at: number }
 export const CURRENT_BUILD: number = typeof __BUILD__ === 'number' ? __BUILD__ : 0;
@@ -40,35 +40,45 @@ async function fetchRelease(): Promise<UpdateInfo | null> {
   } catch { return null; }
 }
 
-/** Ciche sprawdzenie w tle: najwyżej raz na godzinę, bez sieci zwraca ostatni znany wynik. */
+/** Ciche sprawdzenie w tle: nie częściej niż wyżej, bez sieci zwraca ostatni znany wynik. */
 export async function checkUpdate(): Promise<UpdateInfo | null> {
   const cached = readCache();
-  if (cached && Date.now() - cached.at < EVERY) return cached;
+  // Gdy nowa wersja czeka na instalację, pytamy częściej, żeby baner nie pokazywał już nieaktualnego numeru.
+  if (cached && Date.now() - cached.at < (isNewer(cached) ? EVERY_WAITING : EVERY)) return cached;
   return (await fetchRelease()) ?? cached;
 }
 
 export const isNewer = (u: UpdateInfo | null) => !!u && CURRENT_BUILD > 0 && u.build > CURRENT_BUILD;
 
 export type UpdateStatus =
-  | { kind: 'new'; info: UpdateInfo }
+  | { kind: 'new'; info: UpdateInfo; building?: boolean; stale?: boolean }
   | { kind: 'building' }
   | { kind: 'current'; at: number }
   | { kind: 'error' };
 
 /** Czy na main buduje się właśnie nowsza wersja (od scalenia do gotowego APK mija kilka minut). */
-async function isBuilding(): Promise<boolean> {
+async function isBuilding(than: number): Promise<boolean> {
   try {
     const j = await getJson(RUNS) as { workflow_runs?: { run_number: number; status: string }[] };
     const r = j.workflow_runs?.[0];
-    return !!r && r.status !== 'completed' && r.run_number > CURRENT_BUILD;
+    return !!r && r.status !== 'completed' && r.run_number > than;
   } catch { return false; }
 }
 
 /** Sprawdzenie na żądanie: zawsze pyta GitHuba i nie udaje „masz najnowszą”, gdy się nie udało. */
 export async function refreshUpdate(): Promise<UpdateStatus> {
+  last = null;
+  return last = await askGitHub();
+}
+let last: UpdateStatus | null = null;
+/** Wynik ostatniego sprawdzenia na żądanie, dla ekranów odświeżanych przeciągnięciem. */
+export const lastStatus = () => last;
+
+async function askGitHub(): Promise<UpdateStatus> {
   const fresh = await fetchRelease();
   const known = fresh ?? readCache();
-  if (known && isNewer(known)) return { kind: 'new', info: known };
-  if (await isBuilding()) return { kind: 'building' };
+  // Zapamiętana wersja może być już nieaktualna: `building` = powstaje jeszcze nowsza, `stale` = nie udało się sprawdzić.
+  if (known && isNewer(known)) return fresh ? { kind: 'new', info: known, building: await isBuilding(known.build) } : { kind: 'new', info: known, stale: true };
+  if (await isBuilding(CURRENT_BUILD)) return { kind: 'building' };
   return fresh ? { kind: 'current', at: fresh.at } : { kind: 'error' };
 }

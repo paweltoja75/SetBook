@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore, update, getState, uid } from '../store';
 import type { Profile as P, Quest } from '../types';
 import { aiExport } from '../logic/aiExport';
-import { CURRENT_BUILD, checkUpdate, refreshUpdate, isNewer, APK_URL, CURRENT_VERSION, type UpdateStatus } from '../logic/update';
+import { CURRENT_BUILD, checkUpdate, refreshUpdate, lastStatus, isNewer, APK_URL, CURRENT_VERSION, type UpdateStatus } from '../logic/update';
 import CHANGELOG from '../changelog.json';
 import { KeySheet } from './Diet';
 import { csvExport, exportJson, importText, refreshReminders, backupNow } from '../logic/ops';
@@ -148,10 +148,12 @@ function UpdateRow() {
   // Nowsza wersja znana z cichego sprawdzenia pokazuje się od razu, bez klikania.
   useEffect(() => { checkUpdate().then(u => { if (u && isNewer(u)) setSt(cur => cur ?? { kind: 'new', info: u }); }); }, []);
   const refresh = async () => { setBusy(true); try { setSt(await refreshUpdate()); } finally { setBusy(false); } };
-  useOnRefresh(() => { checkUpdate().then(u => { if (u) setSt(isNewer(u) ? { kind: 'new', info: u } : { kind: 'current', at: u.at }); }); });
+  useOnRefresh(() => { const s = lastStatus(); if (s) setSt(s); });
   const isNew = st?.kind === 'new';
   const msg = busy ? 'Sprawdzam…'
     : !st ? 'Dotknij „Odśwież”, aby sprawdzić, czy jest nowa wersja.'
+    : st.kind === 'new' && st.building ? `Wersja ${st.info.version} (build ${st.info.build}) jest gotowa, ale właśnie powstaje jeszcze nowsza. Odśwież za kilka minut.`
+    : st.kind === 'new' && st.stale ? `Ostatnio znana nowa wersja to ${st.info.version}. Nie udało się sprawdzić, czy jest nowsza.`
     : st.kind === 'new' ? `Nowa wersja ${st.info.version} (build ${st.info.build}) jest gotowa. Instaluje się na starą, dane zostają.`
     : st.kind === 'building' ? '⏳ Nowa wersja właśnie się przygotowuje. Odśwież za kilka minut.'
     : st.kind === 'current' ? `✓ Masz najnowszą wersję. Sprawdzono o ${new Date(st.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}.`
