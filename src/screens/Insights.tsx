@@ -86,7 +86,7 @@ export function Insights({ onClose }: { onClose: () => void }) {
       <div className="card mt8">
         <div className="tiny muted">CZAS ZAINWESTOWANY · 7 DNI</div>
         <div className="display" style={{ fontSize: 30 }}>{totalMin >= 60 ? Math.floor(totalMin / 60) + ' h ' + (totalMin % 60) + ' min' : totalMin + ' min'}</div>
-        {time.map(([ic, n, m]) => <div key={n} className="mt8"><div className="between small"><span>{ic} {n}</span><span className="muted">{m} min</span></div><div style={{ height: 6, background: '#26262a', borderRadius: 3, marginTop: 3 }}><div style={{ height: 6, borderRadius: 3, background: 'var(--or)', width: (totalMin ? m / totalMin * 100 : 0) + '%' }} /></div></div>)}
+        {time.map(([ic, n, m]) => <div key={n} className="mt8"><div className="between small"><span>{ic} {n}</span><span className="muted">{m} min</span></div><div style={{ height: 6, background: 'var(--track)', borderRadius: 3, marginTop: 3 }}><div style={{ height: 6, borderRadius: 3, background: 'var(--or)', width: (totalMin ? m / totalMin * 100 : 0) + '%' }} /></div></div>)}
       </div>
 
       <div className="mono tiny or mt16">03 · JAK CI IDZIE</div>

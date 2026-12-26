@@ -47,7 +47,7 @@ export function DietSection({ date, compact, onFull }: { date?: string; compact?
   };
   const bar = (v: number, max: number, label: string, unit: string) => (
     <div className="mt8"><div className="between tiny"><span>{label}</span><span className="muted">{Math.round(v)} / {max} {unit}</span></div>
-      <div style={{ height: 7, background: '#26262a', borderRadius: 4, overflow: 'hidden', marginTop: 3 }}><div style={{ width: Math.min(100, v / Math.max(1, max) * 100) + '%', height: '100%', background: v > max * 1.1 ? '#e0b000' : 'var(--or)' }} /></div></div>
+      <div style={{ height: 7, background: 'var(--track)', borderRadius: 4, overflow: 'hidden', marginTop: 3 }}><div style={{ width: Math.min(100, v / Math.max(1, max) * 100) + '%', height: '100%', background: v > max * 1.1 ? '#e0b000' : 'var(--or)' }} /></div></div>
   );
 
   const hd = st.health.today;
@@ -76,7 +76,7 @@ export function DietSection({ date, compact, onFull }: { date?: string; compact?
           return <div key={sl}><div className="between tiny muted mt12"><span>{ic} {name.toUpperCase()}</span><span>{list.reduce((a, m) => a + m.kcal, 0)} kcal</span></div>
             {list.map(m => (
               <div key={m.id} className="li mt8" onClick={() => setEdit(m)}>
-                <div className="ico" style={{ background: '#2a1407', fontSize: 18 }}>{m.source === 'photo' ? '📷' : m.source === 'voice' ? '🎤' : m.source === 'manual' ? '＋' : '✍️'}</div>
+                <div className="ico" style={{ background: 'var(--or-dim)', fontSize: 18 }}>{m.source === 'photo' ? '📷' : m.source === 'voice' ? '🎤' : m.source === 'manual' ? '＋' : '✍️'}</div>
                 <div className="grow"><div className="t">{m.name}</div><div className="s">{new Date(m.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })} · B {m.protein} g · W {m.carbs} g · T {m.fat} g</div></div>
                 <b className="or">{m.kcal}</b>
               </div>
@@ -328,7 +328,7 @@ function GoalWizard({ onClose }: { onClose: () => void }) {
   );
   return (
     <Sheet onClose={onClose} title={`Krok ${step + 1} z 4`}>
-      <div style={{ height: 4, background: '#2a2a2e', borderRadius: 2 }}><div style={{ height: 4, borderRadius: 2, background: 'var(--or)', width: (step + 1) * 25 + '%' }} /></div>
+      <div style={{ height: 4, background: 'var(--track)', borderRadius: 2 }}><div style={{ height: 4, borderRadius: 2, background: 'var(--or)', width: (step + 1) * 25 + '%' }} /></div>
       {step === 0 && <><div className="display mt12" style={{ fontSize: 22 }}>Twoje dane</div><div className="tiny muted">Do policzenia, ile spalasz w spoczynku.</div>
         {num('height', 'Wzrost', 'cm', 1)}{num('weight', 'Waga', 'kg', 0.5)}{num('age', 'Wiek', 'lata', 1)}
         <div className="pills mt8">{([['m', 'Mężczyzna'], ['k', 'Kobieta']] as const).map(([v, l]) => <button key={v} className={'pill' + (d.sex === v ? ' on' : '')} onClick={() => setD({ ...d, sex: v })}>{l}</button>)}</div></>}

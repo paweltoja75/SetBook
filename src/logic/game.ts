@@ -1,6 +1,8 @@
 import { missionXp } from './missions';
 import type { AppState, SetEntry, Workout } from '../types';
 import { finishedWorkouts, getExercise, parseDate, todayStr } from '../store';
+import { BADGES, badgeState, type BadgeState } from '../data/badges';
+import { lifeStats, type Stats } from './stats';
 import { bestSets, best1RM, setScore, workoutTonnage, isCounted } from './training';
 
 // ---------- tygodnie ----------
@@ -165,55 +167,9 @@ export function attributes(st: AppState, facts: WorkoutFacts[], streak: Streak):
   ];
 }
 
-// ---------- odznaki ----------
-export interface Badge { id: string; name: string; desc: string; icon: string; hidden?: boolean; tier: 1 | 2 | 3; progress: (c: BadgeCtx) => [number, number] }
-export interface BadgeCtx { sessions: number; tonnage: number; prs: number; bestStreak: number; level: number; questDays: number; earlyBird: number; nightOwl: number; best: Record<string, number>; bw: number; maxSessionTon: number; perfectWeeks: number; calisthenics: number; longest: number; exercisesUsed: number }
-
-const B = (id: string, name: string, desc: string, icon: string, tier: 1 | 2 | 3, progress: Badge['progress'], hidden = false): Badge => ({ id, name, desc, icon, tier, progress, hidden });
-export const BADGES: Badge[] = [
-  B('first', 'Pierwszy krok', 'Ukończ pierwszy trening', '🥇', 1, c => [c.sessions, 1]),
-  B('s10', 'Rozgrzany', '10 treningów', '🔥', 1, c => [c.sessions, 10]),
-  B('s25', 'Bywalec', '25 treningów', '🏋️', 2, c => [c.sessions, 25]),
-  B('s50', 'Stały gość', '50 treningów', '🏟️', 2, c => [c.sessions, 50]),
-  B('s100', 'Setka', '100 treningów', '💯', 3, c => [c.sessions, 100]),
-  B('s250', 'Żelazny', '250 treningów', '⚙️', 3, c => [c.sessions, 250]),
-  B('w2', 'Tydzień w planie', 'Seria 7 dni', '📅', 1, c => [c.bestStreak, 7]),
-  B('w4', 'Miesiąc w formie', 'Seria 30 dni', '🗓️', 1, c => [c.bestStreak, 30]),
-  B('w8', '60 dni', 'Seria 60 dni', '⚡', 2, c => [c.bestStreak, 60]),
-  B('w12', 'Kwartał', 'Seria 90 dni', '🌙', 2, c => [c.bestStreak, 90]),
-  B('w26', 'Pół roku', 'Seria 180 dni', '☀️', 3, c => [c.bestStreak, 180]),
-  B('w52', 'Rok bez wymówek', 'Seria 365 dni', '👑', 3, c => [c.bestStreak, 365]),
-  B('t10', '10 ton', 'Łączny tonaż 10 t', '🧱', 1, c => [Math.floor(c.tonnage / 1000), 10]),
-  B('t50', '50 ton', 'Łączny tonaż 50 t', '🚛', 2, c => [Math.floor(c.tonnage / 1000), 50]),
-  B('t100', '100 ton', 'Łączny tonaż 100 t', '🚂', 2, c => [Math.floor(c.tonnage / 1000), 100]),
-  B('t500', '500 ton', 'Łączny tonaż 500 t', '🏗️', 3, c => [Math.floor(c.tonnage / 1000), 500]),
-  B('t1000', 'Tysiąc ton', 'Łączny tonaż 1000 t', '🌋', 3, c => [Math.floor(c.tonnage / 1000), 1000]),
-  B('pr1', 'Nowy rekord', 'Pobij pierwszy rekord', '🏆', 1, c => [c.prs, 1]),
-  B('pr10', 'Łowca rekordów', '10 rekordów', '🎯', 2, c => [c.prs, 10]),
-  B('pr50', 'Maszyna do rekordów', '50 rekordów', '🚀', 3, c => [c.prs, 50]),
-  B('sq1x', 'Przysiad = masa ciała', '1RM przysiadu równe Twojej wadze', '🦵', 1, c => [Math.round(c.best.squat || 0), Math.round(c.bw)]),
-  B('sq15x', 'Przysiad 1,5× masa ciała', '1RM przysiadu 1,5× Twojej wagi', '🦵', 2, c => [Math.round(c.best.squat || 0), Math.round(c.bw * 1.5)]),
-  B('bp1x', 'Wyciskanie = masa ciała', '1RM wyciskania równe Twojej wadze', '🛏️', 2, c => [Math.round(c.best.bench_bb || 0), Math.round(c.bw)]),
-  B('bp100', 'Klub 100 kg', 'Wyciśnij 100 kg (1RM)', '💥', 3, c => [Math.round(c.best.bench_bb || 0), 100]),
-  B('dl2x', 'Martwy 2× masa ciała', '1RM martwego ciągu 2× Twojej wagi', '⛓️', 3, c => [Math.round(c.best.deadlift || 0), Math.round(c.bw * 2)]),
-  B('ohp07', 'Barki ze stali', 'OHP 0,7× masa ciała', '🗿', 2, c => [Math.round(c.best.ohp || 0), Math.round(c.bw * 0.7)]),
-  B('l5', 'Poziom 5', 'Osiągnij poziom 5', '⭐', 1, c => [c.level, 5]),
-  B('l10', 'Poziom 10', 'Osiągnij poziom 10', '🌟', 2, c => [c.level, 10]),
-  B('l25', 'Poziom 25', 'Osiągnij poziom 25', '💫', 3, c => [c.level, 25]),
-  B('q7', 'Dobre nawyki', '7 dni z kompletem zadań dnia', '✅', 1, c => [c.questDays, 7]),
-  B('q30', 'Mistrz nawyków', '30 dni z kompletem zadań dnia', '🧠', 2, c => [c.questDays, 30]),
-  B('cali50', 'Kalistenik', '50 serii z masą ciała', '🤸', 1, c => [c.calisthenics, 50]),
-  B('variety', 'Odkrywca', 'Wykonaj 25 różnych ćwiczeń', '🧭', 1, c => [c.exercisesUsed, 25]),
-  B('perfect4', 'Perfekcjonista', '4 tygodnie z celem tygodniowym', '💎', 2, c => [c.perfectWeeks, 4]),
-  B('early', 'Ranny ptaszek', 'Trening zaczęty przed 7:00', '🌅', 1, c => [c.earlyBird, 1], true),
-  B('night', 'Nocny marek', 'Trening zaczęty po 22:00', '🦉', 1, c => [c.nightOwl, 1], true),
-  B('monster', 'Potwór', 'Ponad 10 t w jednym treningu', '👹', 2, c => [Math.floor(c.maxSessionTon / 1000), 10], true),
-  B('marathon', 'Maraton', 'Trening dłuższy niż 2 godziny', '⏳', 1, c => [c.longest, 120], true)
-];
-
 export interface GameSummary {
   xp: number; level: number; xpInLevel: number; xpNeed: number; rank: string; rankTier: number;
-  facts: WorkoutFacts[]; streak: Streak; attrs: Attr[]; cls: PlayerClass; badges: { badge: Badge; cur: number; max: number; done: boolean }[];
+  facts: WorkoutFacts[]; streak: Streak; attrs: Attr[]; cls: PlayerClass; badges: BadgeState[]; stats: Stats;
   totalTonnage: number; sessions: number; prs: number; season: Season; missionsDone: number; prsByWorkout: Map<string, number>;
 }
 
@@ -231,27 +187,16 @@ export function computeGame(st: AppState, now = new Date()): GameSummary {
   while (rest >= xpForLevel(level)) { rest -= xpForLevel(level); level++; }
   const bw = st.profile.weight || 75;
   const best: Record<string, number> = {};
-  let calisthenics = 0; const used = new Set<string>();
   finishedWorkouts(st).forEach(w => w.exercises.forEach(el => {
-    const ex = getExercise(el.exerciseId, st);
-    used.add(el.exerciseId);
-    best[el.exerciseId] = Math.max(best[el.exerciseId] || 0, best1RM(ex, el.sets, bw));
-    if (ex.kind === 'bodyweight' || ex.kind === 'weighted_bw') calisthenics += el.sets.filter(isCounted).length;
+    best[el.exerciseId] = Math.max(best[el.exerciseId] || 0, best1RM(getExercise(el.exerciseId, st), el.sets, bw));
   }));
-  const active = st.quests.filter(q => q.active);
-  const questDays = Object.values(st.questLog).filter(d => active.length > 0 && active.every(q => (d[q.id] || 0) >= q.target)).length;
   const perWeek = new Map<string, Set<string>>();
   facts.forEach(f => { const k = weekKey(parseDate(f.workout.date)); if (!perWeek.has(k)) perWeek.set(k, new Set()); perWeek.get(k)!.add(f.workout.date); });
   const perfectWeeks = Array.from(perWeek.values()).filter(s => s.size >= streak.target).length;
-  const hourOf = (w: Workout) => w.startedAt ? new Date(w.startedAt).getHours() : 12;
-  const ctx: BadgeCtx = {
-    sessions: facts.length, tonnage: facts.reduce((s, f) => s + f.tonnage, 0), prs: facts.reduce((s, f) => s + f.prs.length, 0),
-    bestStreak: streak.best, level, questDays, best, bw, calisthenics, exercisesUsed: used.size, perfectWeeks,
-    earlyBird: facts.filter(f => !f.workout.legacy && hourOf(f.workout) < 7).length,
-    nightOwl: facts.filter(f => !f.workout.legacy && hourOf(f.workout) >= 22).length,
-    maxSessionTon: Math.max(0, ...facts.map(f => f.tonnage)), longest: Math.max(0, ...facts.map(f => f.workout.minutes || 0))
-  };
-  const badges = BADGES.map(b => { const [cur, max] = b.progress(ctx); return { badge: b, cur, max, done: max > 0 && cur >= max }; });
+  const byMonth: Record<string, number> = {};
+  facts.forEach(f => { const m = f.workout.date.slice(0, 7); byMonth[m] = (byMonth[m] || 0) + workoutXp(f); });
+  const stats = lifeStats(st, { facts, best, bw, bestStreak: streak.best, perfectWeeks, level, missions: mis.done, bestSeason: Math.max(0, ...Object.values(byMonth)) });
+  const badges = BADGES.map(b => badgeState(b, stats));
   // sezon = bieżący miesiąc
   const month = todayStr(now).slice(0, 7);
   const monthFacts = facts.filter(f => f.workout.date.startsWith(month));
@@ -266,7 +211,7 @@ export function computeGame(st: AppState, now = new Date()): GameSummary {
   const rankTier = 5 - ((level - 1) % 5);
   return {
     xp, level, xpInLevel: rest, xpNeed: xpForLevel(level), rank: RANKS[Math.min(RANKS.length - 1, Math.floor((level - 1) / 5))], rankTier,
-    facts, streak, attrs: attributes(st, facts, streak), cls: playerClass(st), badges,
-    totalTonnage: ctx.tonnage, sessions: facts.length, prs: ctx.prs, season, missionsDone: mis.done, prsByWorkout
+    facts, streak, attrs: attributes(st, facts, streak), cls: playerClass(st), badges, stats,
+    totalTonnage: stats.tonnage, sessions: facts.length, prs: stats.prs, season, missionsDone: mis.done, prsByWorkout
   };
 }

@@ -153,7 +153,7 @@ export function HealthScreen({ onClose }: { onClose: () => void }) {
   const sleepAvg = baseline(days, 'sleepH');
   const withHr = st.workouts.filter(w => w.hr && (w.hr.avg || w.hr.kcal)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   const ext = uniqueWorkouts(st.health.ext || [], st.workouts).slice(0, 8);
-  const stages = h?.sleepH ? [['deep', 'Głęboki', h.deepMin, '#2f6bff'], ['rem', 'REM', h.remMin, '#a35bff'], ['light', 'Płytki', h.lightMin, '#6aa8ff'], ['awake', 'Wybudzenia', h.awakeMin, '#ffb27a']] as const : [];
+  const stages = h?.sleepH ? [['deep', 'Głęboki', h.deepMin, '#2f6bff'], ['rem', 'REM', h.remMin, '#a35bff'], ['light', 'Płytki', h.lightMin, '#6aa8ff'], ['awake', 'Wybudzenia', h.awakeMin, 'var(--warm)']] as const : [];
   const stageSum = stages.reduce((s, x) => s + (x[2] || 0), 0);
 
   return (
@@ -171,7 +171,7 @@ export function HealthScreen({ onClose }: { onClose: () => void }) {
         </div>
         {r.parts.map(p => <div key={p.k} className="mt8">
           <div className="between small"><span>{p.name}: <b>{p.value}</b> <span className="muted">({p.base})</span></span><b>{p.score}</b></div>
-          <div style={{ height: 6, background: '#26262a', borderRadius: 3, overflow: 'hidden', marginTop: 4 }}><div style={{ width: p.score + '%', height: '100%', background: 'var(--or)' }} /></div>
+          <div style={{ height: 6, background: 'var(--track)', borderRadius: 3, overflow: 'hidden', marginTop: 4 }}><div style={{ width: p.score + '%', height: '100%', background: 'var(--or)' }} /></div>
         </div>)}
         {r.parts.length < 3 && <div className="tiny muted mt8">{r.baseDays < 3 ? 'HRV i tętno spoczynkowe dojdą do wyniku, gdy zegarek zbierze min. 3 noce (Twoja norma).' : 'Twój zegarek nie wysyła wszystkich pomiarów (HRV albo tętna spoczynkowego), więc wynik liczy się z tego, co jest.'}</div>}
         <button className="btn ghost small mt8" onClick={() => setHow(true)}>Jak to liczymy?</button>

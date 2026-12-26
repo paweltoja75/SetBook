@@ -1,0 +1,3 @@
+Czcionki motywów pochodzą z Google Fonts (paczki @fontsource) i są na licencji SIL Open Font License 1.1: https://openfontlicense.org
+Pliki przycięto do podstawowych znaków i polskich liter.
+Rubik Wet Paint, Rubik Spray Paint, Oxanium, Audiowide, Grenze Gotisch, Cinzel, Righteous, Bungee, Kaushan Script, Black Ops One, Unbounded, Comfortaa, MedievalSharp.

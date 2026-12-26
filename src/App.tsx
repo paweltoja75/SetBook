@@ -16,6 +16,7 @@ import Progress from './screens/Progress';
 import Badges from './screens/Badges';
 import Profile from './screens/Profile';
 import Tools from './screens/Tools';
+import Unlocks from './screens/Unlocks';
 import { applyTheme } from './logic/themes';
 import { refreshUpdate } from './logic/update';
 import { loadFeed } from './logic/experts';
@@ -166,6 +167,7 @@ export default function App() {
       </nav>
       {activeId && <WorkoutScreen id={activeId} onFinished={w => { setSummary(w); refreshReminders(); syncWorkoutHr(w.id); }} />}
       {summary && <Summary workout={summary} onClose={() => { setSummary(null); setTab('today'); }} />}
+      {!activeId && !summary && <Unlocks />}
       <Toast />
     </>
   );

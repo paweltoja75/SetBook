@@ -21,8 +21,8 @@ export function MinuteDial({ value, onChange, min = 5, max = 360 }: { value: num
     const big = m % 15 === 0, mid = m % 5 === 0;
     const l = big ? 26 : mid ? 16 : 8;
     const x1 = CX + Math.sin(a) * R, y1 = CY - Math.cos(a) * R, x2 = CX + Math.sin(a) * (R - l), y2 = CY - Math.cos(a) * (R - l);
-    ticks.push(<line key={m} x1={x1} y1={y1} x2={x2} y2={y2} stroke={m === value ? 'var(--or)' : big ? '#cfc8bf' : '#6b6762'} strokeWidth={big ? 2.5 : 1.5} strokeLinecap="round" />);
-    if (big) ticks.push(<text key={'t' + m} x={CX + Math.sin(a) * (R - 44)} y={CY - Math.cos(a) * (R - 44) + 4} textAnchor="middle" fontSize="12" fill="#8e8a85">{m}</text>);
+    ticks.push(<line key={m} x1={x1} y1={y1} x2={x2} y2={y2} stroke={m === value ? 'var(--or)' : big ? 'var(--text)' : 'var(--faint)'} strokeWidth={big ? 2.5 : 1.5} strokeLinecap="round" />);
+    if (big) ticks.push(<text key={'t' + m} x={CX + Math.sin(a) * (R - 44)} y={CY - Math.cos(a) * (R - 44) + 4} textAnchor="middle" fontSize="12" fill="var(--muted)">{m}</text>);
   }
   return (
     <div className="dial">
@@ -35,7 +35,7 @@ export function MinuteDial({ value, onChange, min = 5, max = 360 }: { value: num
         onPointerMove={e => { if (drag.current) set(drag.current.v - (e.clientX - drag.current.x) / PX); }}
         onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         <defs><radialGradient id="dglow" cx="50%" cy="0%" r="25%"><stop offset="0" stopColor="var(--or)" stopOpacity=".35" /><stop offset="1" stopColor="var(--or)" stopOpacity="0" /></radialGradient></defs>
-        <circle cx={CX} cy={CY} r={R} fill="#151517" stroke="#2a2a2e" />
+        <circle cx={CX} cy={CY} r={R} fill="var(--card)" stroke="var(--track)" />
         <circle cx={CX} cy={CY} r={R} fill="url(#dglow)" pointerEvents="none" />
         {ticks}
         <line x1={CX} y1={4} x2={CX} y2={46} stroke="var(--or)" strokeWidth="3" strokeLinecap="round" />

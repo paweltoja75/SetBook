@@ -7,6 +7,7 @@ import { unlink } from '../logic/superset';
 import { Full, I, Sheet, toast } from '../ui/common';
 import { ExThumb } from '../ui/Stickman';
 import { NEXT_TYPE, SetFields, SetHeader, TYPE_NAME } from '../ui/SetFields';
+import DayTags from '../ui/DayTags';
 import Picker from './Picker';
 
 /** Poprawianie zapisanego treningu. Zmiany są w kopii roboczej: do historii trafiają dopiero po „Zapisz”, a rekordy, tonaż i XP liczą się z niej od nowa. */
@@ -42,7 +43,7 @@ export default function EditWorkout({ workout, title, onClose }: { workout: Work
     d.exercises = d.exercises.filter(l => l.sets.length);
     if (!d.exercises.length) { toast('Trening musi mieć choć jedną serię. Cały trening usuniesz w jego podglądzie.', 4000); return; }
     // Tylko to, co można tu zmienić: tętno z zegarka mogło dojść w międzyczasie.
-    editWorkout(d.id, x => { x.exercises = d.exercises; x.notes = d.notes; });
+    editWorkout(d.id, x => { x.exercises = d.exercises; x.notes = d.notes; x.tags = d.tags; });
     backupNow();
     toast('Zapisano poprawki. Statystyki przeliczone.');
     onClose(d);
@@ -73,6 +74,8 @@ export default function EditWorkout({ workout, title, onClose }: { workout: Work
         );
       })}
       <button className="btn block mt12" onClick={() => setPicker(true)}>+ Ćwiczenie</button>
+      <div className="small muted mt12 mb8">Jaki to był dzień?</div>
+      <DayTags value={w.tags} onChange={v => change(d => { d.tags = v; })} />
       <textarea className="mt12" rows={2} placeholder="Notatka do treningu" value={w.notes || ''} onChange={e => { const v = e.target.value; change(d => { d.notes = v; }); }} />
       <div className="edit-save"><button className="btn or block big" disabled={!dirty} onClick={save}>Zapisz poprawki</button></div>
 

@@ -279,7 +279,7 @@ function MeditatePlayer({ sess, voice, rate, amb, onEnd }: { sess: MindSession; 
           <button className="btn cream round big-play" onClick={toggle} aria-label={playing ? 'Pauza' : 'Wznów'}>{playing ? '❚❚' : '▶'}</button>
           <button className="btn ghost round" onClick={() => jump(idx + 1)} aria-label="Następne zdanie">⏭</button>
         </div>
-        <div style={{ height: 4, background: '#2a2a2e', borderRadius: 2, marginTop: 16 }}><div style={{ height: 4, borderRadius: 2, background: 'var(--cream)', width: Math.min(100, elapsed / total * 100) + '%' }} /></div>
+        <div style={{ height: 4, background: 'var(--track)', borderRadius: 2, marginTop: 16 }}><div style={{ height: 4, borderRadius: 2, background: 'var(--cream)', width: Math.min(100, elapsed / total * 100) + '%' }} /></div>
         <div className="between tiny muted mt8"><span>{fmt(elapsed)}</span><span>-{fmt(total - elapsed)}</span></div>
         <button className="btn block mt12" onClick={() => finish(false)}>Zakończ sesję</button>
       </div>
@@ -380,7 +380,7 @@ function BreathPlayer({ pat, min, amb, cues, onEnd }: { pat: BreathPattern; min:
       </div>
       <div className="card med-ctrl">
         <div className="between small"><span>{breaths} z {totalBreaths} oddechów</span><span className="muted">{fmt(left)} zostało</span></div>
-        <div style={{ height: 4, background: '#2a2a2e', borderRadius: 2, marginTop: 8 }}><div style={{ height: 4, borderRadius: 2, background: 'var(--cream)', width: breaths / totalBreaths * 100 + '%' }} /></div>
+        <div style={{ height: 4, background: 'var(--track)', borderRadius: 2, marginTop: 8 }}><div style={{ height: 4, borderRadius: 2, background: 'var(--cream)', width: breaths / totalBreaths * 100 + '%' }} /></div>
         <div className="row mt12"><button className="btn" onClick={() => { muteRef.current = !mute; setMute(!mute); }} aria-label="Głos">{mute ? '🔇' : '🔊'}</button><button className="btn grow" onClick={() => stop(false)}>Zakończ</button></div>
       </div>
     </div>
@@ -475,7 +475,7 @@ function JournalScreen({ onClose }: { onClose: () => void }) {
   const dictate = async () => { try { const t = await listenOnce('Powiedz, co masz w głowie'); if (t) setText(x => (x ? x + ' ' : '') + t); } catch (e) { toast((e as Error).message, 4000); } };
   return (
     <Full title="Dziennik" onClose={onClose}>
-      <div className="card" style={{ borderColor: '#5a3a1c' }}><div className="tiny" style={{ color: 'var(--or2)', letterSpacing: 1.5 }}>PYTANIE DNIA</div><div className="mt8" style={{ fontStyle: 'italic', fontSize: 16 }}>„{prompt}”</div></div>
+      <div className="card" style={{ borderColor: 'var(--or-line)' }}><div className="tiny" style={{ color: 'var(--or2)', letterSpacing: 1.5 }}>PYTANIE DNIA</div><div className="mt8" style={{ fontStyle: 'italic', fontSize: 16 }}>„{prompt}”</div></div>
       <div className="card"><div className="tiny muted" style={{ letterSpacing: 1.5 }}>JAK SIĘ CZUJESZ?</div>
         <div className="between mt8">{MOODS.map(([v, e, l]) => <button key={v} className={'mood' + (mood === v ? ' on' : '')} onClick={() => setMood(v)}><span style={{ fontSize: 26 }}>{e}</span><span className="tiny">{l}</span></button>)}</div></div>
       <div className="card">

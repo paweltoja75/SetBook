@@ -12,6 +12,7 @@ import { copyText, saveOrShare, isNative } from '../native';
 import { HEALTH_PERMS_V, healthAvailable, healthConnect, healthOpenSettings } from '../health';
 import CreatineDose from '../ui/CreatineDose';
 import { testWatch } from '../logic/water';
+import { ThemesRow } from './Themes';
 import { HealthScreen } from './Health';
 import { ConnectGuide } from '../ui/ConnectGuide';
 import { syncHealth } from '../App';
@@ -48,6 +49,8 @@ export default function Profile() {
         <div className="small mt8">Cel: <b>{{ sila: 'Siła', masa: 'Masa', redukcja: 'Redukcja', forma: 'Forma' }[p.goal]}</b> · {p.daysPerWeek}× w tygodniu · {p.minutes} min · {{ poczatkujacy: 'początkujący', sredni: 'średni', zaawansowany: 'zaawansowany' }[p.experience]}</div>
         <div className="stats3 mt8"><div><b>{t.kcal}</b><small>kcal</small></div><div><b>{t.protein} g</b><small>białka</small></div><div><b>{t.bmi ?? '–'}</b><small>BMI</small></div></div>
       </div>
+
+      <ThemesRow />
 
       <div className="sec-title">Zegarek i zdrowie</div>
       <div className="set-row">
