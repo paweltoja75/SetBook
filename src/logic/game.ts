@@ -1,7 +1,7 @@
 import { missionXp } from './missions';
-import type { AppState, Workout } from '../types';
+import type { AppState, SetEntry, Workout } from '../types';
 import { finishedWorkouts, getExercise, parseDate, todayStr } from '../store';
-import { bestMetric, best1RM, workoutTonnage, isCounted, isScored } from './training';
+import { bestSet, best1RM, setScore, workoutTonnage, isCounted } from './training';
 
 // ---------- tygodnie ----------
 export function weekKey(d: Date): string {
@@ -15,22 +15,23 @@ export function weekKey(d: Date): string {
 export function mondayOf(d: Date): Date { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; }
 
 // ---------- rekordy w kolejności chronologicznej ----------
-export interface WorkoutFacts { workout: Workout; tonnage: number; sets: number; prs: { exerciseId: string; from: number; to: number }[] }
+export interface WorkoutFacts { workout: Workout; tonnage: number; sets: number; prs: { exerciseId: string; from: SetEntry; to: SetEntry }[] }
 
 export function workoutFacts(st: AppState): WorkoutFacts[] {
-  const best = new Map<string, number>();
+  const bw = st.profile.weight || 75;
+  const best = new Map<string, SetEntry>();
   return finishedWorkouts(st).slice().sort((a, b) => a.date.localeCompare(b.date) || (a.finishedAt || 0) - (b.finishedAt || 0)).map(w => {
     const prs: WorkoutFacts['prs'] = [];
     let sets = 0;
     w.exercises.forEach(el => {
       const ex = getExercise(el.exerciseId, st);
       sets += el.sets.filter(s => s.done).length;
-      if (!el.sets.some(isScored)) return;
-      const m = bestMetric(ex, el.sets);
-      if (!m && ex.kind !== 'assisted') return;
+      const m = bestSet(ex, el.sets, bw);
+      if (!m || (!setScore(ex, m, bw) && ex.kind !== 'assisted')) return;
       const prev = best.get(el.exerciseId);
-      if (prev !== undefined && m > prev) prs.push({ exerciseId: el.exerciseId, from: prev, to: m });
-      if (prev === undefined || m > prev) best.set(el.exerciseId, m);
+      const better = !prev || setScore(ex, m, bw) > setScore(ex, prev, bw);
+      if (prev && better) prs.push({ exerciseId: el.exerciseId, from: prev, to: m });
+      if (better) best.set(el.exerciseId, m);
     });
     return { workout: w, tonnage: workoutTonnage(w, st), sets, prs };
   });

@@ -4,7 +4,7 @@ import { useStore, getExercise, getPlan, getState, update } from '../store';
 import type { ExerciseLog, SetEntry, Workout } from '../types';
 import { EQUIP_LABEL, MUSCLE_LABEL, type Exercise } from '../data/exercises';
 import { addSet, discardWorkout, editWorkout, finishWorkout, lastSets, makeLog } from '../logic/ops';
-import { bestMetric, checkSet, fmt, fmtTon, isFailed, isScored, maxAttempt, metricLabel, personalBest, platesFor, previousSet, SET_LETTER, suggest, taggedSetLabel, warmupSets, workoutTonnage, type Suggestion } from '../logic/training';
+import { bestSet, checkSet, fmt, fmtTon, isFailed, maxAttempt, personalBest, platesFor, previousSet, recordLabel, SET_LETTER, setScore, suggest, taggedSetLabel, warmupSets, workoutTonnage, type Suggestion } from '../logic/training';
 import { link, partnerOf, supersetsAllowed, supersetStep, unlink } from '../logic/superset';
 import { getIdea, ideaDay } from '../data/ideas';
 import { computeGame, workoutXp } from '../logic/game';
@@ -174,12 +174,12 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
   const showW = ex.kind !== 'time' && ex.kind !== 'cardio';
   const isCardio = ex.kind === 'cardio', isTime = ex.kind === 'time';
   const wStep = weightStep(ex);
+  const bw = st.profile.weight || 75;
 
   /** Podpowiedź (placeholder) dla serii: z sugestii lub z ostatniego treningu. Nigdy nie zapisywana sama z siebie. */
   const hint = (s: SetEntry, i: number) => {
     if (s.type === 'max' && !isCardio) {
-      const doneNow = log.sets.filter(x => x.id !== s.id && isScored(x));
-      const best = Math.max(isNaN(pb) ? -Infinity : pb, doneNow.length ? bestMetric(ex, doneNow) : -Infinity);
+      const best = bestSet(ex, [...(pb ? [pb] : []), ...log.sets.filter(x => x.id !== s.id)], bw);
       return { ...maxAttempt(ex, best, wStep), km: undefined };
     }
     const workIdx = log.sets.slice(0, i).filter(x => x.type !== 'warmup' && x.type !== 'max').length;
@@ -207,11 +207,12 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
     Object.assign(p, checked.set);
     patch(s.id, p);
     haptic('light');
-    const metric = bestMetric(ex, [{ ...s, ...p, done: true } as SetEntry]);
+    const now: SetEntry = { ...s, ...p, done: true };
     const failed = p.reps === 0;
     if (failed) toast('Zapisano nieudaną próbę maksa. Rekord bez zmian.');
-    const sessionBest = bestMetric(ex, log.sets.filter(x => x.done && x.id !== s.id));
-    if (!failed && s.type !== 'warmup' && !isNaN(pb) && metric > pb && metric > sessionBest) { haptic('success'); toast((s.type === 'max' ? '🏆 Nowy maks: ' : '🏆 Nowy rekord: ') + metricLabel(ex, metric) + '!'); }
+    const sessionBest = bestSet(ex, log.sets.filter(x => x.id !== s.id), bw);
+    const beats = (b?: SetEntry) => !b || setScore(ex, now, bw) > setScore(ex, b, bw);
+    if (!failed && s.type !== 'warmup' && pb && beats(pb) && beats(sessionBest)) { haptic('success'); toast((s.type === 'max' ? '🏆 Nowy maks: ' : '🏆 Nowy rekord: ') + recordLabel(ex, now) + '!'); }
     if (partner && s.type !== 'warmup') {
       const step = supersetStep(w, { ...log, sets: log.sets.map(x => x.id === s.id ? { ...x, ...p } : x) }, partner);
       if (!step.rest) setRest(0, 0);
@@ -248,7 +249,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
 
       <div className="wo-info">
         <div><small>CEL</small>{target.sets} × {target.repMin === target.repMax ? target.repMin : target.repMin + '–' + target.repMax}{isTime ? ' s' : ''}</div>
-        <div><small>REKORD</small>{metricLabel(ex, pb)}</div>
+        <div><small>REKORD</small>{recordLabel(ex, pb)}</div>
         <div><small>OSTATNIO</small>{last.length ? last.filter(s => s.type !== 'warmup').map(s => taggedSetLabel(ex, s)).join(', ') : 'pierwszy raz'}</div>
         <div><small>PODPOWIEDŹ</small><span className={'k-' + sug.kind}>{sug.text}</span></div>
       </div>
@@ -361,7 +362,7 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
         </div>
         {facts && facts.prs.length > 0 && <>
           <div className="sec-title">🏆 Nowe rekordy</div>
-          {facts.prs.map(p => { const x = getExercise(p.exerciseId); return <div key={p.exerciseId} className="li"><div className="grow"><div className="t">{x.name}</div><div className="s">{metricLabel(x, p.from)} → <b className="or">{metricLabel(x, p.to)}</b></div></div></div>; })}
+          {facts.prs.map(p => { const x = getExercise(p.exerciseId); return <div key={p.exerciseId} className="li"><div className="grow"><div className="t">{x.name}</div><div className="s">{recordLabel(x, p.from)} → <b className="or">{recordLabel(x, p.to)}</b></div></div></div>; })}
         </>}
         {newBadges.length > 0 && <>
           <div className="sec-title">Nowe odznaki</div>

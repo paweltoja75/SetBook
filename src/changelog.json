@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.19.2",
+    "date": "2026-12-26",
+    "title": "Podciąganie z ciężarem liczy się uczciwie",
+    "changes": [
+      "Poprawka: przy podciąganiu, dipach, pompkach i innych ćwiczeniach z masą ciała wykres i rekord liczyły same powtórzenia. Teraz liczą razem powtórzenia i dodatkowy ciężar.",
+      "Wykres takiego ćwiczenia pokazuje siłę w kg, gdy choć raz użyjesz dodatkowego ciężaru. Bez ciężaru zostają powtórzenia.",
+      "Rekordy, odznaki i XP przeliczają się z całej historii, także po poprawieniu starego treningu."
+    ]
+  },
+  {
     "version": "3.19.1",
     "date": "2026-12-26",
     "title": "Pewniejsze sprawdzanie aktualizacji",
