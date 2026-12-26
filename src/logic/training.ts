@@ -33,7 +33,7 @@ export function workoutTonnage(w: Workout, st: AppState) {
   return w.exercises.reduce((t, el) => { const ex = getExercise(el.exerciseId, st); return t + el.sets.reduce((a, s) => a + setTonnage(ex, s, bw), 0); }, 0);
 }
 
-export interface ExerciseSession { date: string; workoutId: string; sets: SetEntry[] }
+export interface ExerciseSession { date: string; workoutId: string; sets: SetEntry[]; idea?: boolean }
 
 export function exerciseHistory(st: AppState, exerciseId: string, beforeDate?: string, excludeWorkoutId?: string): ExerciseSession[] {
   const out: ExerciseSession[] = [];
@@ -44,10 +44,21 @@ export function exerciseHistory(st: AppState, exerciseId: string, beforeDate?: s
     for (const el of w.exercises) {
       if (el.exerciseId !== exerciseId) continue;
       const sets = el.sets.filter(s => s.done);
-      if (sets.length) out.push({ date: w.date, workoutId: w.id, sets });
+      if (sets.length) out.push({ date: w.date, workoutId: w.id, sets, idea: !!w.idea });
     }
   }
   return out;
+}
+
+/**
+ * Sesje do porównania z bieżącym treningiem. Dodatki (Workout.idea) są celowo lżejsze, więc nie mogą zaniżać podpowiedzi
+ * we własnym planie, i odwrotnie. Gdy jest tylko historia drugiego rodzaju, lepsza taka niż żadna.
+ */
+export function comparableHistory(st: AppState, exerciseId: string, workoutId?: string): ExerciseSession[] {
+  const idea = !!st.workouts.find(w => w.id === workoutId)?.idea;
+  const all = exerciseHistory(st, exerciseId, undefined, workoutId);
+  const same = all.filter(h => !!h.idea === idea);
+  return same.length ? same : all;
 }
 
 /** Główna miara siły ćwiczenia: najlepszy ciężar (weight), dociążenie, powtórzenia lub czas. */
@@ -120,7 +131,7 @@ export function increment(ex: Exercise): number {
   return 2.5;
 }
 
-function workingSets(sets: SetEntry[]): { w: number; sets: SetEntry[] } {
+export function workingSets(sets: SetEntry[]): { w: number; sets: SetEntry[] } {
   const work = sets.filter(s => s.type === 'work' || s.type === 'failure');
   const cnt = new Map<number, number>();
   work.forEach(s => cnt.set(s.w || 0, (cnt.get(s.w || 0) || 0) + 1));
@@ -129,9 +140,32 @@ function workingSets(sets: SetEntry[]): { w: number; sets: SetEntry[] } {
   return { w: bw, sets: work.filter(s => (s.w || 0) === bw) };
 }
 
+/** Podpowiedź w dodatku robionym w pojedynkę: start lżej niż we własnym planie, potem małe kroki z zapasem 2–3 powtórzeń. */
+function suggestIdea(ex: Exercise, pe: Pick<PlanExercise, 'sets' | 'repMin' | 'repMax'>, hist: ExerciseSession[]): Suggestion | undefined {
+  if (ex.kind !== 'weight') return undefined;
+  const last = hist.map(h => ({ ...h, sets: h.sets.filter(s => s.type !== 'max' && !isFailed(s)) })).find(h => workingSets(h.sets).sets.length);
+  if (!last) return undefined;
+  const { w, sets } = workingSets(last.sets);
+  const fixed = pe.repMin === pe.repMax; // 3×8 zamiast 5×5
+  if (!last.idea) {
+    const nw = Math.round(w * (fixed ? 0.8 : 0.9) / 2.5) * 2.5;
+    return nw > 0 ? { w: nw, reps: pe.repMin, kind: 'new', text: 'Lżej niż w Twoim planie (' + fmt(w, 2) + ' kg). Zostaw 2–3 powtórzenia w zapasie' } : undefined;
+  }
+  if (!fixed) return undefined;
+  const rir = Math.min(9, ...sets.map(s => s.rir ?? 9));
+  const full = sets.length >= pe.sets && sets.every(s => (s.reps || 0) >= pe.repMax);
+  if (!full || rir === 0) return { w: Math.max(0, w - 2.5), reps: pe.repMax, kind: 'down', text: '−2,5 kg: ostatnio ' + (full ? 'bez zapasu' : 'niepełne serie') + ' na ' + fmt(w, 2) + ' kg' };
+  if (rir === 1) return { w, reps: pe.repMax, kind: 'same', text: 'Ten sam ciężar: ostatnio został 1 w zapasie' };
+  return { w: w + 2.5, reps: pe.repMax, kind: 'up', text: '+2,5 kg, jeśli ostatnio zostały 2–3 w zapasie. Jak został 1, zostań na ' + fmt(w, 2) + ' kg' };
+}
+
 export function suggest(st: AppState, pe: Pick<PlanExercise, 'exerciseId' | 'sets' | 'repMin' | 'repMax'>, excludeWorkoutId?: string): Suggestion {
   const ex = getExercise(pe.exerciseId, st);
-  const all = exerciseHistory(st, pe.exerciseId, undefined, excludeWorkoutId);
+  const all = comparableHistory(st, pe.exerciseId, excludeWorkoutId);
+  if (st.workouts.find(w => w.id === excludeWorkoutId)?.idea) {
+    const s = suggestIdea(ex, pe, all);
+    if (s) return s;
+  }
   // Test maksa to jednorazowa próba, nie seria robocza, więc nie ustala ciężaru na kolejne treningi.
   const hist = ex.kind === 'cardio' ? all : all.map(h => ({ ...h, sets: h.sets.filter(s => s.type !== 'max' && !isFailed(s)) })).filter(h => h.sets.some(isCounted));
   if (!hist.length) {
