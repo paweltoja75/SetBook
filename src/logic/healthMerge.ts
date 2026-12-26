@@ -17,7 +17,7 @@ export function bySource<T extends { sourceId?: string }>(list: T[]): Record<str
  * a nakładające się zapisy (np. suma dnia i osobno godziny) nie liczą się dwa razy.
  */
 export function sourceTotal(list: Rec[], a: number, b: number): number {
-  const l = list.map(x => ({ s: ms(x.startDate), e: ms(x.endDate), v: x.value || 0 })).sort((p, q) => p.s - q.s || q.e - p.e);
+  const l = list.map(x => ({ s: ms(x.startDate), e: ms(x.endDate), v: x.value || 0 })).sort((p, q) => p.s - q.s || q.e - p.e || q.v - p.v);
   let sum = 0, covered = a;
   for (const x of l) {
     if (x.e <= x.s) { if (x.s >= covered && x.s <= b) sum += x.v; continue; }
