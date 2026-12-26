@@ -146,7 +146,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
           </div>
           <div className="card tight">
             {exs.map((e, i) => <div key={i} className="between small tap-row" style={{ padding: '6px 0' }} onClick={() => setHist(e.exerciseId)}><span>{getExercise(e.exerciseId, st).name}{e.priority === 'opt' && <span className="badge-mini">opc.</span>}</span><span className="muted">{e.sets}×{e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax}</span></div>)}
-            {tired.length > 0 && <div className="small mt8" style={{ color: '#ffb27a' }}>⚠️ Jeszcze się regeneruje: {tired.map(m => MUSCLE_LABEL[m]).join(', ')}. Możesz zrobić lżej albo wybrać inny dzień.</div>}
+            {tired.length > 0 && <div className="small mt8" style={{ color: 'var(--warm)' }}>⚠️ Jeszcze się regeneruje: {tired.map(m => MUSCLE_LABEL[m]).join(', ')}. Możesz zrobić lżej albo wybrać inny dzień.</div>}
           </div>
         </>
       ) : <button className="btn block" onClick={() => go('plans')}>Wybierz plan treningowy</button>}
@@ -155,9 +155,9 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
       <div className="seg"><span className="sec-title" style={{ margin: 0 }}>Misje tygodnia</span><span className="chip ml-auto">{missions.filter(m => m.done).length}/{missions.length}</span></div>
       {missions.map(m => (
         <div key={m.id} className={'li' + (m.done ? ' done' : '')} style={m.done ? { borderColor: 'var(--green)' } : undefined} onClick={() => toast(m.done ? `Misja zaliczona: +${m.xp} XP do poziomu.` : `Liczą się wszystkie treningi od poniedziałku do niedzieli. Zostało ${m.unit === 't' ? ((m.goal - m.cur) / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 }) + ' t' : (m.goal - m.cur) + ' ' + m.unit}.`)}>
-          <div className="ico" style={{ background: m.done ? '#123d25' : '#2a1407' }}>{m.done ? '✓' : m.icon}</div>
+          <div className="ico" style={{ background: m.done ? '#123d25' : 'var(--or-dim)' }}>{m.done ? '✓' : m.icon}</div>
           <div className="grow"><div className="t">{m.title}</div>
-            <div className="row" style={{ marginTop: 5 }}><div className="grow" style={{ height: 6, background: '#26262a', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: Math.min(100, m.cur / m.goal * 100) + '%', height: '100%', background: m.done ? 'var(--green)' : 'var(--or)' }} /></div><span className="tiny muted">{m.unit === 't' ? `${(Math.min(m.cur, m.goal) / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} / ${(m.goal / 1000).toLocaleString('pl-PL')} t` : `${Math.min(m.cur, m.goal).toLocaleString('pl-PL')} / ${m.goal.toLocaleString('pl-PL')}`}</span></div>
+            <div className="row" style={{ marginTop: 5 }}><div className="grow" style={{ height: 6, background: 'var(--track)', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: Math.min(100, m.cur / m.goal * 100) + '%', height: '100%', background: m.done ? 'var(--green)' : 'var(--or)' }} /></div><span className="tiny muted">{m.unit === 't' ? `${(Math.min(m.cur, m.goal) / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} / ${(m.goal / 1000).toLocaleString('pl-PL')} t` : `${Math.min(m.cur, m.goal).toLocaleString('pl-PL')} / ${m.goal.toLocaleString('pl-PL')}`}</span></div>
           </div>
           <b className={m.done ? 'green' : 'or'} style={{ fontSize: 12 }}>+{m.xp} XP</b>
         </div>
@@ -251,7 +251,7 @@ function ExtraSheet({ onClose, onPlan }: { onClose: () => void; onPlan: () => vo
   const list = EXTRAS.filter(x => (cat === 'all' || x.cat === cat) && x.title.toLowerCase().includes(q.toLowerCase()));
   return (
     <Sheet onClose={onClose} title="Dodaj zadanie jako zrobione">
-      <button className="card tight row small" style={{ width: '100%', borderColor: '#4a2a14' }} onClick={onPlan}><span>✎</span><span className="grow" style={{ textAlign: 'left' }}>Chcesz zmienić stałe zadania dnia? Zrób to w Profilu.</span><span>›</span></button>
+      <button className="card tight row small" style={{ width: '100%', borderColor: 'var(--or-line)' }} onClick={onPlan}><span>✎</span><span className="grow" style={{ textAlign: 'left' }}>Chcesz zmienić stałe zadania dnia? Zrób to w Profilu.</span><span>›</span></button>
       <input className="mt8" placeholder="Szukaj zadania" value={q} onChange={e => setQ(e.target.value)} />
       <div className="pills mt8">{EXTRA_CATS.map(([k, l]) => <button key={k} className={'pill' + (cat === k ? ' on' : '')} onClick={() => setCat(k)}>{l}</button>)}</div>
       <div className="row mt8"><input placeholder="Własne zadanie, np. Basen z dzieckiem" value={custom} onChange={e => setCustom(e.target.value)} /><button className="btn or" disabled={!custom.trim()} onClick={() => add(custom.trim(), '⭐', 'wlasne')}>＋</button></div>

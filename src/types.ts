@@ -26,6 +26,9 @@ export interface ExerciseLog {
 /** Pomysły treningowe: dodatki poza planem (src/data/ideas.ts). */
 export type IdeaId = 'core' | 'grip' | 'gripMini' | 'legs' | 'upper';
 
+/** Okoliczności treningu, do odznak i motywów. */
+export type DayTag = 'rain' | 'weak' | 'frost' | 'heat';
+
 export interface Workout {
   id: string;
   date: string;            // YYYY-MM-DD (lokalnie)
@@ -38,6 +41,7 @@ export interface Workout {
   finishedAt?: number;
   minutes?: number;
   notes?: string;
+  tags?: DayTag[];         // deszcz, słabszy dzień, mróz, upał
   exercises: ExerciseLog[];
   legacy?: boolean;        // przeniesione ze starej wersji
   hr?: WorkoutHr;          // tętno i kalorie z zegarka
@@ -136,6 +140,8 @@ export interface GameState {
   freezeUsedWeeks: string[];
   lastFreezeGrantMonth?: string;
   seenBadges: string[];
+  badgeRank?: Record<string, number>; // poziomy odznak, o których użytkownik już wie
+  themes?: string[];                  // odblokowane motywy, zostają na zawsze
 }
 
 export interface AppState {

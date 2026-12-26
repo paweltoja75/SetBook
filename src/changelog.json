@@ -1,5 +1,19 @@
 [
   {
+    "version": "3.26.0",
+    "date": "2026-12-26",
+    "title": "17 nowych motywów i odznaki z poziomami",
+    "changes": [
+      "17 pełnych motywów z własnym tłem, czcionką i kształtem kart: Krwawy, Woda, Deszczowy, Ponury, Głębia, Graffiti, Cyberpunk, Kosmos, Mroczny, Perłowa biel, Retro 80, Dżungla, Wulkan, Żelazo, Pergamin, Sakura i Hologram.",
+      "Każdy motyw odblokowujesz czymś innym, na przykład Krwawy mocnymi treningami, Woda piciem wody, Głębia medytacją, Kosmos krokami, a Mroczny snem. Raz zdobyty zostaje na zawsze. Zablokowany możesz przymierzyć na 12 sekund.",
+      "Motywy znajdziesz w Lidze i w Profilu. Przy każdym widać, ile jeszcze brakuje.",
+      "Odznaki mają teraz 7 poziomów: brąz, srebro, złoto, platyna, ametyst, diament i legenda. Po legendzie wiele z nich dalej zbiera gwiazdki.",
+      "86 odznak w 11 działach, w tym osobna dla każdej partii mięśni, sen, woda, kroki, głowa, dieta i nowe ukryte. Cała dotychczasowa historia już się liczy.",
+      "Po treningu możesz zaznaczyć: deszcz, słabszy dzień, mróz lub upał. Liczy się to do odznak i motywów. Starsze treningi oznaczysz przez „Popraw”.",
+      "Okno „Odblokowano” pokazuje nowe motywy i poziomy odznak. Nigdy nie wyskakuje w trakcie treningu."
+    ]
+  },
+  {
     "version": "3.25.0",
     "date": "2026-12-26",
     "title": "Więcej zegarków do podłączenia",

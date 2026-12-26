@@ -234,11 +234,11 @@ export function BarChart({ bars, height = 120, goal }: { bars: { label: string; 
       {bars.map((b, i) => {
         const h = b.value / max * (H - 30);
         return <g key={i}>
-          <rect x={5 + i * bw + bw * 0.18} y={H - 16 - h} width={bw * 0.64} height={Math.max(h, 2)} rx="4" style={{ fill: b.hi ? 'var(--or)' : '#3a3a40' }} />
+          <rect x={5 + i * bw + bw * 0.18} y={H - 16 - h} width={bw * 0.64} height={Math.max(h, 2)} rx="4" style={{ fill: b.hi ? 'var(--or)' : 'var(--track)' }} />
           <text x={5 + i * bw + bw / 2} y={H - 3} textAnchor="middle">{b.label}</text>
         </g>;
       })}
-      {goal ? <line x1="4" x2={W - 4} y1={H - 16 - goal / max * (H - 30)} y2={H - 16 - goal / max * (H - 30)} stroke="#f3e9dc" strokeDasharray="4 4" strokeWidth="1" opacity=".6" /> : null}
+      {goal ? <line x1="4" x2={W - 4} y1={H - 16 - goal / max * (H - 30)} y2={H - 16 - goal / max * (H - 30)} stroke="var(--cream)" strokeDasharray="4 4" strokeWidth="1" opacity=".6" /> : null}
     </svg>
   );
 }

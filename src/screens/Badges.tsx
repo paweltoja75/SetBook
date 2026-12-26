@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore, update, getExercise, todayStr } from '../store';
 import { computeGame, dni, workoutXp } from '../logic/game';
-import { THEMES, themeCtx, applyTheme } from '../logic/themes';
 import { haptic } from '../native';
 import { useOnRefresh } from '../ui/PullRefresh';
 import { WeekDots, streakHint } from '../ui/StreakWeek';
@@ -13,14 +12,11 @@ import { copyText, isNative } from '../native';
 import { Share } from '@capacitor/share';
 import type { FriendCard } from '../types';
 import { ExerciseHistory } from './Progress';
+import BadgeWall from './BadgeWall';
+import { ThemesRow } from './Themes';
 
 type Metric = 'weekXp' | 'xp' | 'weekSessions' | 'weekTonnage' | 'streak' | 'strength';
 const METRICS: [Metric, string][] = [['weekXp', 'XP tygodnia'], ['weekSessions', 'Treningi'], ['weekTonnage', 'Tonaż'], ['streak', 'Seria'], ['xp', 'XP łącznie'], ['strength', 'Siła']];
-
-function Shield({ done, tier }: { done: boolean; tier: number }) {
-  const c = !done ? '#2a2a2e' : tier === 3 ? '#e9b86f' : tier === 2 ? '#c9ced6' : '#d08a55';
-  return <svg viewBox="0 0 72 80"><path d="M36 3l30 11v24c0 20-13 32-30 39C19 70 6 58 6 38V14z" fill={done ? '#1f1712' : '#18181b'} stroke={c} strokeWidth="3" /></svg>;
-}
 
 export default function Badges() {
   const st = useStore(s => s);
@@ -29,10 +25,8 @@ export default function Badges() {
   const me = useMemo(() => myCard(st), [st]);
   const [metric, setMetric] = useState<Metric>('weekXp');
   const [adding, setAdding] = useState(false);
-  const [badge, setBadge] = useState<typeof g.badges[number] | null>(null);
   const [hist, setHist] = useState<string | null>(null);
   const [vs, setVs] = useState<FriendCard | null>(null);
-  const done = g.badges.filter(b => b.done).length;
 
   const table = [{ card: me, isMe: true }, ...st.friends.map(f => ({ card: f.card, isMe: false }))]
     .map(r => ({ ...r, stale: r.card.week !== me.week && ['weekXp', 'weekSessions', 'weekTonnage'].includes(metric) }))
@@ -66,7 +60,7 @@ export default function Badges() {
         <div className="pills mb12">{METRICS.map(([k, l]) => <button key={k} className={'pill' + (metric === k ? ' on' : '')} onClick={() => setMetric(k)}>{l}</button>)}</div>
         {table.map((r, i) => (
           <div key={r.card.id + i} className="li" style={r.isMe ? { borderColor: 'var(--or)' } : undefined} onClick={() => { if (!r.isMe) setVs(r.card); }}>
-            <div className="ico display" style={{ background: i === 0 ? '#3b2a14' : '#202024', color: i === 0 ? '#e9b86f' : 'var(--muted)', fontSize: 16 }}>{i === 0 ? '👑' : i + 1}</div>
+            <div className="ico display" style={{ background: i === 0 ? '#3b2a14' : 'var(--card2)', color: i === 0 ? '#e9b86f' : 'var(--muted)', fontSize: 16 }}>{i === 0 ? '👑' : i + 1}</div>
             <div className="grow"><div className="t">{r.card.name}{r.isMe && <span className="badge-mini">Ty</span>}</div><div className="s">LV {r.card.level} · {r.card.cls} · {r.isMe ? 'teraz' : 'kod z ' + new Date(r.card.at).toLocaleDateString('pl-PL')}{r.stale ? ' · stary tydzień' : ''}</div></div>
             <b className="display" style={{ fontSize: 18 }}>{show(r.card, metric, r.stale)}</b>
             {!r.isMe && <span className="muted">›</span>}
@@ -82,7 +76,7 @@ export default function Badges() {
         {strength.rows.map(r => (
           <div key={r.id} className="mt12 tap-row" onClick={() => setHist(r.id === 'pullup' ? 'pullup' : r.id)}>
             <div className="between small"><b>{r.name}</b><span>{r.value ? fmt(r.value) + ' ' + r.unit : '–'} · <span className="or">{r.level}</span></span></div>
-            <div className="row" style={{ gap: 3, marginTop: 5 }}>{LEVELS.map((l, i) => <div key={l} style={{ flex: 1, height: 6, borderRadius: 2, background: i <= r.levelIdx ? 'var(--or)' : '#2c2c30' }} />)}</div>
+            <div className="row" style={{ gap: 3, marginTop: 5 }}>{LEVELS.map((l, i) => <div key={l} style={{ flex: 1, height: 6, borderRadius: 2, background: i <= r.levelIdx ? 'var(--or)' : 'var(--track)' }} />)}</div>
             <div className="tiny muted mt8">{r.next ? `${r.next.level}: ${fmt(r.next.need)} ${r.unit}${r.unit === 'kg' ? ' (1RM)' : ''}` : 'Poziom elity!'}</div>
           </div>
         ))}
@@ -94,18 +88,7 @@ export default function Badges() {
       <div className="sec-title">Sezon: {g.season.label}</div>
       <SeasonCard />
 
-      <div className="seg"><span className="sec-title" style={{ margin: 0 }}>Odznaki</span><span className="chip ml-auto">{done}/{g.badges.length}</span></div>
-      <div className="badges">
-        {g.badges.map(b => {
-          const hide = b.badge.hidden && !b.done;
-          return <div key={b.badge.id} className={'bdg' + (b.done ? '' : ' lock')} onClick={() => setBadge(b)}>
-            <div className="shield"><Shield done={b.done} tier={b.badge.tier} /><span>{hide ? '❔' : b.badge.icon}</span></div>
-            {hide ? 'Ukryta' : b.badge.name}
-            {!b.done && !hide && <div className="pb"><i style={{ width: Math.min(100, b.cur / Math.max(1, b.max) * 100) + '%' }} /></div>}
-          </div>;
-        })}
-      </div>
-
+      <BadgeWall badges={g.badges} />
 
       {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
       {vs && <Sheet onClose={() => setVs(null)} title={'Ty vs ' + vs.name}>
@@ -116,12 +99,6 @@ export default function Badges() {
         <button className="btn ghost block mt16 muted" onClick={() => { update(s => { s.friends = s.friends.filter(f => f.card.id !== vs.id); }); setVs(null); toast('Usunięto z ligi'); }}>Usuń z ligi</button>
       </Sheet>}
       {adding && <AddFriend onClose={() => setAdding(false)} myId={me.id} />}
-      {badge && <Sheet onClose={() => setBadge(null)}>
-        <div className="center"><div style={{ fontSize: 54 }}>{badge.badge.hidden && !badge.done ? '❔' : badge.badge.icon}</div>
-          <div className="display h2">{badge.badge.hidden && !badge.done ? 'Ukryta odznaka' : badge.badge.name}</div>
-          <p className="muted">{badge.badge.hidden && !badge.done ? 'Odkryjesz ją przypadkiem 😉' : badge.badge.desc}</p>
-          <div className="chip or">{badge.done ? 'ZDOBYTA ✓' : `${Math.min(badge.cur, badge.max)} / ${badge.max}`}</div></div>
-      </Sheet>}
     </>
   );
 }
@@ -206,13 +183,11 @@ function SeasonCard() {
   const month = todayStr().slice(0, 7);
   const joined = st.settings.pledgeMonth === month;
   const [pledge, setPledge] = useState<boolean[] | null>(null);
-  const [themes, setThemes] = useState(false);
   const next = TIERS.find(t => t[0] > g.season.xp);
   const curT = [...TIERS].reverse().find(t => g.season.xp >= t[0])!;
   const pct = next ? (g.season.xp - curT[0]) / (next[0] - curT[0]) * 100 : 100;
   const dim = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
   const daily = Array.from({ length: dim }, (_, i) => { const d = month + '-' + String(i + 1).padStart(2, '0'); return g.facts.filter(f => f.workout.date === d).reduce((a, f) => a + workoutXp(f), 0); });
-  const ctx = themeCtx(st);
   return (
     <>
       <div className="panel">
@@ -222,27 +197,18 @@ function SeasonCard() {
           <button className="btn or block big" onClick={() => setPledge([false, false, false])}>Dołącz do sezonu</button>
         </> : <>
           <div className="small mt8">{g.season.xp} XP · {g.season.sessions} / {g.season.goal} treningów</div>
-          <div style={{ height: 8, background: '#26262a', borderRadius: 4, marginTop: 8 }}><div style={{ height: 8, borderRadius: 4, background: 'var(--or)', width: pct + '%' }} /></div>
+          <div style={{ height: 8, background: 'var(--track)', borderRadius: 4, marginTop: 8 }}><div style={{ height: 8, borderRadius: 4, background: 'var(--or)', width: pct + '%' }} /></div>
           <div className="between tiny muted mt8"><span>{curT[1]}</span><span>{next ? `${next[0] - g.season.xp} XP do ligi ${next[1]}` : 'Najwyższa liga!'}</span></div>
           <div className="tiny muted mt12">XP DZIENNIE W SEZONIE</div>
-          <div className="xp-days">{daily.map((v, i) => <i key={i} style={{ height: Math.max(3, Math.min(40, v / 8)) + 'px', background: v ? 'var(--or)' : '#2a2a2e' }} />)}</div>
+          <div className="xp-days">{daily.map((v, i) => <i key={i} style={{ height: Math.max(3, Math.min(40, v / 8)) + 'px', background: v ? 'var(--or)' : 'var(--track)' }} />)}</div>
         </>}
         <div className="tiny muted mt8">Progi: Srebro 800 XP, Złoto 1800, Platyna 3200, Diament 5000.</div>
       </div>
-      <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setThemes(true)}>
-        <span style={{ fontSize: 24 }}>🎨</span><span className="grow"><b>Nagrody: motywy aplikacji</b><br /><span className="tiny muted">{THEMES.filter(t => t.unlocked(ctx)).length} z {THEMES.length} odblokowanych · każda liga daje nowy kolor</span></span><span className="or">›</span>
-      </button>
+      <ThemesRow />
       {pledge && <Sheet title="Przysięga gracza" onClose={() => setPledge(null)}>
         <p className="small muted">Zanim dołączysz do sezonu {g.season.label}:</p>
         {PLEDGE.map((t, i) => <button key={i} className={'opt row mt8' + (pledge[i] ? ' on' : '')} style={{ width: '100%' }} onClick={() => setPledge(pledge.map((x, k) => k === i ? !x : x))}><span style={{ width: 22 }}>{pledge[i] ? '☑' : '☐'}</span><span className="small" style={{ textAlign: 'left' }}>{t}</span></button>)}
         <button className="btn or block big mt12" disabled={!pledge.every(Boolean)} onClick={() => { update(s => { s.settings.pledgeMonth = month; }); haptic('success'); setPledge(null); toast(`Jesteś w sezonie! Startujesz w lidze ${g.season.tier}.`, 3500); }}>{pledge.every(Boolean) ? 'Dołączam' : 'Zaznacz wszystkie 3'}</button>
-      </Sheet>}
-      {themes && <Sheet title="Motywy aplikacji" onClose={() => setThemes(false)}>
-        <p className="small muted">Motyw zmienia kolor akcentu. Odblokowujesz go ligą w sezonie albo poziomem i zostaje na zawsze.</p>
-        <div className="theme-grid">{THEMES.map(t => { const ok = t.unlocked(ctx), on = (st.settings.theme || 'classic') === t.id; return (
-          <button key={t.id} className={'theme-card' + (on ? ' on' : '') + (ok ? '' : ' locked')} onClick={() => { if (!ok) { toast('🔒 Odblokujesz: ' + t.how); return; } update(s => { s.settings.theme = t.id; }); applyTheme(t.id); }}>
-            <div className="sw" style={{ background: `linear-gradient(135deg, ${t.color}, #111)` }} /><b className="small">{ok ? '' : '🔒 '}{t.name}</b><div className="tiny muted">{on ? 'używany' : t.how}</div>
-          </button>); })}</div>
       </Sheet>}
     </>
   );

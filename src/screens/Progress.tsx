@@ -70,7 +70,7 @@ export default function Progress() {
     <>
       <div className="topbar"><h1 className="h2 display">Progres</h1></div>
 
-      <button className="card row" style={{ width: '100%', textAlign: 'left', borderColor: '#4a2a14' }} onClick={() => setInsights(true)}>
+      <button className="card row" style={{ width: '100%', textAlign: 'left', borderColor: 'var(--or-line)' }} onClick={() => setInsights(true)}>
         <span style={{ fontSize: 28 }}>📊</span><span className="grow"><b>Analiza</b><br /><span className="tiny muted">Czas, zadania z tygodnia, droga 66 dni</span></span><span className="or">›</span>
       </button>
       {insights && <Insights onClose={() => setInsights(false)} />}
@@ -121,7 +121,7 @@ export default function Progress() {
       <div className="sec-title">Partie mięśniowe w tym tygodniu</div>
       <div className="card">
         <div className="tiny muted mb8">Serie robocze na partię (cel 10–20 na tydzień) i regeneracja. Dotknij partii, żeby zobaczyć ćwiczenia i kiedy ją trenowałeś.</div>
-        {muscles.map(m => { const v = Math.round(vol[m] || 0); const r = rec[m]; const c = r >= 85 ? 'var(--green)' : r >= 55 ? '#e0b000' : 'var(--red)'; return <div key={m} className="row small tap-row" style={{ padding: '5px 0' }} onClick={() => setMuscle(m)}><span style={{ width: 96 }}>{MUSCLE_LABEL[m]}</span><div className="grow" style={{ height: 8, background: '#26262a', borderRadius: 4, overflow: 'hidden' }}><div style={{ width: Math.min(100, v / 20 * 100) + '%', height: '100%', background: v >= 10 ? 'var(--green)' : 'var(--or)' }} /></div><b style={{ width: 24, textAlign: 'right' }}>{v}</b><span style={{ width: 42, textAlign: 'right', color: c, fontWeight: 800 }}>{r}%</span></div>; })}
+        {muscles.map(m => { const v = Math.round(vol[m] || 0); const r = rec[m]; const c = r >= 85 ? 'var(--green)' : r >= 55 ? '#e0b000' : 'var(--red)'; return <div key={m} className="row small tap-row" style={{ padding: '5px 0' }} onClick={() => setMuscle(m)}><span style={{ width: 96 }}>{MUSCLE_LABEL[m]}</span><div className="grow" style={{ height: 8, background: 'var(--track)', borderRadius: 4, overflow: 'hidden' }}><div style={{ width: Math.min(100, v / 20 * 100) + '%', height: '100%', background: v >= 10 ? 'var(--green)' : 'var(--or)' }} /></div><b style={{ width: 24, textAlign: 'right' }}>{v}</b><span style={{ width: 42, textAlign: 'right', color: c, fontWeight: 800 }}>{r}%</span></div>; })}
         <div className="tiny muted mt8">Liczba = serie w tym tygodniu · % = regeneracja (zielony: gotowa do treningu).</div>
       </div>
 
@@ -158,7 +158,7 @@ export default function Progress() {
       <div className="sec-title" id="p-hist">Historia treningów</div>
       {ws.slice(0, 60).map(w => (
         <div key={w.id} className="li" onClick={() => setOpen(w)}>
-          <div className="ico" style={{ background: '#2a1407', fontSize: 13, fontWeight: 900, color: 'var(--or2)' }}>{parseDate(w.date).getDate()}<br /></div>
+          <div className="ico" style={{ background: 'var(--or-dim)', fontSize: 13, fontWeight: 900, color: 'var(--or2)' }}>{parseDate(w.date).getDate()}<br /></div>
           <div className="grow"><div className="t">{w.name}</div><div className="s">{short(w.date)} · {w.exercises.length} ćw. · {workoutTonnage(w, st) > 0 ? fmtTon(workoutTonnage(w, st)) : w.exercises.reduce((n, e) => n + e.sets.filter(x => x.done).reduce((r, x) => r + (x.reps || 0), 0), 0) + ' powt.'}{w.minutes ? ' · ' + fmtMin(w.minutes) : ''}{w.hr?.avg ? ' · ❤️ ' + w.hr.avg : ''}</div></div>
         </div>
       ))}

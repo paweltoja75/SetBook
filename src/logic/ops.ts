@@ -19,7 +19,7 @@ export function startWorkout(planId: string | undefined, day: PlanDay | undefine
     // „Słabszy dzień” (pomysł z NeuroMove): tylko obowiązkowe ćwiczenia i o jedną serię mniej
     const exs = (day ? applyBudget(day.exercises, light ? 60 : minutes) : []).map(e => light ? { ...e, sets: Math.max(2, e.sets - 1) } : e);
     const w: Workout = {
-      id, date: todayStr(), name: day ? day.name + (light ? ' (lżej)' : '') : 'Wolny trening', planId, dayId: idea ? undefined : day?.id, idea: idea?.id, ...(variant ? { variant } : {}),
+      id, date: todayStr(), name: day ? day.name + (light ? ' (lżej)' : '') : 'Wolny trening', planId, dayId: idea ? undefined : day?.id, idea: idea?.id, ...(variant ? { variant } : {}), ...(light ? { tags: ['weak' as const] } : {}),
       startedAt: Date.now(), exercises: exs.map(makeLog)
     };
     if (idea?.pair) {
@@ -125,6 +125,8 @@ export function importText(text: string): { ok: boolean; msg: string } {
     merged.meals = [...(merged.meals || []), ...(cur.meals || []).filter(m => !mids.has(m.id))];
     const tipIds = new Set((merged.experts?.saved || []).map(t => t.id));
     if (cur.experts) merged.experts = { ...cur.experts, ...merged.experts, saved: [...(merged.experts?.saved || []), ...cur.experts.saved.filter(t => !tipIds.has(t.id))], no: merged.experts?.no || cur.experts.no };
+    // Odblokowane motywy nie giną przy wczytaniu starszej kopii.
+    if (cur.game.themes || merged.game.themes) merged.game = { ...merged.game, themes: Array.from(new Set([...(merged.game.themes || []), ...(cur.game.themes || [])])) };
     if (cur.settings.geminiKey) merged.settings.geminiKey = cur.settings.geminiKey;
     merged.onboarded = true;
     migrateCreatine(merged);

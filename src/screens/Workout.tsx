@@ -13,6 +13,8 @@ import { computeGame, workoutXp } from '../logic/game';
 import { I, MUSCLE_GRAD, Sheet, Stepper, toast } from '../ui/common';
 import { NEXT_TYPE, SetFields, SetHeader, TYPE_NAME, weightStep } from '../ui/SetFields';
 import { cancelNotifications, haptic, N_REST, notifyOngoing, notifyRestAt, playRestEnd } from '../native';
+import DayTags from '../ui/DayTags';
+import { BadgeLine } from '../ui/Badge';
 import Picker from './Picker';
 import Stickman, { ExThumb } from '../ui/Stickman';
 import { syncWorkoutHr } from '../App';
@@ -355,7 +357,10 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
   const xp = facts ? workoutXp(facts) : 0;
   const before = useMemo(() => computeGame({ ...st, workouts: st.workouts.filter(x => x.id !== workout.id) }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const lvlUp = g.level > before.level;
-  const newBadges = g.badges.filter(b => b.done && !before.badges.find(x => x.badge.id === b.badge.id)?.done);
+  const newBadges = g.badges.filter((b, i) => b.rank > before.badges[i].rank);
+  const tags = st.workouts.find(w => w.id === workout.id)?.tags;
+  // Te odznaki użytkownik właśnie zobaczył, więc okno „Odblokowano” ich nie powtórzy.
+  const close = () => { update(s => { s.game.badgeRank = { ...(s.game.badgeRank || Object.fromEntries(before.badges.map(b => [b.badge.id, b.rank]))), ...Object.fromEntries(newBadges.map(b => [b.badge.id, b.rank])) }; }); onClose(); };
   const sets = workout.exercises.reduce((n, e) => n + e.sets.filter(s => s.type !== 'warmup').length, 0);
   const mins = st.workouts.find(w => w.id === workout.id)?.minutes ?? workout.minutes ?? 0;
   const [dur, setDur] = useState(false);
@@ -376,17 +381,19 @@ export function Summary({ workout, onClose }: { workout: Workout; onClose: () =>
           <button className="btn block mt8 small" onClick={() => setDur(true)}>⏱ Ustaw czas z zegarka</button>
           <div className="small muted">🔥 Seria: {g.streak.current} {g.streak.current === 1 ? "dzień" : "dni"} w planie · w tym tygodniu {g.streak.thisWeek}/{g.streak.target}</div>
         </div>
+        <div className="sec-title">Jaki to był dzień?</div>
+        <DayTags value={tags} onChange={v => update(s => { const w = s.workouts.find(x => x.id === workout.id); if (w) w.tags = v; })} />
         {facts && facts.prs.length > 0 && <>
           <div className="sec-title">🏆 Nowe rekordy</div>
           {facts.prs.map(p => { const x = getExercise(p.exerciseId); return <div key={p.to.id} className="li"><div className="grow"><div className="t">{x.name}</div><div className="s">{recordLabel(x, p.from)} → <b className="or">{recordLabel(x, p.to)}</b></div></div></div>; })}
         </>}
         {newBadges.length > 0 && <>
-          <div className="sec-title">Nowe odznaki</div>
-          {newBadges.map(b => <div key={b.badge.id} className="li pop"><div className="ico" style={{ background: '#3a1b0b' }}>{b.badge.icon}</div><div><div className="t">{b.badge.name}</div><div className="s">{b.badge.desc}</div></div></div>)}
+          <div className="sec-title">Odznaki: nowy poziom</div>
+          {newBadges.map(b => <BadgeLine key={b.badge.id} b={b} />)}
         </>}
         <div className="sec-title">Co zrobiłeś</div>
         {workout.exercises.map(e => { const x = getExercise(e.exerciseId); return <div key={e.id} className="li"><ExThumb ex={x} /><div className="grow"><div className="t">{x.name}</div><div className="s">{e.sets.map(s => taggedSetLabel(x, s)).join(' · ')}</div></div></div>; })}
-        <button className="btn or block big mt16" onClick={onClose}>Super, dalej!</button>
+        <button className="btn or block big mt16" onClick={close}>Super, dalej!</button>
       </div>
     </div>
   );
