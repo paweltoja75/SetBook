@@ -13,6 +13,7 @@ import { HEALTH_PERMS_V, healthAvailable, healthConnect, healthOpenSettings } fr
 import { testWatch } from '../logic/water';
 import { HealthScreen } from './Health';
 import { syncHealth } from '../App';
+import { useOnRefresh } from '../ui/PullRefresh';
 import { I, Logo, NumInput, Sheet, Stepper, Toggle, toast } from '../ui/common';
 import { PlatesSheet } from './Workout';
 
@@ -152,6 +153,7 @@ function UpdateRow() {
   // Nowsza wersja znana z cichego sprawdzenia pokazuje się od razu, bez klikania.
   useEffect(() => { checkUpdate().then(u => { if (u && isNewer(u)) setSt(cur => cur ?? { kind: 'new', info: u }); }); }, []);
   const refresh = async () => { setBusy(true); try { setSt(await refreshUpdate()); } finally { setBusy(false); } };
+  useOnRefresh(() => { checkUpdate().then(u => { if (u) setSt(isNewer(u) ? { kind: 'new', info: u } : { kind: 'current', at: u.at }); }); });
   const isNew = st?.kind === 'new';
   const msg = busy ? 'Sprawdzam…'
     : !st ? 'Dotknij „Odśwież”, aby sprawdzić, czy jest nowa wersja.'

@@ -10,6 +10,7 @@ import { applyBudget, estimateMinutes, fmtTon, nextDay, recoveryMap } from '../l
 import { startWorkout } from '../logic/ops';
 import { Art, Emblem, I, NumInput, Segs, Sheet, toast } from '../ui/common';
 import { haptic } from '../native';
+import { useOnRefresh } from '../ui/PullRefresh';
 import { syncHealth, type Tab } from '../App';
 import { ExerciseHistory } from './Progress';
 import { DietSection, DietScreen } from './Diet';
@@ -52,6 +53,7 @@ export default function Today({ go }: { go: (t: Tab) => void }) {
     document.addEventListener('visibilitychange', check);
     return () => document.removeEventListener('visibilitychange', check);
   }, []);
+  useOnRefresh(() => { checkUpdate().then(setUpd); });
   const missions = useMemo(() => missionProgress(st, weekKey(new Date()), g.prsByWorkout), [st, g]);
   const today = todayStr();
   const log = st.questLog[today] || {};
