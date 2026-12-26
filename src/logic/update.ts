@@ -1,8 +1,13 @@
+import { CapacitorHttp } from '@capacitor/core';
+import { isNative } from '../native';
+
 // Sprawdzanie aktualizacji (pomysł z CycleMetric): czyta publiczne wydanie „gainform-latest” z GitHuba,
 // bez klucza, w tle najwyżej raz na godzinę (co 10 min, gdy nowsza czeka na instalację), i porównuje numer buildu z zainstalowanym.
-const API = 'https://api.github.com/repos/paweltoja75/SetBook/releases/tags/gainform-latest';
-const RUNS = 'https://api.github.com/repos/paweltoja75/SetBook/actions/workflows/build-apk.yml/runs?branch=main&per_page=1';
-export const APK_URL = 'https://github.com/paweltoja75/SetBook/releases/download/gainform-latest/GainForm.apk';
+const API = 'https://api.github.com/repos/paweltoja75/GainForm/releases/tags/gainform-latest';
+const RUNS = 'https://api.github.com/repos/paweltoja75/GainForm/actions/workflows/build-apk.yml/runs?branch=main&per_page=1';
+const FILES = 'https://github.com/paweltoja75/GainForm/releases/download/gainform-latest/';
+export const APK_URL = FILES + 'GainForm.apk';
+const VERSION_URL = FILES + 'version.json';
 const KEY = 'gainform_update';
 const EVERY = 3600e3, EVERY_WAITING = 10 * 60e3;
 
@@ -32,9 +37,27 @@ async function getJson(url: string): Promise<unknown> {
   } finally { clearTimeout(t); }
 }
 
+/** Mały plik obok APK. API GitHuba ma limit 60 zapytań na godzinę na adres IP, wspólny w sieci komórkowej; pliki wydania go nie mają. Przeglądarka blokuje ten adres (CORS), więc tylko w telefonie. */
+async function fetchVersionFile(): Promise<UpdateInfo | null> {
+  if (!isNative()) return null;
+  try {
+    const res = await CapacitorHttp.get({ url: VERSION_URL + '?t=' + Date.now(), connectTimeout: 10000, readTimeout: 10000 });
+    return res.status === 200 ? parseVersionFile(res.data) : null;
+  } catch { return null; }
+}
+
+/** GitHub wysyła plik bez typu JSON, więc wtyczka może oddać tekst. */
+export function parseVersionFile(data: unknown): UpdateInfo | null {
+  try {
+    const j = (typeof data === 'string' ? JSON.parse(data) : data) as { build?: unknown; version?: unknown } | null;
+    const build = Number(j?.build);
+    return build > 0 ? { build, version: String(j?.version ?? ''), at: Date.now() } : null;
+  } catch { return null; }
+}
+
 async function fetchRelease(): Promise<UpdateInfo | null> {
   try {
-    const u = parseRelease(await getJson(API));
+    const u = await fetchVersionFile() ?? parseRelease(await getJson(API));
     if (u) localStorage.setItem(KEY, JSON.stringify(u));
     return u;
   } catch { return null; }
