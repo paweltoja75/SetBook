@@ -13,6 +13,9 @@ import { adaptToHome } from '../logic/home';
 import { IdeasSheet } from './Ideas';
 import { ExerciseHistory } from './Progress';
 
+/** Plany, które już są domowe albo oszczędzają bolące miejsce. Podmiana ćwiczeń (np. suwnicy na przysiad z plecakiem) popsułaby ich sens. */
+const NO_HOME_VERSION = /^preset_(home|pain|easy|bands|bar_only)/;
+
 export default function Plans() {
   const plans = useStore(s => s.plans);
   const activeId = useStore(s => s.activePlanId);
@@ -38,11 +41,16 @@ export default function Plans() {
   const own = plans.filter(p => !p.preset || inUse(p)).sort((a, b) => Number(inUse(b)) - Number(inUse(a)));
   const presets = plans.filter(p => p.preset && !inUse(p));
   const grouped = new Set(PRESET_GROUPS.flatMap(g => g.ids));
-  const groups = [...PRESET_GROUPS.map(g => ({ name: g.name, list: g.ids.map(id => presets.find(p => p.id === id)).filter((p): p is Plan => !!p) })),
-    { name: 'Pozostałe', list: presets.filter(p => !grouped.has(p.id)) }].filter(g => g.list.length);
+  const groups = [...PRESET_GROUPS.map(g => ({ name: g.name, note: g.note, list: g.ids.map(id => presets.find(p => p.id === id)).filter((p): p is Plan => !!p) })),
+    { name: 'Pozostałe', note: undefined, list: presets.filter(p => !grouped.has(p.id)) }].filter(g => g.list.length);
 
   const newPlan = () => setEdit({ id: 'plan_' + uid(), name: 'Mój plan', days: [{ id: 'D1', name: 'Dzień 1', exercises: [] }] });
   const copy = (p: Plan) => setEdit({ ...structuredClone(p), id: 'plan_' + uid(), name: p.name + ' (moja wersja)', preset: false });
+
+  const slotRow = (p: Plan) => {
+    const on = p.id === (slot === 'gym' ? activeId : homeId);
+    return <button key={p.id} className="li" style={{ width: '100%', textAlign: 'left', ...(on ? { borderColor: 'var(--or)' } : {}) }} onClick={() => pickSlot(p.id)}><div className="grow"><div className="t">{p.name}{on ? ' ✓' : ''}</div><div className="s">{p.days.map(d => d.name).join(' · ')}</div></div></button>;
+  };
 
   const card = (p: Plan) => (
     <div key={p.id} className="card" style={p.id === activeId ? { borderColor: 'var(--or)' } : undefined}>
@@ -57,7 +65,7 @@ export default function Plans() {
         {p.id !== activeId && (p.id === homeId
           ? <button className="btn" onClick={() => { update(s => { s.settings.homePlanId = undefined; }); toast('Usunięto plan domowy z ekranu Dziś'); }}>🏠 Zdejmij z Dziś</button>
           : <button className="btn" onClick={() => { update(s => { s.settings.homePlanId = p.id; }); toast('🏠 Główny plan domowy: ' + p.name + '. Jego dni są na ekranie Dziś obok siłowni.'); }}>🏠 Główny dom</button>)}
-        {p.id !== 'preset_home_ab' && !p.name.endsWith(' (dom)') && <button className="btn" onClick={() => {
+        {!NO_HOME_VERSION.test(p.id) && !p.name.endsWith(' (dom)') && <button className="btn" onClick={() => {
           const { plan, swapped } = adaptToHome(p, 'plan_' + uid());
           update(s => { s.plans.push(plan); s.settings.homePlanId = plan.id; });
           toast(`🏠 Utworzono „${plan.name}”: ${swapped} ćwiczeń podmienionych na domowe. Jest na ekranie Dziś; możesz go edytować.`, 5000);
@@ -83,10 +91,8 @@ export default function Plans() {
         <div className="tiny muted mt8">Na ekranie Dziś wybierasz wtedy dzień z obu planów, np. Trening A, Trening B, 🏠 Dom A, 🏠 Dom B. ★ to podpowiedź, który dzień teraz. „🏠 Dopasuj do domu” przy planie robi jego domową wersję pod Twój sprzęt.</div>
       </div>
       {slot && <Sheet onClose={() => setSlot(null)} title={slot === 'gym' ? '🏋️ Główny plan · siłownia' : '🏠 Główny plan · dom'}>
-        {plans.filter(p => slot === 'gym' || p.id !== activeId).map(p => {
-          const on = slot === 'gym' ? p.id === activeId : p.id === homeId;
-          return <button key={p.id} className="li" style={{ width: '100%', textAlign: 'left', ...(on ? { borderColor: 'var(--or)' } : {}) }} onClick={() => pickSlot(p.id)}><div className="grow"><div className="t">{p.name}{on ? ' ✓' : ''}</div><div className="s">{p.days.map(d => d.name).join(' · ')}</div></div></button>;
-        })}
+        {own.filter(p => slot === 'gym' || p.id !== activeId).map(slotRow)}
+        {groups.map(g => <details key={g.name} className="plan-group"><summary><b>{g.name}</b><span className="muted small">{g.list.length}</span></summary>{g.list.map(slotRow)}</details>)}
         {slot === 'home' && homeP && <button className="btn block mt8" onClick={() => pickSlot(undefined)}>Bez planu domowego</button>}
       </Sheet>}
       <button className="btn block" onClick={() => setIdeas(true)}>💡 Pomysły treningowe: nogi, góra, core, chwyt</button>
@@ -95,7 +101,7 @@ export default function Plans() {
       {own.length ? own.map(card) : <div className="card muted small">Nie masz jeszcze własnego planu. Stwórz go od zera albo skopiuj gotowy i zmień pod siebie.</div>}
       <div className="sec-title">Gotowe programy</div>
       <div className="small muted mb8">Każdy dzień możesz zrobić jednorazowo („Zrób teraz”) bez zmiany swojego planu. Program możesz też skopiować i zmienić po swojemu.</div>
-      {groups.map(g => <details key={g.name} className="plan-group"><summary><b>{g.name}</b><span className="muted small">{g.list.length}</span></summary>{g.list.map(card)}</details>)}
+      {groups.map(g => <details key={g.name} className="plan-group"><summary><b>{g.name}</b><span className="muted small">{g.list.length}</span></summary>{g.note && <div className="card tight small">{g.note}</div>}{g.list.map(card)}</details>)}
       <div className="sec-title">Baza ćwiczeń</div>
       <button className="btn block" onClick={() => setBrowse(true)}>{I.search} Przeglądaj {EXERCISES.length} ćwiczeń i swoje wyniki</button>
       {edit && <PlanEditor plan={edit} onClose={() => setEdit(null)} />}

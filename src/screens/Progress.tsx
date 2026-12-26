@@ -9,6 +9,7 @@ import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } 
 import { computeGame, weekKey, mondayOf } from '../logic/game';
 import { bestSets, exerciseHistory, fmt, fmtTon, isFailed, isScored, recordLabel, recordsLabel, recoveryMap, strengthKg, strengthSeries, taggedSetLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
 import { bwLine, type Lane } from '../logic/strength';
+import { howTo } from '../data/exerciseHow';
 import { MUSCLE_LABEL, equipLabel, type Muscle } from '../data/exercises';
 import { BarChart, LineChart, NumInput, Sheet, toast } from '../ui/common';
 import { deleteWorkout } from '../logic/ops';
@@ -218,8 +219,10 @@ export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => vo
     <Sheet onClose={onClose} title={ex.name}>
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div className="ico stk" style={{ width: 110, height: 110, flexShrink: 0 }}><Stickman ex={ex} size={110} thick /></div>
-        <div className="grow small"><div className="muted">{[ex.muscle, ...ex.secondary].map(m => MUSCLE_LABEL[m]).join(', ')}<br />{equipLabel(ex)}</div>{bwLine(ex, st.profile.weight) && <div className="mt8 muted">{bwLine(ex, st.profile.weight)}</div>}{ex.tip && <div className="mt8">💡 {ex.tip}</div>}</div>
+        <div className="grow small"><div className="muted">{[ex.muscle, ...ex.secondary].map(m => MUSCLE_LABEL[m]).join(', ')}<br />{equipLabel(ex)}</div>{bwLine(ex, st.profile.weight) && <div className="mt8 muted">{bwLine(ex, st.profile.weight)}</div>}</div>
       </div>
+      {howTo(ex.id) && <div className="mt12"><b className="small">Jak to zrobić</b><p style={{ margin: '4px 0 0' }}>{howTo(ex.id)}</p></div>}
+      {ex.tip && <div className="mt8 small">💡 {ex.tip}</div>}
       <div className="stats3 mt12">
         <div><b>{recordsLabel(ex, best)}</b><small>rekord</small></div>
         <div><b>{best1 ? fmt(best1) : '–'}</b><small>szac. 1RM</small></div>

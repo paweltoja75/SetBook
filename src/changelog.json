@@ -1,5 +1,17 @@
 [
   {
+    "version": "3.22.0",
+    "date": "2026-12-26",
+    "title": "Dom bez sprzętu, opisy ćwiczeń i plany, gdy coś boli",
+    "changes": [
+      "Każde z 727 ćwiczeń ma krótki opis „Jak to zrobić”. Zobaczysz go w Planach, w treningu pod „Technika” i przy wyborze ćwiczenia pod ikoną „i”.",
+      "„Dom bez sprzętu” to teraz 3 treningi wyłącznie z masą ciała: bez drążka, krzesła i gum.",
+      "Plany → Gotowe programy → „Na to, co masz”: nowe programy na same gumy, sam drążek, sam kettlebell oraz sztangę ze stojakiem.",
+      "Plany → Gotowe programy → „Gdy coś boli”: 11 programów na kolana, biodra, lędźwie, barki, łokcie, nadgarstki, szyję i kostki, na wyłączoną rękę lub nogę i na spokojny start.",
+      "Doszło 15 łagodnych ćwiczeń, np. unoszenie prostej nogi, koci grzbiet czy cofanie brody."
+    ]
+  },
+  {
     "version": "3.21.0",
     "date": "2026-12-26",
     "title": "Wielka baza ćwiczeń i warianty treningów",

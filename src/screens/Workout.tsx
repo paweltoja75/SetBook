@@ -6,6 +6,7 @@ import { MUSCLE_LABEL, equipLabel, type Exercise } from '../data/exercises';
 import { addSet, discardWorkout, editWorkout, finishWorkout, lastSets, makeLog } from '../logic/ops';
 import { bestSets, checkSet, fmt, fmtTon, isFailed, maxAttempt, personalBest, platesFor, previousSet, recordLabel, recordsLabel, SET_LETTER, setScore, suggest, taggedSetLabel, warmupSets, workoutTonnage, type Suggestion } from '../logic/training';
 import { bwLine, canAddLoad, laneOf } from '../logic/strength';
+import { howTo } from '../data/exerciseHow';
 import { link, partnerOf, supersetsAllowed, supersetStep, unlink } from '../logic/superset';
 import { getIdea, ideaDay } from '../data/ideas';
 import { computeGame, workoutXp } from '../logic/game';
@@ -154,7 +155,8 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
         <div className="center" style={{ background: '#101012', borderRadius: 16, padding: 8, marginBottom: 10 }}><div style={{ display: 'inline-block' }}><Stickman ex={ex} size={200} /></div></div>
         <p className="muted">{MUSCLE_LABEL[ex.muscle]}{ex.secondary.length ? ' + ' + ex.secondary.map(m => MUSCLE_LABEL[m]).join(', ') : ''} · {equipLabel(ex)}</p>
         {bwLine(ex, getState().profile.weight) && <p className="small muted">{bwLine(ex, getState().profile.weight)}</p>}
-        <p>{ex.tip || 'Kontrolowany ruch, pełny zakres, stabilny tułów. Ostatnie powtórzenie ma być trudne, ale technicznie czyste.'}</p>
+        {howTo(ex.id) && <p>{howTo(ex.id)}</p>}
+        {ex.tip ? <p className="small">💡 {ex.tip}</p> : !howTo(ex.id) && <p>Kontrolowany ruch, pełny zakres, stabilny tułów. Ostatnie powtórzenie ma być trudne, ale technicznie czyste.</p>}
       </Sheet>}
     </div>
   );

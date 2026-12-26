@@ -248,6 +248,7 @@ Object.assign(PATTERNS, {
 export function patternFor(ex: Exercise): string {
   const id = ex.id;
   const r: [RegExp, string][] = [
+    [/knee_ext/, 'legExt'], [/sit_to_stand/, 'squatBw'], [/step_down|hip_flexor/, 'lunge'], [/balance|ankle|towel_scrunch/, 'calf'], [/cat_cow/, 'plank'], [/wall_slide/, 'ohp'], [/^neck_(chin|iso)/, 'shrug'],
     [/^burpee/, 'burpee'], [/^pushup_(?!shoot)/, 'pushup'], [/^(dead|active)_hang/, 'hang'], [/muscle_up|bar_kip/, 'muscleUp'], [/dips_(bar|korean)|support_bar/, 'barDip'], [/^iron_cross|maltese/, 'cross'], [/human_flag/, 'flag'],
     [/skin_the_cat|hang_inverted|bar_360|bar_pullover|bar_hip|rings_roll|german_hang/, 'invertedHang'], [/front_lever_row|lever_pull/, 'leverRow'], [/lever_(raise|negative)|ice_cream/, 'leverRaise'],
     [/elbow_lever/, 'planche'], [/front_lever|back_lever|victorian/, 'lever'], [/^planche_(?!lean).*pushup/, 'planchePush'], [/^planche_(?!lean)|frog/, 'planche'],
