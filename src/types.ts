@@ -147,7 +147,7 @@ export interface AppState {
   customExercises: Exercise[];
   quests: Quest[];
   questLog: Record<string, Record<string, number>>; // data → questId → wartość
-  body: { date: string; weight: number }[];
+  body: { date: string; weight: number; hc?: number }[]; // hc = czas pomiaru, gdy waga przyszła z Health Connect
   game: GameState;
   activeWorkoutId?: string;
   friends: Friend[];
@@ -156,7 +156,7 @@ export interface AppState {
   extras?: { id: string; date: string; at: number; title: string; icon: string; cat: string }[]; // dodatkowe zadania odhaczone jako zrobione
   journal?: JournalEntry[];
   experts?: ExpertState;
-  health: { connected: boolean; permsV?: number; today?: HealthToday; days?: Record<string, HealthDay>; daysAt?: number };
+  health: { connected: boolean; permsV?: number; today?: HealthToday; days?: Record<string, HealthDay>; daysAt?: number; sources?: Record<string, HealthSource>; denied?: string[]; ext?: ExtWorkout[] };
 }
 
 /** Dzisiejsze dane z zegarka (Health Connect). */
@@ -164,8 +164,13 @@ export interface HealthToday {
   steps?: number; distanceKm?: number; floors?: number; activeKcal?: number; totalKcal?: number;
   sleepH?: number; deepMin?: number; remMin?: number; lightMin?: number; awakeMin?: number; bedAt?: number; wakeAt?: number;
   restingHr?: number; hrv?: number; spo2?: number; respRate?: number; vo2max?: number; bodyFat?: number; weight?: number;
-  waterL?: number; proteinG?: number; fetchedAt: number;
+  weightAt?: number; lastHr?: number; lastHrAt?: number;
+  waterL?: number; proteinG?: number; eatenKcal?: number; fetchedAt: number;
 }
+/** Aplikacja, która zapisuje dane w Health Connect: ostatni zapis każdego rodzaju. */
+export interface HealthSource { at: number; types: Record<string, number> }
+/** Trening zapisany przez inną aplikację (tylko podgląd, nie daje poziomu ani serii dni). */
+export interface ExtWorkout { id: string; at: number; min: number; type: string; kcal?: number; km?: number; src: string }
 /** Jeden dzień z historii zegarka (do normy i wykresów). */
 export interface HealthDay { steps?: number; sleepH?: number; deepMin?: number; rhr?: number; hrv?: number }
 /** Tętno z zegarka w czasie treningu. */

@@ -1,5 +1,17 @@
 [
   {
+    "version": "3.24.0",
+    "date": "2026-12-26",
+    "title": "Dane ze wszystkich aplikacji w Health Connect",
+    "changes": [
+      "Kroki, dystans i kalorie liczą się też z aplikacji, które Health Connect pomija w swoim podsumowaniu. Gdy dwie aplikacje mierzą to samo, nic nie liczy się podwójnie.",
+      "Zdrowie z zegarka → „Skąd są dane”: lista aplikacji z tym, co wysyłają i kiedy ostatnio, brakujące zgody i podpowiedź, co zrobić, gdy Twojej aplikacji nie widać.",
+      "Nowe na ekranie zdrowia: treningi z innych aplikacji, ostatnie tętno i kalorie z posiłków zapisanych gdzie indziej.",
+      "Poprawka: VO2max i tkanka tłuszczowa mogły się nie pokazywać, a przy wielu pomiarach aplikacja brała najstarsze zamiast najnowszych.",
+      "Poprawka: waga z innej aplikacji trafia do dnia, w którym się ważyłeś, a nowszy pomiar z tego samego dnia zastępuje starszy."
+    ]
+  },
+  {
     "version": "3.21.0",
     "date": "2026-12-26",
     "title": "Wielka baza ćwiczeń i warianty treningów",

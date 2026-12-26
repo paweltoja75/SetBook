@@ -1,14 +1,15 @@
-// Health Connect (Android): wszystko, co zegarek zapisuje i ma sens dla treningu.
+// Health Connect (Android): wszystko, co zegarek i inne aplikacje zapisują i ma sens dla treningu.
 import { Health, type HealthDataType, type HealthSample } from '@capgo/capacitor-health';
 import { isNative } from './native';
-import type { HealthDay, HealthToday, WorkoutHr } from './types';
+import type { ExtWorkout, HealthDay, HealthSource, HealthToday, WorkoutHr } from './types';
+import { bestNight, bestSource, bySource, entriesTotal, mainSource, pickTotal } from './logic/healthMerge';
 
 export type { HealthToday };
 
 /** Wersja zestawu uprawnień. Podbij, gdy dochodzą nowe typy danych, a aplikacja poprosi o nie jeszcze raz. */
 export const HEALTH_PERMS_V = 2;
 const READ: HealthDataType[] = ['steps', 'sleep', 'restingHeartRate', 'heartRate', 'heartRateVariability', 'oxygenSaturation', 'respiratoryRate',
-  'vo2Max', 'weight', 'bodyFat', 'calories', 'totalCalories', 'distance', 'flightsClimbed', 'workouts', 'dietaryWater', 'dietaryProtein'];
+  'vo2Max', 'weight', 'bodyFat', 'calories', 'totalCalories', 'distance', 'flightsClimbed', 'workouts', 'dietaryWater', 'dietaryProtein', 'dietaryEnergyConsumed'];
 const WRITE: HealthDataType[] = ['weight'];
 
 export async function healthAvailable(): Promise<{ ok: boolean; reason?: string }> {
@@ -32,6 +33,22 @@ export async function healthConnect(): Promise<boolean> {
 
 export async function healthOpenSettings() { try { await Health.openHealthConnectSettings(); } catch { /* brak */ } }
 
+/** Czego GainForm nie może czytać, bo brakuje zgody w Health Connect. */
+export async function healthDenied(): Promise<string[] | undefined> {
+  if (!isNative()) return undefined;
+  try { return (await Health.checkAuthorization({ read: READ })).readDenied; } catch { return undefined; }
+}
+
+/** Która aplikacja co zapisała (zbierane przy każdym odczycie). */
+let seen: Record<string, HealthSource> = {};
+function note(id: string | undefined, type: string, at: number) {
+  if (!id) return;
+  const x = (seen[id] ||= { at: 0, types: {} });
+  x.at = Math.max(x.at, at);
+  x.types[type] = Math.max(x.types[type] || 0, at);
+}
+export function takeSources() { const s = seen; seen = {}; return s; }
+
 async function sum(dataType: HealthDataType, start: Date, end: Date): Promise<number | undefined> {
   try {
     const r = await Health.queryAggregated({ dataType, startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: 'sum' });
@@ -40,11 +57,26 @@ async function sum(dataType: HealthDataType, start: Date, end: Date): Promise<nu
   } catch { return undefined; }
 }
 
-async function samples(dataType: HealthDataType, start: Date, end: Date, limit = 500): Promise<HealthSample[]> {
+/** Limit liczy się od najstarszych zapisów (tak czyta wtyczka), więc musi być większy niż liczba zapisów w okresie. */
+async function read(dataType: HealthDataType, start: Date, end: Date, limit = 5000): Promise<HealthSample[] | null> {
   try {
     const r = await Health.readSamples({ dataType, startDate: start.toISOString(), endDate: end.toISOString(), limit });
+    r.samples.forEach(x => note(x.sourceId, dataType, new Date(x.endDate).getTime()));
     return r.samples.slice().sort((a, b) => a.startDate.localeCompare(b.startDate));
-  } catch { return []; }
+  } catch { return null; }
+}
+const samples = async (dataType: HealthDataType, start: Date, end: Date, limit?: number) => (await read(dataType, start, end, limit)) || [];
+
+const ago = (days: number) => new Date(Date.now() - days * 864e5);
+/** Rzadkie pomiary z 90 dni. Health Connect potrafi odmówić danych starszych niż 30 dni, wtedy zostaje ostatnie 29. */
+async function longSamples(dataType: HealthDataType): Promise<HealthSample[]> {
+  return (await read(dataType, ago(90), new Date())) ?? await samples(dataType, ago(29), new Date());
+}
+
+/** Kroki, dystans i kalorie ze wszystkich aplikacji. */
+async function total(dataType: HealthDataType, start: Date, end: Date) {
+  const agg = await sum(dataType, start, end);
+  return pickTotal(agg, bestSource(await samples(dataType, start, end), start.getTime(), end.getTime()));
 }
 
 const t = (s: string) => new Date(s).getTime();
@@ -62,7 +94,7 @@ function merged(iv: [number, number][]): number {
 export interface Night { sleepH: number; deepMin?: number; remMin?: number; lightMin?: number; awakeMin?: number; bedAt: number; wakeAt: number }
 
 /** Sen z sesji zegarka. Gdy są fazy, liczy się tylko sen bez wybudzeń; nakładające się zapisy nie liczą się podwójnie. */
-function night(list: HealthSample[]): Night | undefined {
+function sourceNight(list: HealthSample[]): Night | undefined {
   if (!list.length) return undefined;
   const asleep: [number, number][] = [];
   const st: Record<string, [number, number][]> = { deep: [], rem: [], light: [], awake: [] };
@@ -89,6 +121,9 @@ function night(list: HealthSample[]): Night | undefined {
   return { sleepH: Math.round(ms / 3.6e5) / 10, deepMin: m('deep'), remMin: m('rem'), lightMin: m('light'), awakeMin: m('awake'), bedAt: bed, wakeAt: wake };
 }
 
+/** Noc z jednej aplikacji. Faz z dwóch zegarków nie mieszamy, bo każdy ocenia je po swojemu. */
+const night = (list: HealthSample[]) => bestNight(Object.values(bySource(list)).map(sourceNight).filter((n): n is Night => !!n));
+
 /** Noc kończąca się danego dnia: od 18:00 dnia wcześniej do 14:00. */
 function nightWindow(day: Date): [Date, Date] {
   const a = new Date(day); a.setHours(-6, 0, 0, 0);
@@ -101,39 +136,41 @@ export async function healthReadToday(): Promise<HealthToday | null> {
   const now = new Date();
   const start = new Date(now); start.setHours(0, 0, 0, 0);
   const out: HealthToday = { fetchedAt: Date.now() };
-  out.steps = await sum('steps', start, now);
-  out.activeKcal = r1(await sum('calories', start, now));
-  const dist = await sum('distance', start, now);
+  out.steps = r1(await total('steps', start, now));
+  out.activeKcal = r1(await total('calories', start, now));
+  const dist = await total('distance', start, now);
   if (dist !== undefined) out.distanceKm = r1(dist / 1000, 1);
-  const water = await sum('dietaryWater', start, now);
-  if (water !== undefined) out.waterL = r1(water, 2);
-  out.proteinG = r1(await sum('dietaryProtein', start, now));
-  const tot = await samples('totalCalories', start, now, 200);
-  if (tot.length) out.totalKcal = Math.round(tot.reduce((s, x) => s + x.value, 0));
-  const fl = await samples('flightsClimbed', start, now, 200);
-  if (fl.length) out.floors = Math.round(fl.reduce((s, x) => s + x.value, 0));
+  out.waterL = r1(entriesTotal(await samples('dietaryWater', start, now)), 2);
+  out.proteinG = r1(entriesTotal(await samples('dietaryProtein', start, now)));
+  out.eatenKcal = r1(entriesTotal(await samples('dietaryEnergyConsumed', start, now)));
+  out.totalKcal = r1(bestSource(await samples('totalCalories', start, now), start.getTime(), now.getTime()));
+  out.floors = r1(bestSource(await samples('flightsClimbed', start, now), start.getTime(), now.getTime()));
+  const pulse = await samples('heartRate', new Date(now.getTime() - 3 * 36e5), now);
+  if (pulse.length) { const x = pulse[pulse.length - 1]; out.lastHr = Math.round(x.value); out.lastHrAt = t(x.startDate); }
 
   const [ns, ne] = nightWindow(start);
   const n = night(await samples('sleep', ns, ne));
   if (n) Object.assign(out, n);
   // Pomiary nocne: HRV, saturacja, oddechy (od zaśnięcia do pobudki, a bez snu z ostatniej doby).
   const [ms, me] = n ? [new Date(n.bedAt), new Date(n.wakeAt + 30 * 6e4)] : [new Date(now.getTime() - 864e5), now];
-  const wk = new Date(now); wk.setDate(wk.getDate() - 7);
-  const hrv = await samples('heartRateVariability', ms, me);
-  out.hrv = r1(avg(hrv.map(x => x.value)));
-  if (out.hrv === undefined) { const h = await samples('heartRateVariability', wk, now, 50); if (h.length) out.hrv = Math.round(h[h.length - 1].value); }
-  out.spo2 = r1(avg((await samples('oxygenSaturation', ms, me)).map(x => x.value)));
-  out.respRate = r1(avg((await samples('respiratoryRate', ms, me)).map(x => x.value)), 1);
-  const rhr = await samples('restingHeartRate', wk, now, 50);
+  // Nie każdy zegarek mierzy w nocy, więc bez nocnych pomiarów bierzemy ostatni z tygodnia.
+  const nightly = async (type: HealthDataType, d = 0) => {
+    const l = mainSource(await samples(type, ms, me));
+    if (l.length) return r1(avg(l.map(x => x.value)), d);
+    const w = await samples(type, ago(7), now);
+    return w.length ? r1(w[w.length - 1].value, d) : undefined;
+  };
+  out.hrv = await nightly('heartRateVariability');
+  out.spo2 = await nightly('oxygenSaturation');
+  out.respRate = await nightly('respiratoryRate', 1);
+  const rhr = await samples('restingHeartRate', ago(7), now);
   if (rhr.length) out.restingHr = Math.round(rhr[rhr.length - 1].value);
-  const q = new Date(now); q.setDate(q.getDate() - 90);
-  const vo = await samples('vo2Max', q, now, 50);
+  const vo = await longSamples('vo2Max');
   if (vo.length) out.vo2max = r1(vo[vo.length - 1].value, 1);
-  const bf = await samples('bodyFat', q, now, 50);
+  const bf = await longSamples('bodyFat');
   if (bf.length) out.bodyFat = r1(bf[bf.length - 1].value, 1);
-  const m30 = new Date(now); m30.setDate(m30.getDate() - 30);
-  const w = await samples('weight', m30, now, 50);
-  if (w.length) out.weight = r1(w[w.length - 1].value, 1);
+  const w = await samples('weight', ago(29), now);
+  if (w.length) { const x = w[w.length - 1]; out.weight = r1(x.value, 1); out.weightAt = t(x.startDate); }
   return out;
 }
 
@@ -150,7 +187,15 @@ export async function healthReadHistory(days = 21): Promise<Record<string, Healt
     const r = await Health.queryAggregated({ dataType: 'steps', startDate: from.toISOString(), endDate: now.toISOString(), bucket: 'day', aggregation: 'sum' });
     r.samples.forEach(s => { day(ds(new Date(s.startDate))).steps = Math.round(s.value); });
   } catch { /* brak */ }
-  const sl = await samples('sleep', new Date(from.getTime() - 6 * 36e5), now, 300);
+  // Dni bez kroków w podsumowaniu: aplikacja mogła zapisać kroki, a Health Connect jej nie policzył.
+  for (let i = 0; i < days; i++) {
+    const a = new Date(from); a.setDate(a.getDate() + i);
+    if (out[ds(a)]?.steps) continue;
+    const b = new Date(a); b.setDate(b.getDate() + 1);
+    const v = bestSource(await samples('steps', a, b), a.getTime(), b.getTime());
+    if (v) day(ds(a)).steps = Math.round(v);
+  }
+  const sl = await samples('sleep', new Date(from.getTime() - 6 * 36e5), now);
   const byNight: Record<string, HealthSample[]> = {};
   sl.forEach(s => { const e = new Date(s.endDate); if (e.getHours() >= 14) e.setDate(e.getDate() + 1); (byNight[ds(e)] ||= []).push(s); });
   Object.entries(byNight).forEach(([k, l]) => { const n = night(l); if (n) { day(k).sleepH = n.sleepH; day(k).deepMin = n.deepMin; } });
@@ -159,9 +204,22 @@ export async function healthReadHistory(days = 21): Promise<Record<string, Healt
     l.forEach(s => { const e = new Date(s.endDate); if (e.getHours() >= 14) e.setDate(e.getDate() + 1); (g[ds(e)] ||= []).push(s.value); });
     Object.entries(g).forEach(([k, v]) => f(day(k), avg(v)!));
   };
-  byDay(await samples('restingHeartRate', from, now, 300), (d, v) => { d.rhr = Math.round(v); });
-  byDay(await samples('heartRateVariability', from, now, 1000), (d, v) => { d.hrv = Math.round(v); });
+  byDay(mainSource(await samples('restingHeartRate', from, now)), (d, v) => { d.rhr = Math.round(v); });
+  byDay(mainSource(await samples('heartRateVariability', from, now, 20000)), (d, v) => { d.hrv = Math.round(v); });
   return out;
+}
+
+/** Treningi zapisane przez inne aplikacje w ostatnich dniach. */
+export async function healthWorkouts(days = 14): Promise<ExtWorkout[] | null> {
+  if (!isNative()) return null;
+  try {
+    const r = await Health.queryWorkouts({ startDate: ago(days).toISOString(), endDate: new Date().toISOString(), limit: 100, ascending: true });
+    return r.workouts.map(w => {
+      const at = t(w.startDate);
+      note(w.sourceId, 'workouts', t(w.endDate));
+      return { id: w.platformId || w.sourceId + ':' + at, at, min: Math.round(w.duration / 60), type: w.workoutType, kcal: r1(w.totalEnergyBurned), km: w.totalDistance ? r1(w.totalDistance / 1000, 1) : undefined, src: w.sourceId || '' };
+    }).filter(w => w.min >= 1);
+  } catch { return null; }
 }
 
 /** Tętno i kalorie z zegarka w czasie treningu. Szuka też treningu zapisanego na zegarku w tym czasie. */
@@ -173,8 +231,8 @@ export async function healthWorkoutHr(startedAt: number, finishedAt: number): Pr
     const ov = r.workouts.map(w => ({ w, o: Math.min(b, t(w.endDate)) - Math.max(a, t(w.startDate)) })).filter(x => x.o > 0).sort((p, q) => q.o - p.o)[0];
     if (ov) { a = t(ov.w.startDate); b = t(ov.w.endDate); watchMin = Math.round(ov.w.duration / 60); }
   } catch { /* brak */ }
-  const hr = (await samples('heartRate', new Date(a), new Date(b), 20000)).map(x => x.value).filter(v => v > 30 && v < 240);
-  const kcal = await sum('calories', new Date(a), new Date(b));
+  const hr = mainSource(await samples('heartRate', new Date(a), new Date(b), 20000)).map(x => x.value).filter(v => v > 30 && v < 240);
+  const kcal = await total('calories', new Date(a), new Date(b));
   if (!hr.length && kcal === undefined && watchMin === undefined) return null;
   return { avg: r1(avg(hr)), max: hr.length ? Math.max(...hr) : undefined, kcal: r1(kcal), watchMin, samples: hr.length, at: Date.now() };
 }
