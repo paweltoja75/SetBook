@@ -9,13 +9,14 @@ public class WaterReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
         String action = intent.getAction();
+        WaterBar.Item it = WaterBar.Item.of(intent.getStringExtra(WaterBar.EXTRA_ITEM));
         if (WaterBar.ACTION_ADD.equals(action)) {
-            WaterBar.add(ctx, intent.getIntExtra(WaterBar.EXTRA_ML, 0));
+            WaterBar.add(ctx, it, intent.getIntExtra(WaterBar.EXTRA_ML, 0));
             WaterPlugin.notifyAdded();
         } else if (WaterBar.ACTION_REMIND.equals(action)) {
-            WaterBar.remind(ctx);
+            WaterBar.remind(ctx, it);
         } else {
-            WaterBar.refresh(ctx);
+            for (WaterBar.Item x : WaterBar.Item.values()) WaterBar.refresh(ctx, x);
         }
     }
 }

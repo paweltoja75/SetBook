@@ -24,6 +24,7 @@ export default function Profile() {
   const file = useRef<HTMLInputElement>(null);
   const setS = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => update(x => { x.settings[k] = v; });
   const t = dailyTargets(p, s);
+  const creatineOn = !!st.quests.find(q => q.id === 'creatine')?.active;
 
   const connectHealth = async () => {
     const a = await healthAvailable();
@@ -80,6 +81,11 @@ export default function Profile() {
       {s.waterRemind && <>
         <div className="set-row"><div className="t">Co ile godzin</div><div className="pills">{[1, 2, 3].map(h => <button key={h} className={'pill' + (s.waterEveryH === h ? ' on' : '')} onClick={() => setS('waterEveryH', h)}>{h} h</button>)}</div></div>
         <div className="set-row"><div className="t">Od – do</div><div className="row"><input type="time" aria-label="Przypomnienia o wodzie od" value={s.waterFrom} style={{ width: 110 }} onChange={e => { if (e.target.value) setS('waterFrom', e.target.value); }} /><input type="time" aria-label="Przypomnienia o wodzie do" value={s.waterTo} style={{ width: 110 }} onChange={e => { if (e.target.value) setS('waterTo', e.target.value); }} /></div></div>
+      </>}
+      <div className="set-row"><div className="t">💊 Kreatyna na pasku<div className="s">przypięta z przyciskiem „Wzięta”, znika po odhaczeniu porcji. Włącza też zadanie dnia</div></div><Toggle on={creatineOn && s.creatineBar} onChange={v => update(x => { x.settings.creatineBar = v; if (v) { const q = x.quests.find(y => y.id === 'creatine'); if (q) { if (!q.active) x.settings.creatineRemind = true; q.active = true; } } })} /></div>
+      {creatineOn && <div className="set-row"><div className="t">⌚ Przypomnienia o kreatynie<div className="s">na telefonie i zegarku co 3 h do 22:00, dopóki nie odhaczysz</div></div><Toggle on={s.creatineRemind} onChange={v => setS('creatineRemind', v)} /></div>}
+      {creatineOn && s.creatineRemind && <div className="set-row"><div className="t">Pierwsze przypomnienie</div><input type="time" aria-label="Pierwsze przypomnienie o kreatynie" value={s.creatineFrom} style={{ width: 120 }} onChange={e => { if (e.target.value) setS('creatineFrom', e.target.value); }} /></div>}
+      {(s.waterRemind || (creatineOn && s.creatineRemind)) && <>
         <button className="btn block small mb8" onClick={async () => toast(await testWatch(), 5000)}>⌚ Wyślij próbne powiadomienie na zegarek</button>
         <div className="tiny muted mb8">Amazfit: w aplikacji Zepp wejdź w Profil → zegarek → Powiadomienia i przypomnienia → Alerty aplikacji i włącz GainForm. Przy innym zegarku włącz GainForm w jego aplikacji.</div>
       </>}
