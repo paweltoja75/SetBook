@@ -12,13 +12,13 @@ export function makeLog(pe: Pick<PlanExercise, 'exerciseId' | 'sets' | 'repMin' 
 }
 
 /** Start treningu z dnia planu. Serie są PUSTE: podpowiedzi to tylko placeholdery, nic nie jest zapisywane z góry. */
-export function startWorkout(planId: string | undefined, day: PlanDay | undefined, minutes: number, light = false, idea?: Idea): string {
+export function startWorkout(planId: string | undefined, day: PlanDay | undefined, minutes: number, light = false, idea?: Idea, variant = false): string {
   const id = uid();
   update(st => {
     // „Słabszy dzień” (pomysł z NeuroMove): tylko obowiązkowe ćwiczenia i o jedną serię mniej
     const exs = (day ? applyBudget(day.exercises, light ? 60 : minutes) : []).map(e => light ? { ...e, sets: Math.max(2, e.sets - 1) } : e);
     const w: Workout = {
-      id, date: todayStr(), name: day ? day.name + (light ? ' (lżej)' : '') : 'Wolny trening', planId, dayId: idea ? undefined : day?.id, idea: idea?.id,
+      id, date: todayStr(), name: day ? day.name + (light ? ' (lżej)' : '') : 'Wolny trening', planId, dayId: idea ? undefined : day?.id, idea: idea?.id, ...(variant ? { variant } : {}),
       startedAt: Date.now(), exercises: exs.map(makeLog)
     };
     if (idea?.pair) {
@@ -34,6 +34,12 @@ export function startWorkout(planId: string | undefined, day: PlanDay | undefine
   const plan = planId ? getPlan(planId) : undefined;
   notifyOngoing((day?.name || 'Trening') + ' trwa', (plan?.name || 'GainForm') + ' · dotknij, aby wrócić');
   return id;
+}
+
+/** Jeden dzień z dowolnego planu, bez zmiany planu głównego. Gdy to nie jest plan główny ani domowy, trening ma osobne podpowiedzi. */
+export function startPlanDay(planId: string, day: PlanDay) {
+  const st = getState();
+  startWorkout(planId, day, Infinity, false, undefined, planId !== st.activePlanId && planId !== st.settings.homePlanId);
 }
 
 /** Start dodatku z pomysłów. Bez planId i dayId, więc nie przesuwa rotacji własnego planu. */

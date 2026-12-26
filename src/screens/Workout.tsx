@@ -2,10 +2,10 @@ import { MinuteDial, fmtMin, hoursLabel } from '../ui/Dial';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useStore, getExercise, getPlan, getState, update } from '../store';
 import type { ExerciseLog, SetEntry, Workout } from '../types';
-import { EQUIP_LABEL, MUSCLE_LABEL, type Exercise } from '../data/exercises';
+import { MUSCLE_LABEL, equipLabel, type Exercise } from '../data/exercises';
 import { addSet, discardWorkout, editWorkout, finishWorkout, lastSets, makeLog } from '../logic/ops';
 import { bestSets, checkSet, fmt, fmtTon, isFailed, maxAttempt, personalBest, platesFor, previousSet, recordLabel, recordsLabel, SET_LETTER, setScore, suggest, taggedSetLabel, warmupSets, workoutTonnage, type Suggestion } from '../logic/training';
-import { laneOf } from '../logic/strength';
+import { bwLine, canAddLoad, laneOf } from '../logic/strength';
 import { link, partnerOf, supersetsAllowed, supersetStep, unlink } from '../logic/superset';
 import { getIdea, ideaDay } from '../data/ideas';
 import { computeGame, workoutXp } from '../logic/game';
@@ -152,7 +152,8 @@ export default function WorkoutScreen({ id, onFinished }: { id: string; onFinish
       {plates !== null && <PlatesSheet initial={plates} onClose={() => setPlates(null)} />}
       {showTip && ex && <Sheet onClose={() => setShowTip(false)} title={ex.name}>
         <div className="center" style={{ background: '#101012', borderRadius: 16, padding: 8, marginBottom: 10 }}><div style={{ display: 'inline-block' }}><Stickman ex={ex} size={200} /></div></div>
-        <p className="muted">{MUSCLE_LABEL[ex.muscle]}{ex.secondary.length ? ' + ' + ex.secondary.map(m => MUSCLE_LABEL[m]).join(', ') : ''} · {EQUIP_LABEL[ex.equip]}</p>
+        <p className="muted">{MUSCLE_LABEL[ex.muscle]}{ex.secondary.length ? ' + ' + ex.secondary.map(m => MUSCLE_LABEL[m]).join(', ') : ''} · {equipLabel(ex)}</p>
+        {bwLine(ex, getState().profile.weight) && <p className="small muted">{bwLine(ex, getState().profile.weight)}</p>}
         <p>{ex.tip || 'Kontrolowany ruch, pełny zakres, stabilny tułów. Ostatnie powtórzenie ma być trudne, ale technicznie czyste.'}</p>
       </Sheet>}
     </div>
@@ -166,13 +167,15 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
 }) {
   const st = getState();
   const target = log.target || { sets: log.sets.length || 3, repMin: 8, repMax: 12 };
-  const sug: Suggestion = useMemo(() => suggest(st, { exerciseId: ex.id, ...target }, w.id), [ex.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Wybór „Bez ciężaru / Z ciężarem”. Dopóki go nie zmienisz, jest tak, jak robiłeś to ćwiczenie ostatnio.
+  const picked = canAddLoad(ex) && log.load !== undefined ? (log.load ? 'kg' : 'main') : undefined;
+  const sug: Suggestion = useMemo(() => suggest(st, { exerciseId: ex.id, ...target }, w.id, picked), [ex.id, picked]); // eslint-disable-line react-hooks/exhaustive-deps
   const last = useMemo(() => lastSets(st, ex.id, w.id), [ex.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const pb = useMemo(() => personalBest(st, ex.id, w.id), [ex.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [rirFor, setRirFor] = useState<string | null>(null);
-  const lastWork = last.filter(s => s.type !== 'warmup' && s.type !== 'max' && !isFailed(s));
+  const lastWork = last.filter(s => s.type !== 'warmup' && s.type !== 'max' && !isFailed(s) && (!picked || laneOf(ex, s) === picked));
 
-  const showW = ex.kind !== 'time' && ex.kind !== 'cardio';
+  const showW = ex.kind === 'bodyweight' || ex.kind === 'time' ? (picked ? picked === 'kg' : [...lastWork, ...log.sets].some(s => !!s.w)) : ex.kind !== 'cardio';
   const isCardio = ex.kind === 'cardio', isTime = ex.kind === 'time';
   const wStep = weightStep(ex);
 
@@ -180,16 +183,16 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
   const hint = (s: SetEntry, i: number) => {
     if (s.type === 'max' && !isCardio) {
       const best = bestSets(ex, [...Object.values(pb), ...log.sets.filter(x => x.id !== s.id)]);
-      return { ...maxAttempt(ex, best.kg || best.main, wStep), km: undefined };
+      return { ...maxAttempt(ex, (showW && best.kg) || best.main, wStep), km: undefined };
     }
     const workIdx = log.sets.slice(0, i).filter(x => x.type !== 'warmup' && x.type !== 'max').length;
     const ls = s.type === 'warmup' ? undefined : lastWork[workIdx] || lastWork[lastWork.length - 1];
-    const hw = s.type === 'warmup' ? undefined : sug.w ?? ls?.w;
+    const hw = s.type === 'warmup' || !showW ? undefined : sug.w ?? ls?.w;
     const hr = s.type === 'warmup' ? undefined : sug.reps ?? ls?.reps;
     const hs = sug.sec ?? ls?.sec;
     // Kolejna seria przejmuje ciężar z poprzedniej. Gdy był inny niż podpowiedź, przejmuje też powtórzenia, bo te z podpowiedzi dotyczyły innego ciężaru.
     const prev = s.type === 'warmup' || !showW ? undefined : previousSet(log.sets, i);
-    if (prev && (prev.w || 0) !== (hw || 0)) return { w: ex.kind === 'bodyweight' ? prev.w || undefined : prev.w, reps: prev.reps, sec: hs, km: ls?.km };
+    if (prev && (prev.w || 0) !== (hw || 0)) return { w: ex.kind === 'bodyweight' ? prev.w || undefined : prev.w, reps: prev.reps, sec: isTime ? prev.sec : hs, km: ls?.km };
     return { w: hw, reps: hr, sec: hs, km: ls?.km };
   };
 
@@ -199,7 +202,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
     if (s.done) { patch(s.id, { done: false }); return; }
     const h = hint(s, i);
     const p: Partial<SetEntry> = { done: true };
-    if (isTime) p.sec = s.sec ?? h.sec;
+    if (isTime) { p.sec = s.sec ?? h.sec; p.w = s.w ?? h.w; }
     else if (isCardio) { p.sec = s.sec ?? h.sec; p.km = s.km ?? h.km; }
     else { p.reps = s.reps ?? h.reps; p.w = s.w ?? h.w; }
     const checked = checkSet(ex, { ...s, ...p });
@@ -226,6 +229,13 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
     if (!remaining) onAllDone();
   };
 
+  const setLoad = (load: boolean) => editWorkout(w.id, x => {
+    const l = x.exercises.find(e => e.id === log.id);
+    if (!l) return;
+    l.load = load;
+    if (!load) l.sets.forEach(s => { if (!s.done) delete s.w; });
+  });
+
   const addWarmups = () => {
     const ws = warmupSets(sug.w ?? lastWork[0]?.w ?? 0, ex);
     if (!ws.length) { toast('Rozgrzewka niepotrzebna przy tym ciężarze'); return; }
@@ -237,7 +247,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
     <>
       <div className={'wo-head ' + MUSCLE_GRAD[ex.muscle]}>
         <div className="stick"><Stickman ex={ex} size={104} /></div>
-        <div className="mono tiny" style={{ color: '#ffd2b0', paddingRight: 112 }}>{MUSCLE_LABEL[ex.muscle]} · {EQUIP_LABEL[ex.equip]}</div>
+        <div className="mono tiny" style={{ color: '#ffd2b0', paddingRight: 112 }}>{MUSCLE_LABEL[ex.muscle]} · {equipLabel(ex)}</div>
         <div className="display" style={{ fontSize: 22, lineHeight: 1.1, marginTop: 3, paddingRight: 112, minHeight: 82 }}>{ex.name}</div>
         <div className="row mt8">
           <button className="chip" onClick={onTip}>{I.info} Technika</button>
@@ -254,7 +264,11 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
         <div><small>PODPOWIEDŹ</small><span className={'k-' + sug.kind}>{sug.text}</span></div>
       </div>
 
-      <SetHeader ex={ex} last="✓" />
+      {canAddLoad(ex) && <div className="seg3 mb8" role="group" aria-label="Dodatkowy ciężar">
+        <button className={'pill' + (!showW ? ' on' : '')} onClick={() => setLoad(false)}>Bez ciężaru</button>
+        <button className={'pill' + (showW ? ' on' : '')} onClick={() => setLoad(true)}>Z ciężarem</button>
+      </div>}
+      <SetHeader ex={ex} last="✓" load={showW} />
       {log.sets.map((s, i) => {
         const h = hint(s, i);
         if (s.type !== 'warmup' && s.type !== 'max') workNo++;
@@ -262,7 +276,7 @@ function ExerciseBlock({ w, log, ex, restFor, showRir, autoRest, onPlates, onTip
           <div key={s.id}>
             <div className={'set t-' + s.type + (s.done ? ' done' : '') + (isFailed(s) ? ' fail' : '')}>
               <button className="type" onClick={() => patch(s.id, { type: NEXT_TYPE[s.type] })} title={TYPE_NAME[s.type]}>{SET_LETTER[s.type] || workNo}</button>
-              <SetFields ex={ex} s={s} hint={h} onChange={p => patch(s.id, p)} />
+              <SetFields ex={ex} s={s} hint={h} load={showW} onChange={p => patch(s.id, p)} />
               <button className="ok" onClick={() => tick(s, i)} onContextMenu={e => { e.preventDefault(); setRirFor(s.id); }} aria-label="Zalicz serię">{isFailed(s) ? '✗' : '✓'}</button>
             </div>
             {showRir && s.done && s.type !== 'warmup' && (
