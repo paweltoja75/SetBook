@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.14.0",
+    "date": "2026-12-26",
+    "title": "Woda na pasku i na zegarku",
+    "changes": [
+      "Woda jest przypięta na pasku powiadomień: ile wypite, ile zostało i przyciski +250 ml oraz +500 ml, które działają bez otwierania aplikacji.",
+      "Powiadomienie znika dopiero po wypełnieniu celu dnia i wraca po północy. Odsunięte palcem pojawia się ponownie.",
+      "Przypomnienia o wodzie co 1, 2 lub 3 godziny w wybranych godzinach, dopóki cel nie jest wypełniony. Jako zwykłe powiadomienia mogą trafiać na zegarek połączony przez Bluetooth.",
+      "Profil → Powiadomienia: włączanie wody na pasku i przypomnień oraz próbne powiadomienie na zegarek."
+    ]
+  },
+  {
     "version": "3.12.0",
     "date": "2026-12-25",
     "title": "Seria M: test maksa",

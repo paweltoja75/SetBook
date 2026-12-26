@@ -107,6 +107,11 @@ export interface Settings {
   vibrate: boolean;
   remindersOn: boolean;
   reminderTime: string;
+  waterBar: boolean;     // woda przypięta na pasku powiadomień, aż do wypełnienia celu
+  waterRemind: boolean;  // przypomnienia o wodzie (telefon i zegarek)
+  waterEveryH: number;
+  waterFrom: string;
+  waterTo: string;
   weeklyTarget: number;
   showRir: boolean;
   compact: boolean;
