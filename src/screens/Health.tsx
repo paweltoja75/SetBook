@@ -3,10 +3,11 @@ import { useStore, update, todayStr, parseDate } from '../store';
 import { readiness, baseline, type Readiness } from '../logic/readiness';
 import { HEALTH_PERMS_V, healthConnect, healthDenied, healthInstalled, healthOpenSettings, type InstalledApp } from '../health';
 import { syncHealth } from '../App';
-import { HEALTH_APPS, HOW_ANY, healthApp } from '../data/healthApps';
+import { HOW_ANY, healthApp } from '../data/healthApps';
 import { appName, uniqueWorkouts, workoutName } from '../logic/healthMerge';
 import { BarChart, Full, LineChart, Sheet, toast } from '../ui/common';
 import { fmtMin } from '../ui/Dial';
+import { ConnectGuide } from '../ui/ConnectGuide';
 import type { AppState, HealthToday } from '../types';
 
 const hm = (ms?: number) => ms ? new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '–';
@@ -122,17 +123,7 @@ function Sources({ apps, name, onGrant }: { apps: InstalledApp[]; name: (id: str
     </div></div>)}
     {!sending.length && !silent.length && <div className="card small muted">Żadna aplikacja nie zapisała jeszcze danych, które GainForm może odczytać.</div>}
     <button className="btn ghost block small mt8" onClick={() => setHelp(true)}>Jak podłączyć zegarek albo aplikację?</button>
-    {help && <Sheet onClose={() => setHelp(false)} title="Podłącz swoją aplikację">
-      <p className="small">GainForm bierze dane z <b>każdej</b> aplikacji, która zapisuje je w Health Connect, także spoza tej listy. Dotknij swojej, żeby zobaczyć, gdzie to włączyć.</p>
-      {HEALTH_APPS.map(a => <div key={a.id} className="li clickable" onClick={() => setOpen(open === a.id ? undefined : a.id)}><div className="grow">
-        <div className="t">{a.hc === 'yes' ? '✅' : a.hc === 'no' ? '🚫' : '❔'} {a.name}</div>
-        <div className="s">{a.brand}</div>
-        {open === a.id && <div className="small mt8">{a.how || HOW_ANY}</div>}
-      </div></div>)}
-      <p className="small mt8"><b>Inna aplikacja?</b> {HOW_ANY} Jeśli umie wysyłać tylko do Google Fit, połącz ją z Google Fit, a w Google Fit włącz synchronizację z Health Connect.</p>
-      <p className="tiny muted">Po włączeniu otwórz tamtą aplikację, poczekaj, aż pobierze dane z zegarka, wróć tu i dotknij „Synchronizuj”. Nazwy w menu mogą się trochę różnić między wersjami.</p>
-      <button className="btn or block mt8" onClick={healthOpenSettings}>Otwórz Health Connect</button>
-    </Sheet>}
+    {help && <ConnectGuide onClose={() => setHelp(false)} />}
   </>;
 }
 

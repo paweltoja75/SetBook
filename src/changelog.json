@@ -1,5 +1,16 @@
 [
   {
+    "version": "3.25.0",
+    "date": "2026-12-26",
+    "title": "Więcej zegarków do podłączenia",
+    "changes": [
+      "Profil → „Jaki masz zegarek?”: wpisz markę i zobacz, jak go podłączyć, jeszcze przed połączeniem z Health Connect.",
+      "Nowe w bazie: pierścień RingConn, Da Fit, GloryFit oraz mostki Gadgetbridge (darmowy) i Health Sync, dzięki którym da się podłączyć też Huawei i Suunto.",
+      "Gdy w telefonie brakuje Health Connect (Android 9–13), aplikacja prowadzi prosto do Sklepu Play.",
+      "Podpowiedzi, co zrobić bez zegarka i gdy dane przychodzą z opóźnieniem."
+    ]
+  },
+  {
     "version": "3.24.0",
     "date": "2026-12-26",
     "title": "Dane ze wszystkich aplikacji w Health Connect",
