@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.23.0",
+    "date": "2026-12-26",
+    "title": "Kreatyna w gramach",
+    "changes": [
+      "Kreatyna pokazuje gramy zamiast samej liczby, np. „5 g (4 kapsułki)”. Tak samo na ekranie Dziś, na pasku powiadomień i w przypomnieniu na zegarek.",
+      "Jedno dotknięcie ✓ zalicza całą dzienną porcję, nie trzeba klikać każdej kapsułki osobno.",
+      "Ile gramów i ile kapsułek bierzesz, zmienisz po dotknięciu kreatyny na ekranie Dziś albo w Profil → Powiadomienia. Przy proszku zostaw kapsułki puste."
+    ]
+  },
+  {
     "version": "3.22.0",
     "date": "2026-12-26",
     "title": "Dom bez sprzętu, opisy ćwiczeń i plany, gdy coś boli",

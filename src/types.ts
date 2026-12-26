@@ -121,6 +121,8 @@ export interface Settings {
   waterTo: string;
   creatineBar: boolean;    // kreatyna przypięta na pasku, aż do odhaczenia (gdy zadanie jest włączone)
   creatineRemind: boolean;
+  creatineG: number;       // ile gramów to dzienna porcja
+  creatineCaps?: number;   // ile to kapsułek (puste = proszek)
   creatineFrom: string;    // pierwsze przypomnienie, potem co 3 h do 22:00
   ideasOff?: boolean;    // ukryta sugestia dodatku na ekranie Dziś
   weeklyTarget: number;

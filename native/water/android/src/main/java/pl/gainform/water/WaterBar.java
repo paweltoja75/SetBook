@@ -28,7 +28,7 @@ final class WaterBar {
     static final String ACTION_REFRESH = "pl.gainform.water.REFRESH";
     static final String EXTRA_ML = "ml", EXTRA_ITEM = "item";
 
-    /** Ilości są całkowite: woda w ml, kreatyna w tysięcznych porcji (1000 = jedna porcja). */
+    /** Ilości są całkowite: woda w ml, kreatyna w tysięcznych dziennej porcji (1000 = całość). */
     enum Item {
         WATER("water", "gainform_water", 201, 202, "Woda na pasku", "Woda: przypomnienia (też na zegarek)"),
         CREATINE("creatine", "gainform_creatine", 203, 204, "Kreatyna na pasku", "Kreatyna: przypomnienia (też na zegarek)");
@@ -84,13 +84,14 @@ final class WaterBar {
         return target > 0 && !skipped && drunk(c, it) < target;
     }
 
-    static synchronized void sync(Context c, Item it, String date, int ml, int target, boolean skipped, boolean bar, boolean remind, int every, int from, int to) {
+    static synchronized void sync(Context c, Item it, String date, int ml, int target, boolean skipped, boolean bar, boolean remind, int every, int from, int to, String dose, String caps) {
         SharedPreferences p = prefs(c, it);
         SharedPreferences.Editor e = p.edit();
         if (date.equals(p.getString("date", "")) && ml > p.getInt("ml", 0)) e.putLong("last", System.currentTimeMillis());
         e.putString("date", date).putInt("ml", ml).putInt("target", target).putBoolean("skipped", skipped)
             .putBoolean("bar", bar).putBoolean("remind", remind)
-            .putInt("every", Math.max(30, every)).putInt("from", from).putInt("to", Math.max(from, to)).commit();
+            .putInt("every", Math.max(30, every)).putInt("from", from).putInt("to", Math.max(from, to))
+            .putString("dose", dose).putString("caps", caps).commit();
         refresh(c, it);
     }
 
@@ -181,9 +182,15 @@ final class WaterBar {
         return s.replace('.', ',') + " l";
     }
 
-    static String portions(int done, int target) {
-        if (done >= target) return "Dziś już wzięta";
-        return target <= 1000 ? "Dzisiejsza porcja czeka" : "Porcje: " + done / 1000 + " z " + target / 1000;
+    /** Kreatyna w gramach, np. ": 5 g" (gramy przychodzą z aplikacji). */
+    private static String dose(Context c) {
+        String g = prefs(c, Item.CREATINE).getString("dose", "");
+        return g.isEmpty() ? "" : ": " + g;
+    }
+
+    private static String creatineText(Context c, boolean done) {
+        String caps = prefs(c, Item.CREATINE).getString("caps", "");
+        return (caps.isEmpty() ? "" : caps + ", ") + (done ? "dziś już wzięta" : "dzisiejsza porcja czeka");
     }
 
     private static NotificationCompat.Builder base(Context c, Item it, String channel) {
@@ -197,7 +204,7 @@ final class WaterBar {
             b.addAction(0, "+250 ml", broadcast(c, it, ACTION_ADD, 250));
             b.addAction(0, "+500 ml", broadcast(c, it, ACTION_ADD, 500));
         } else {
-            b.addAction(0, "✓ Wzięta", broadcast(c, it, ACTION_ADD, 1000));
+            b.addAction(0, "✓ Wzięta", broadcast(c, it, ACTION_ADD, Math.max(1000, prefs(c, it).getInt("target", 0))));
         }
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         if (open != null) b.setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
@@ -207,9 +214,9 @@ final class WaterBar {
     private static Notification bar(Context c, Item it) {
         int ml = drunk(c, it), target = prefs(c, it).getInt("target", 0);
         return base(c, it, it.chBar)
-            .setContentTitle(it == Item.WATER ? "💧 Woda: " + litres(ml) + " z " + litres(target) : "💊 Kreatyna: do wzięcia")
-            .setContentText(it == Item.WATER ? "Zostało " + litres(target - ml) : portions(ml, target))
-            .setProgress(it == Item.WATER || target > 1000 ? target : 0, ml, false)
+            .setContentTitle(it == Item.WATER ? "💧 Woda: " + litres(ml) + " z " + litres(target) : "💊 Kreatyna" + dose(c))
+            .setContentText(it == Item.WATER ? "Zostało " + litres(target - ml) : creatineText(c, false))
+            .setProgress(it == Item.WATER ? target : 0, ml, false)
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
@@ -221,9 +228,9 @@ final class WaterBar {
 
     private static Notification reminder(Context c, Item it) {
         int ml = drunk(c, it), target = prefs(c, it).getInt("target", 0);
-        String text = it == Item.CREATINE ? portions(ml, target) : litres(ml) + " z " + litres(target) + (ml < target ? ". Zostało " + litres(target - ml) : ". Cel zaliczony");
+        String text = it == Item.CREATINE ? creatineText(c, ml >= target) : litres(ml) + " z " + litres(target) + (ml < target ? ". Zostało " + litres(target - ml) : ". Cel zaliczony");
         return base(c, it, it.chRemind)
-            .setContentTitle(it == Item.WATER ? "💧 Wypij wodę" : "💊 Weź kreatynę")
+            .setContentTitle(it == Item.WATER ? "💧 Wypij wodę" : "💊 Weź kreatynę" + dose(c))
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

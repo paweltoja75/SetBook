@@ -2,11 +2,12 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { initNotifications, isNative } from '../native';
 import { flush, getState, todayStr, update } from '../store';
+import { capsules, grams } from './creatine';
 import type { AppState } from '../types';
 
 export type BarItem = 'water' | 'creatine';
 interface WaterPlugin {
-  sync(o: { item: BarItem; date: string; ml: number; targetMl: number; skipped: boolean; bar: boolean; remind: boolean; everyMin: number; fromMin: number; toMin: number }): Promise<void>;
+  sync(o: { item: BarItem; date: string; ml: number; targetMl: number; skipped: boolean; bar: boolean; remind: boolean; everyMin: number; fromMin: number; toMin: number; dose?: string; caps?: string }): Promise<void>;
   take(o: { item: BarItem }): Promise<{ days: Record<string, number> }>;
   test(o: { item: BarItem }): Promise<{ sent: boolean }>;
   addListener(ev: 'added', fn: () => void): Promise<PluginListenerHandle>;
@@ -15,7 +16,7 @@ const Water = registerPlugin<WaterPlugin>('Water');
 
 const min = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 
-/** Wszystko, od czego zależą powiadomienia (dla dzisiejszego dnia). Ilości ×1000: woda w ml, kreatyna w tysięcznych porcji. */
+/** Wszystko, od czego zależą powiadomienia (dla dzisiejszego dnia). Ilości ×1000: woda w ml, kreatyna w tysięcznych dziennej porcji. */
 function payload(st: AppState, item: BarItem) {
   const date = todayStr(), log = st.questLog[date] || {}, s = st.settings;
   const q = st.quests.find(x => x.id === item);
@@ -23,7 +24,7 @@ function payload(st: AppState, item: BarItem) {
   const base = { item, date, ml: Math.round((log[item] || 0) * 1000), targetMl: Math.round((q?.target || 0) * 1000), skipped: !!log['skip:' + item] };
   return item === 'water'
     ? { ...base, bar: on && s.waterBar, remind: on && s.waterRemind, everyMin: s.waterEveryH * 60, fromMin: min(s.waterFrom), toMin: min(s.waterTo) }
-    : { ...base, bar: on && s.creatineBar, remind: on && s.creatineRemind, everyMin: 180, fromMin: min(s.creatineFrom), toMin: 22 * 60 };
+    : { ...base, bar: on && s.creatineBar, remind: on && s.creatineRemind, everyMin: 180, fromMin: min(s.creatineFrom), toMin: 22 * 60, dose: grams(s.creatineG), caps: s.creatineCaps ? capsules(s.creatineCaps) : '' };
 }
 const ITEMS: BarItem[] = ['water', 'creatine'];
 export const waterKey = (st: AppState) => JSON.stringify(ITEMS.map(i => payload(st, i)));
@@ -37,7 +38,7 @@ export function syncWater(): Promise<void> {
       const { days } = await Water.take({ item });
       if (Object.keys(days).length) {
         update(st => {
-          Object.entries(days).forEach(([d, ml]) => { const l = (st.questLog[d] ||= {}); l[item] = Math.round((l[item] || 0) * 100 + ml / 10) / 100; });
+          Object.entries(days).forEach(([d, ml]) => { const l = (st.questLog[d] ||= {}); const v = Math.round((l[item] || 0) * 100 + ml / 10) / 100; l[item] = item === 'creatine' ? Math.min(1, v) : v; });
         });
         flush(); // aplikacja może być w tle, więc zapis od razu
       }
