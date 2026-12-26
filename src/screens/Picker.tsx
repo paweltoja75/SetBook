@@ -1,25 +1,33 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ExThumb } from '../ui/Stickman';
-import { useStore, update, uid, allExercises } from '../store';
-import { EQUIP_LABEL, MUSCLE_LABEL, normalize, type Equip, type Exercise, type Kind, type Muscle } from '../data/exercises';
+import { useStore, update, uid, allExercises, finishedWorkouts } from '../store';
+import { EQUIP_LABEL, MUSCLE_LABEL, equipLabel, isBasic, searchScore, styleOf, usesEquip, type Equip, type Exercise, type Kind, type Muscle, type Style } from '../data/exercises';
 import { I, Sheet, toast } from '../ui/common';
 
 const KIND_LABEL: Record<Kind, string> = { weight: 'Ciężar × powt.', bodyweight: 'Masa ciała (powt.)', weighted_bw: 'Masa ciała + obciążenie', assisted: 'Ze wspomaganiem', time: 'Na czas', cardio: 'Cardio (min, km)' };
 
-/** Wybór ćwiczenia z bazy: wyszukiwarka + filtr partii i sprzętu + własne ćwiczenia. */
+const PAGE = 60;
+
+/** Wybór ćwiczenia z bazy: wyszukiwarka, kalistenika albo siłownia, partia, sprzęt i własne ćwiczenia. Na górze są te, które już robiłeś. */
 export default function Picker({ onPick, onClose, muscle, title = 'Wybierz ćwiczenie', multi = false }: { onPick: (ids: string[]) => void; onClose: () => void; muscle?: Muscle; title?: string; multi?: boolean }) {
   const custom = useStore(s => s.customExercises);
   const all = useMemo(() => allExercises(), [custom]); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState('');
   const [m, setM] = useState<Muscle | ''>(muscle || '');
   const [eq, setEq] = useState<Equip | ''>('');
+  const [style, setStyle] = useState<Style | ''>('');
+  const [limit, setLimit] = useState(PAGE);
   const [sel, setSel] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
   const list = useMemo(() => {
-    const nq = normalize(q);
-    return all.filter(e => (!m || e.muscle === m || e.secondary.includes(m)) && (!eq || e.equip === eq) && (!nq || normalize(e.name).includes(nq)))
-      .sort((a, b) => (m ? Number(b.muscle === m) - Number(a.muscle === m) : 0) || Number(b.compound) - Number(a.compound) || a.name.localeCompare(b.name, 'pl'));
-  }, [all, q, m, eq]);
+    const used = new Map<string, number>();
+    finishedWorkouts().forEach(w => w.exercises.forEach(e => used.set(e.exerciseId, (used.get(e.exerciseId) || 0) + 1)));
+    return all.filter(e => (!m || e.muscle === m || e.secondary.includes(m)) && (!eq || usesEquip(e, eq)) && (!style || styleOf(e.equip) === style))
+      .map(e => ({ e, hit: searchScore(e, q), n: used.get(e.id) || 0 })).filter(x => x.hit)
+      .sort((a, b) => b.hit - a.hit || (m ? Number(b.e.muscle === m) - Number(a.e.muscle === m) : 0) || b.n - a.n || Number(isBasic(b.e)) - Number(isBasic(a.e)) || a.e.level - b.e.level || Number(b.e.compound) - Number(a.e.compound) || a.e.name.localeCompare(b.e.name, 'pl'))
+      .map(x => x.e);
+  }, [all, q, m, eq, style]);
+  useEffect(() => setLimit(PAGE), [q, m, eq, style]);
 
   const pick = (id: string) => {
     if (!multi) { onPick([id]); return; }
@@ -31,23 +39,27 @@ export default function Picker({ onPick, onClose, muscle, title = 'Wybierz ćwic
   return (
     <Sheet onClose={onClose} title={title}>
       <div className="row mb8"><span style={{ width: 18, color: 'var(--muted)' }}>{I.search}</span><input value={q} onChange={e => setQ(e.target.value)} placeholder={`Szukaj w ${all.length} ćwiczeniach…`} autoFocus={false} /></div>
+      <div className="seg3 mb8">
+        {([['', 'Wszystko'], ['kalistenika', 'Kalistenika'], ['silownia', 'Siłownia']] as [Style | '', string][]).map(([k, t]) =>
+          <button key={k} className={'pill' + (style === k ? ' on' : '')} onClick={() => { setStyle(k); if (k && eq && styleOf(eq) !== k) setEq(''); }}>{t}</button>)}
+      </div>
       <div className="pills mb8">
         <button className={'pill' + (!m ? ' on' : '')} onClick={() => setM('')}>Wszystkie partie</button>
         {(Object.keys(MUSCLE_LABEL) as Muscle[]).map(k => <button key={k} className={'pill' + (m === k ? ' on' : '')} onClick={() => setM(k)}>{MUSCLE_LABEL[k]}</button>)}
       </div>
       <div className="pills mb12">
         <button className={'pill' + (!eq ? ' on' : '')} onClick={() => setEq('')}>Każdy sprzęt</button>
-        {(Object.keys(EQUIP_LABEL) as Equip[]).map(k => <button key={k} className={'pill' + (eq === k ? ' on' : '')} onClick={() => setEq(k)}>{EQUIP_LABEL[k]}</button>)}
+        {(Object.keys(EQUIP_LABEL) as Equip[]).filter(k => !style || styleOf(k) === style).map(k => <button key={k} className={'pill' + (eq === k ? ' on' : '')} onClick={() => setEq(k)}>{EQUIP_LABEL[k]}</button>)}
       </div>
       <button className="btn block mb8" onClick={() => setCreating(true)}>+ Własne ćwiczenie{q ? ': „' + q + '”' : ''}</button>
-      {list.slice(0, 150).map(e => (
+      {list.slice(0, limit).map(e => (
         <div key={e.id} className="li" onClick={() => pick(e.id)} style={sel.includes(e.id) ? { borderColor: 'var(--or)' } : undefined}>
           <ExThumb ex={e} />
-          <div className="grow"><div className="t">{e.name}{e.custom && <span className="badge-mini">własne</span>}</div><div className="s">{MUSCLE_LABEL[e.muscle]} · {EQUIP_LABEL[e.equip]}{e.compound ? ' · wielostawowe' : ''}</div></div>
+          <div className="grow"><div className="t">{e.name}{e.custom && <span className="badge-mini">własne</span>}</div><div className="s">{MUSCLE_LABEL[e.muscle]} · {equipLabel(e)}{e.level === 3 ? ' · trudne' : ''}</div></div>
           {sel.includes(e.id) && <span className="or">{I.check}</span>}
         </div>
       ))}
-      {list.length > 150 && <div className="muted small center">…i {list.length - 150} więcej. Zawęź wyszukiwanie.</div>}
+      {list.length > limit && <button className="btn block" onClick={() => setLimit(limit + PAGE)}>Pokaż więcej (jeszcze {list.length - limit})</button>}
       {!list.length && <div className="muted center" style={{ padding: 20 }}>Nic nie znaleziono. Dodaj własne ćwiczenie.</div>}
       {multi && <button className="btn or block big mt12" disabled={!sel.length} onClick={() => onPick(sel)} style={{ position: 'sticky', bottom: 0 }}>Dodaj ({sel.length})</button>}
     </Sheet>

@@ -8,8 +8,8 @@ import Stickman, { ExThumb } from '../ui/Stickman';
 import { useStore, getExercise, finishedWorkouts, update, todayStr, parseDate } from '../store';
 import { computeGame, weekKey, mondayOf } from '../logic/game';
 import { bestSets, exerciseHistory, fmt, fmtTon, isFailed, isScored, recordLabel, recordsLabel, recoveryMap, strengthKg, strengthSeries, taggedSetLabel, weeklySetsPerMuscle, workoutTonnage } from '../logic/training';
-import type { Lane } from '../logic/strength';
-import { MUSCLE_LABEL, type Muscle } from '../data/exercises';
+import { bwLine, type Lane } from '../logic/strength';
+import { MUSCLE_LABEL, equipLabel, type Muscle } from '../data/exercises';
 import { BarChart, LineChart, NumInput, Sheet, toast } from '../ui/common';
 import { deleteWorkout } from '../logic/ops';
 import { healthSaveWeight } from '../health';
@@ -218,7 +218,7 @@ export function ExerciseHistory({ id, onClose }: { id: string; onClose: () => vo
     <Sheet onClose={onClose} title={ex.name}>
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div className="ico stk" style={{ width: 110, height: 110, flexShrink: 0 }}><Stickman ex={ex} size={110} thick /></div>
-        <div className="grow small"><div className="muted">{MUSCLE_LABEL[ex.muscle]}</div>{ex.tip && <div className="mt8">💡 {ex.tip}</div>}</div>
+        <div className="grow small"><div className="muted">{[ex.muscle, ...ex.secondary].map(m => MUSCLE_LABEL[m]).join(', ')}<br />{equipLabel(ex)}</div>{bwLine(ex, st.profile.weight) && <div className="mt8 muted">{bwLine(ex, st.profile.weight)}</div>}{ex.tip && <div className="mt8">💡 {ex.tip}</div>}</div>
       </div>
       <div className="stats3 mt12">
         <div><b>{recordsLabel(ex, best)}</b><small>rekord</small></div>

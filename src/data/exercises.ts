@@ -1,7 +1,7 @@
 // Baza ćwiczeń GainForm. Każde ćwiczenie ma partię główną, sprzęt i sposób notowania.
 export type Equip =
   | 'sztanga' | 'hantle' | 'kettlebell' | 'maszyna' | 'wyciag' | 'smith'
-  | 'drazek' | 'poręcze' | 'masa' | 'gumy' | 'cardio' | 'inne';
+  | 'drazek' | 'poręcze' | 'kolka' | 'paraletki' | 'masa' | 'gumy' | 'cardio' | 'inne';
 export type Muscle =
   | 'klatka' | 'plecy' | 'barki' | 'biceps' | 'triceps' | 'przedramiona' | 'brzuch'
   | 'posladki' | 'czworoglowe' | 'dwuglowe' | 'lydki' | 'kaptury' | 'calosc';
@@ -18,12 +18,15 @@ export interface Exercise {
   level: 1 | 2 | 3;
   compound: boolean;
   tip?: string;
+  also?: Equip[]; // na czym jeszcze można to zrobić (ten sam ruch, inny sprzęt)
+  aka?: string;   // inne nazwy, tylko do wyszukiwania
+  bw?: number;    // część masy ciała, którą podnosisz (patrz bwShare w logic/strength.ts); 0 = pomoc gumy lub nóg, nie da się policzyć
   custom?: boolean;
 }
 
 export const EQUIP_LABEL: Record<Equip, string> = {
   sztanga: 'Sztanga', hantle: 'Hantle', kettlebell: 'Kettlebell', maszyna: 'Maszyna', wyciag: 'Wyciąg / brama',
-  smith: 'Suwnica Smitha', drazek: 'Drążek', 'poręcze': 'Poręcze / kółka', masa: 'Masa ciała', gumy: 'Gumy',
+  smith: 'Suwnica Smitha', drazek: 'Drążek', 'poręcze': 'Poręcze', kolka: 'Kółka / TRX', paraletki: 'Paraletki', masa: 'Masa ciała', gumy: 'Gumy',
   cardio: 'Cardio', inne: 'Inne'
 };
 export const MUSCLE_LABEL: Record<Muscle, string> = {
@@ -32,14 +35,14 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
   kaptury: 'Kaptury', calosc: 'Całe ciało'
 };
 
-type Row = [id: string, name: string, muscle: Muscle, equip: Equip, kind?: Kind, secondary?: Muscle[], level?: 1 | 2 | 3, tip?: string];
+type Row = [id: string, name: string, muscle: Muscle, equip: Equip, kind?: Kind, secondary?: Muscle[], level?: 1 | 2 | 3, extra?: string | { tip?: string; aka?: string; bw?: number }]; // sam napis = wskazówka
 const C = true; // złożone (wielostawowe)
 const compoundIds = new Set<string>();
 
 function list(rows: Row[], compound = false): Exercise[] {
-  return rows.map(([id, name, muscle, equip, kind = 'weight', secondary = [], level = 1, tip]) => {
+  return rows.map(([id, name, muscle, equip, kind = 'weight', secondary = [], level = 1, extra]) => {
     if (compound) compoundIds.add(id);
-    return { id, name, muscle, equip, kind, secondary, level, compound, tip };
+    return { id, name, muscle, equip, kind, secondary, level, compound, ...(typeof extra === 'string' ? { tip: extra } : extra) };
   });
 }
 
@@ -68,7 +71,7 @@ export const EXERCISES: Exercise[] = [
     ['pushup_archer', 'Pompki łucznicze (archer)', 'klatka', 'masa', 'bodyweight', ['triceps'], 3],
     ['pushup_clap', 'Pompki z klaśnięciem', 'klatka', 'masa', 'bodyweight', ['triceps'], 2],
     ['pushup_weighted', 'Pompki z obciążeniem', 'klatka', 'masa', 'weighted_bw', ['triceps'], 2],
-    ['pushup_rings', 'Pompki na kółkach', 'klatka', 'poręcze', 'bodyweight', ['barki'], 2],
+    ['pushup_rings', 'Pompki na kółkach', 'klatka', 'kolka', 'bodyweight', ['barki'], 2],
     ['pushup_handles', 'Pompki na uchwytach (podstawka do pompek)', 'klatka', 'masa', 'weighted_bw', ['triceps', 'barki'], 1, 'Uchwyty pozwalają zejść niżej niż podłoga. Ciężar: 5 lub 10 kg (2×5) w plecaku.'],
     ['pushup_handles_decline', 'Pompki na uchwytach z nogami wyżej', 'klatka', 'masa', 'weighted_bw', ['barki', 'triceps'], 2, 'Nogi na krześle lub kanapie: mocniej pracuje górna klatka, jak wyciskanie na skosie.'],
     ['pseudo_planche_pu', 'Pompki pseudo planche', 'klatka', 'masa', 'bodyweight', ['barki'], 3],
@@ -96,9 +99,9 @@ export const EXERCISES: Exercise[] = [
     ['pullup_band', 'Podciąganie z gumą', 'plecy', 'gumy', 'bodyweight', ['biceps'], 1],
     ['pullup_negative', 'Podciąganie negatywne', 'plecy', 'drazek', 'bodyweight', ['biceps'], 1],
     ['pullup_archer', 'Podciąganie łucznicze (archer)', 'plecy', 'drazek', 'bodyweight', ['biceps'], 3],
-    ['muscle_up', 'Muscle-up', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka'], 3],
+    ['muscle_up', 'Muscle up na drążku', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka'], 3, 'Szybko w górę i lekko łukiem od drążka, ciągnij go do bioder. Potem klatka do przodu i wyprost jak w dipie.'],
     ['australian_row', 'Wiosłowanie australijskie (pod drążkiem)', 'plecy', 'drazek', 'bodyweight', ['biceps'], 1],
-    ['rings_row', 'Wiosłowanie na kółkach / TRX', 'plecy', 'poręcze', 'bodyweight', ['biceps'], 1],
+    ['rings_row', 'Wiosłowanie na kółkach / TRX', 'plecy', 'kolka', 'bodyweight', ['biceps'], 1],
     ['lat_pulldown', 'Ściąganie drążka wyciągu górnego nachwytem', 'plecy', 'wyciag', 'weight', ['biceps'], 1],
     ['lat_pulldown_close', 'Ściąganie drążka wąskim chwytem', 'plecy', 'wyciag', 'weight', ['biceps'], 1],
     ['lat_pulldown_under', 'Ściąganie drążka podchwytem', 'plecy', 'wyciag', 'weight', ['biceps'], 1],
@@ -305,9 +308,708 @@ export const EXERCISES: Exercise[] = [
     ['walk', 'Spacer', 'calosc', 'cardio', 'cardio', [], 1],
     ['swim', 'Pływanie', 'calosc', 'cardio', 'cardio', [], 1],
   ]),
+
+  // ================= KALISTENIKA: rozszerzenie bazy (3.21.0) =================
+  // ---------------- muscle up ----------------
+  ...list([
+    ['muscle_up_band', 'Muscle up z gumą', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka'], 2, { aka: 'banded muscle up', bw: 0, tip: 'Guma pod stopą lub kolanem. Ciągnij drążek do bioder, a nie do brody.' }],
+    ['muscle_up_jump', 'Muscle up z wyskoku', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka'], 1, { aka: 'jumping muscle up', bw: 0, tip: 'Niski drążek albo skrzynia. Nogi pomagają tylko tyle, ile trzeba, a zejście jest wolne.' }],
+    ['muscle_up_negative', 'Muscle up negatywny', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka'], 2, { aka: 'negative muscle up eccentric', bw: 0.95, tip: 'Start w podporze nad drążkiem. Schodź 3–5 s, najwolniej w chwili przejścia pod drążek.' }],
+    ['muscle_up_transition', 'Przejście do muscle up na niskim drążku', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka'], 2, { aka: 'muscle up transition drill', bw: 0.6, tip: 'Stopy na ziemi. Ćwicz samo przełożenie łokci nad drążek i klatkę do przodu.' }],
+    ['muscle_up_kip', 'Muscle up z zamachu (kipping)', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka', 'brzuch'], 2, { aka: 'kipping muscle up', bw: 0.95 }],
+    ['muscle_up_strict', 'Muscle up ścisły (wolny, bez zamachu)', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka'], 3, { aka: 'strict slow muscle up', bw: 0.95 }],
+    ['muscle_up_rings', 'Muscle up na kółkach', 'plecy', 'kolka', 'bodyweight', ['triceps', 'klatka'], 3, { aka: 'ring muscle up', bw: 0.95, tip: 'Chwyt fałszywy (nadgarstek nad kółkiem), kółka blisko klatki w czasie przejścia.' }],
+  ], C),
+  // ---------------- podciąganie i wiosłowanie ----------------
+  ...list([
+    ['pullup_explosive', 'Podciąganie eksplozywne (wysokie)', 'plecy', 'drazek', 'bodyweight', ['biceps'], 2, { aka: 'explosive high pull up chest to bar', bw: 0.95, tip: 'Jak najszybciej w górę, drążek do klatki lub niżej. Mało powtórzeń, pełna przerwa.' }],
+    ['pullup_chest_bar', 'Podciąganie klatką do drążka', 'plecy', 'drazek', 'bodyweight', ['biceps'], 2, { aka: 'chest to bar pull up', bw: 0.95 }],
+    ['pullup_clap', 'Podciąganie z klaśnięciem', 'plecy', 'drazek', 'bodyweight', ['biceps'], 3, { aka: 'clapping pull up', bw: 0.95 }],
+    ['pullup_close', 'Podciąganie wąskim chwytem', 'plecy', 'drazek', 'bodyweight', ['biceps'], 2, { aka: 'close grip pull up', bw: 0.95 }],
+    ['pullup_commando', 'Podciąganie komandosa (bokiem do drążka)', 'plecy', 'drazek', 'bodyweight', ['biceps', 'brzuch'], 2, { aka: 'commando pull up', bw: 0.95, tip: 'Głowa raz z jednej, raz z drugiej strony drążka.' }],
+    ['pullup_lsit', 'Podciąganie w L-sit', 'plecy', 'drazek', 'bodyweight', ['biceps', 'brzuch'], 3, { aka: 'l-sit pull up', bw: 0.95 }],
+    ['pullup_typewriter', 'Podciąganie typewriter (przejazd bokiem)', 'plecy', 'drazek', 'bodyweight', ['biceps'], 3, { aka: 'typewriter pull up maszyna do pisania', bw: 0.95 }],
+    ['pullup_towel', 'Podciąganie na ręczniku', 'plecy', 'drazek', 'bodyweight', ['przedramiona', 'biceps'], 2, { aka: 'towel pull up', bw: 0.95 }],
+    ['pullup_mixed', 'Podciąganie chwytem mieszanym', 'plecy', 'drazek', 'bodyweight', ['biceps'], 2, { aka: 'mixed grip pull up', bw: 0.95, tip: 'Co serię zmieniaj, która ręka jest nachwytem.' }],
+    ['pullup_behind_neck', 'Podciąganie do karku', 'plecy', 'drazek', 'bodyweight', ['biceps', 'barki'], 3, { aka: 'behind the neck pull up', bw: 0.95, tip: 'Tylko przy zdrowych i ruchomych barkach.' }],
+    ['pullup_sternum', 'Podciąganie do mostka (Gironda)', 'plecy', 'drazek', 'bodyweight', ['biceps'], 3, { aka: 'sternum pull up gironda', bw: 0.95 }],
+    ['pullup_rings', 'Podciąganie na kółkach', 'plecy', 'kolka', 'bodyweight', ['biceps'], 2, { aka: 'ring pull up', bw: 0.95 }],
+    ['pullup_one_arm_assisted', 'Podciąganie na jednej ręce z pomocą', 'plecy', 'drazek', 'bodyweight', ['biceps', 'przedramiona'], 3, { aka: 'assisted one arm pull up', bw: 0, tip: 'Druga ręka trzyma gumę, ręcznik albo nadgarstek. Powtórzenia na rękę.' }],
+    ['pullup_one_arm_negative', 'Podciąganie negatywne na jednej ręce', 'plecy', 'drazek', 'bodyweight', ['biceps', 'przedramiona'], 3, { aka: 'one arm negative pull up', bw: 0.95 }],
+    ['pullup_one_arm', 'Podciąganie na jednej ręce', 'plecy', 'drazek', 'bodyweight', ['biceps', 'przedramiona'], 3, { aka: 'one arm pull up oap', bw: 0.95 }],
+    ['chinup_one_arm', 'Podciąganie podchwytem na jednej ręce', 'plecy', 'drazek', 'bodyweight', ['biceps', 'przedramiona'], 3, { aka: 'one arm chin up oac', bw: 0.95 }],
+    ['chinup_close', 'Podciąganie podchwytem wąsko', 'biceps', 'drazek', 'bodyweight', ['plecy'], 2, { aka: 'close grip chin up', bw: 0.95 }],
+    ['australian_row_under', 'Wiosłowanie australijskie podchwytem', 'plecy', 'drazek', 'bodyweight', ['biceps'], 1, { aka: 'inverted row underhand', bw: 0.6 }],
+    ['australian_row_elevated', 'Wiosłowanie australijskie, nogi wyżej', 'plecy', 'drazek', 'bodyweight', ['biceps'], 2, { aka: 'feet elevated inverted row', bw: 0.7 }],
+    ['australian_row_archer', 'Wiosłowanie australijskie łucznicze', 'plecy', 'drazek', 'bodyweight', ['biceps'], 2, { aka: 'archer row', bw: 0.6 }],
+    ['australian_row_one_arm', 'Wiosłowanie australijskie na jednej ręce', 'plecy', 'drazek', 'bodyweight', ['biceps', 'brzuch'], 3, { aka: 'one arm inverted row', bw: 0.6 }],
+    ['bar_pullover', 'Wymyk na drążku', 'plecy', 'drazek', 'bodyweight', ['brzuch', 'biceps'], 2, { aka: 'bar pullover', bw: 0.95, tip: 'Podciągnij się i zawiń biodra nad drążek.' }],
+    ['rope_climb', 'Wspinanie po linie', 'plecy', 'inne', 'bodyweight', ['biceps', 'przedramiona'], 2, { aka: 'rope climb', bw: 0.95, tip: 'Jedno powtórzenie = jedno wejście.' }],
+    ['rope_climb_legless', 'Wspinanie po linie bez nóg', 'plecy', 'inne', 'bodyweight', ['biceps', 'przedramiona'], 3, { aka: 'legless rope climb', bw: 0.95 }],
+  ], C),
+  // ---------------- front lever, back lever, flaga ----------------
+  ...list([
+    ['front_lever_adv_tuck', 'Front lever (zaawansowany skulony)', 'plecy', 'drazek', 'time', ['brzuch'], 3, { aka: 'advanced tuck front lever' }],
+    ['front_lever_one_leg', 'Front lever z jedną nogą prostą', 'plecy', 'drazek', 'time', ['brzuch'], 3, { aka: 'one leg front lever' }],
+    ['front_lever_straddle', 'Front lever w rozkroku', 'plecy', 'drazek', 'time', ['brzuch'], 3, { aka: 'straddle front lever' }],
+    ['front_lever_raise', 'Wznosy do front levera', 'plecy', 'drazek', 'bodyweight', ['brzuch'], 3, { aka: 'front lever raises', bw: 0.95 }],
+    ['front_lever_negative', 'Front lever negatywny (opuszczanie)', 'plecy', 'drazek', 'bodyweight', ['brzuch'], 3, { aka: 'front lever negative', bw: 0.95 }],
+    ['front_lever_row_tuck', 'Podciąganie w skulonym front leverze', 'plecy', 'drazek', 'bodyweight', ['biceps', 'brzuch'], 3, { aka: 'tuck front lever row pulls', bw: 0.95 }],
+    ['front_lever_row', 'Podciąganie w front leverze', 'plecy', 'drazek', 'bodyweight', ['biceps', 'brzuch'], 3, { aka: 'front lever pull ups row', bw: 0.95 }],
+    ['ice_cream_maker', 'Ice cream maker (z podciągnięcia do front levera)', 'plecy', 'drazek', 'bodyweight', ['brzuch', 'biceps'], 3, { aka: 'ice cream makers lody', bw: 0.95 }],
+    ['back_lever_tuck', 'Back lever (skulony)', 'plecy', 'drazek', 'time', ['barki', 'klatka'], 2, { aka: 'tuck back lever waga tyłem' }],
+    ['back_lever_straddle', 'Back lever w rozkroku', 'plecy', 'drazek', 'time', ['barki', 'klatka'], 3, { aka: 'straddle back lever waga tyłem' }],
+    ['back_lever', 'Back lever', 'plecy', 'drazek', 'time', ['barki', 'klatka'], 3, { aka: 'waga tyłem w zwisie', tip: 'Najpierw opanuj przewrót w zwisie (skin the cat). Łokcie proste.' }],
+    ['back_lever_pull', 'Wyciąganie z back levera', 'plecy', 'drazek', 'bodyweight', ['barki', 'klatka'], 3, { aka: 'back lever pulls', bw: 0.95 }],
+    ['skin_the_cat', 'Przewrót w zwisie (skin the cat)', 'barki', 'drazek', 'bodyweight', ['plecy', 'brzuch'], 2, { aka: 'skin the cat', bw: 0.95, tip: 'Wolno, z prostymi łokciami. Zakres zwiększaj stopniowo.' }],
+    ['human_flag_tuck', 'Flaga (skulona)', 'plecy', 'drazek', 'time', ['barki', 'brzuch'], 3, { aka: 'tuck human flag ludzka flaga' }],
+    ['human_flag_straddle', 'Flaga w rozkroku', 'plecy', 'drazek', 'time', ['barki', 'brzuch'], 3, { aka: 'straddle human flag ludzka flaga' }],
+    ['human_flag', 'Ludzka flaga (human flag)', 'plecy', 'drazek', 'time', ['barki', 'brzuch'], 3, { aka: 'human flag', tip: 'Dolna ręka wypycha, górna ciągnie. Biodra w jednej linii z barkami.' }],
+    ['iron_cross', 'Krzyż na kółkach (iron cross)', 'barki', 'kolka', 'time', ['klatka', 'plecy'], 3, { aka: 'iron cross' }],
+    ['bar_360', '360 na drążku (freestyle)', 'plecy', 'drazek', 'bodyweight', ['barki', 'brzuch'], 3, { aka: '360 swing freestyle', bw: 0.95 }],
+  ], C),
+  ...list([
+    ['german_hang', 'Zwis tyłem (german hang)', 'barki', 'drazek', 'time', ['klatka'], 2, { aka: 'german hang' }],
+    ['active_hang', 'Zwis aktywny (łopatki w dół)', 'plecy', 'drazek', 'time', ['przedramiona'], 1, { aka: 'active hang scapular' }],
+    ['dead_hang_one_arm', 'Zwis na jednej ręce', 'przedramiona', 'drazek', 'time', ['plecy'], 2, { aka: 'one arm hang' }],
+    ['dead_hang_towel', 'Zwis na ręczniku', 'przedramiona', 'drazek', 'time', ['plecy'], 2, { aka: 'towel hang' }],
+    ['dead_hang_false_grip', 'Zwis chwytem fałszywym', 'przedramiona', 'drazek', 'time', ['plecy'], 2, { aka: 'false grip hang', tip: 'Nadgarstek nad drążkiem lub kółkiem. Podstawa muscle up na kółkach.' }],
+    ['pullup_top_hold', 'Zwis na ugiętych rękach (broda nad drążkiem)', 'plecy', 'drazek', 'time', ['biceps'], 1, { aka: 'flexed arm hang chin over bar hold' }],
+    ['curl_bw_bar', 'Uginanie ramion z masą ciała na drążku', 'biceps', 'drazek', 'bodyweight', ['przedramiona'], 2, { aka: 'bodyweight bicep curl', bw: 0.6 }],
+    ['curl_pelican', 'Pelican curl na kółkach', 'biceps', 'kolka', 'bodyweight', ['barki'], 3, { aka: 'pelican curl', bw: 0.6 }],
+    ['curl_hefesto', 'Hefesto (uginanie tyłem do drążka)', 'biceps', 'drazek', 'bodyweight', ['barki'], 3, { aka: 'hefesto', bw: 0.95 }],
+    ['rings_face_pull', 'Face pull na kółkach / TRX', 'barki', 'kolka', 'bodyweight', ['plecy'], 1, { aka: 'ring face pull trx', bw: 0.5 }],
+    ['rings_y_raise', 'Unoszenie Y na kółkach / TRX', 'barki', 'kolka', 'bodyweight', ['plecy', 'kaptury'], 2, { aka: 'trx y raise', bw: 0.5 }],
+  ]),
+  // ---------------- pompki ----------------
+  ...list([
+    ['pushup_wall', 'Pompki przy ścianie', 'klatka', 'masa', 'bodyweight', ['triceps'], 1, { aka: 'wall push up', bw: 0.2 }],
+    ['pushup_negative', 'Pompki negatywne (wolne opuszczanie)', 'klatka', 'masa', 'bodyweight', ['triceps'], 1, { aka: 'negative push up', bw: 0.64 }],
+    ['pushup_close', 'Pompki wąskie', 'triceps', 'masa', 'bodyweight', ['klatka'], 1, { aka: 'close grip push up', bw: 0.64 }],
+    ['pushup_staggered', 'Pompki z rękami na różnej wysokości', 'klatka', 'masa', 'bodyweight', ['triceps', 'brzuch'], 2, { aka: 'staggered push up', bw: 0.64 }],
+    ['pushup_hindu', 'Pompki hinduskie', 'klatka', 'masa', 'bodyweight', ['barki', 'triceps'], 2, { aka: 'hindu push up', bw: 0.64 }],
+    ['pushup_dive', 'Pompki nurkujące (dive bomber)', 'klatka', 'masa', 'bodyweight', ['barki', 'triceps'], 2, { aka: 'dive bomber push up', bw: 0.64 }],
+    ['pushup_spiderman', 'Pompki spidermana', 'klatka', 'masa', 'bodyweight', ['brzuch', 'triceps'], 2, { aka: 'spiderman push up', bw: 0.64 }],
+    ['pushup_t', 'Pompki z obrotem do deski bokiem', 'klatka', 'masa', 'bodyweight', ['brzuch', 'barki'], 2, { aka: 't push up side plank', bw: 0.64 }],
+    ['pushup_shoulder_tap', 'Pompki z dotknięciem barku', 'klatka', 'masa', 'bodyweight', ['brzuch', 'triceps'], 1, { aka: 'shoulder tap push up', bw: 0.64 }],
+    ['pushup_typewriter', 'Pompki typewriter (przejazd bokiem)', 'klatka', 'masa', 'bodyweight', ['triceps'], 3, { aka: 'typewriter push up', bw: 0.64 }],
+    ['pushup_one_arm_incline', 'Pompki na jednej ręce na podwyższeniu', 'klatka', 'masa', 'bodyweight', ['triceps', 'brzuch'], 2, { aka: 'incline one arm push up', bw: 0.55 }],
+    ['pushup_one_arm', 'Pompki na jednej ręce', 'klatka', 'masa', 'bodyweight', ['triceps', 'brzuch'], 3, { aka: 'one arm push up oapu', bw: 0.64 }],
+    ['pushup_fingertip', 'Pompki na palcach dłoni', 'klatka', 'masa', 'bodyweight', ['przedramiona', 'triceps'], 3, { aka: 'fingertip push up', bw: 0.64 }],
+    ['pushup_knuckle', 'Pompki na pięściach', 'klatka', 'masa', 'bodyweight', ['triceps', 'przedramiona'], 1, { aka: 'knuckle push up', bw: 0.64 }],
+    ['pushup_sphinx', 'Pompki sfinksa (z przedramion)', 'triceps', 'masa', 'bodyweight', ['klatka'], 2, { aka: 'sphinx push up', bw: 0.64 }],
+    ['pushup_superman', 'Pompki supermana (z oderwaniem rąk i nóg)', 'klatka', 'masa', 'bodyweight', ['triceps', 'brzuch'], 3, { aka: 'superman push up plyo', bw: 0.64 }],
+    ['pushup_aztec', 'Pompki azteckie', 'klatka', 'masa', 'bodyweight', ['brzuch', 'triceps'], 3, { aka: 'aztec push up plyo', bw: 0.64 }],
+    ['pushup_band', 'Pompki z gumą na plecach', 'klatka', 'gumy', 'bodyweight', ['triceps'], 2, { aka: 'banded push up' }],
+    ['pushup_rings_rto', 'Pompki na kółkach z rotacją (RTO)', 'klatka', 'kolka', 'bodyweight', ['triceps', 'biceps'], 3, { aka: 'rings turned out push up', bw: 0.64 }],
+    ['pushup_rings_bulgarian', 'Pompki bułgarskie na kółkach', 'klatka', 'kolka', 'bodyweight', ['triceps', 'barki'], 3, { aka: 'bulgarian ring push up', bw: 0.64 }],
+    ['pushup_rings_archer', 'Pompki łucznicze na kółkach', 'klatka', 'kolka', 'bodyweight', ['triceps'], 3, { aka: 'archer ring push up', bw: 0.64 }],
+    ['rings_fly_bw', 'Rozpiętki na kółkach', 'klatka', 'kolka', 'bodyweight', ['barki'], 3, { aka: 'ring fly', bw: 0.64 }],
+    ['pushup_90', 'Pompki 90 stopni (z planche do stania na rękach)', 'barki', 'masa', 'bodyweight', ['klatka', 'triceps'], 3, { aka: '90 degree push up', bw: 0.95 }],
+  ], C),
+  // ---------------- dipy i podpory ----------------
+  ...list([
+    ['dips_negative', 'Dipy negatywne', 'klatka', 'poręcze', 'bodyweight', ['triceps'], 1, { aka: 'negative dips', bw: 0.95 }],
+    ['dips_band', 'Dipy z gumą', 'klatka', 'poręcze', 'bodyweight', ['triceps'], 1, { aka: 'banded assisted dips', bw: 0 }],
+    ['dips_bar', 'Dipy na prostym drążku', 'klatka', 'drazek', 'bodyweight', ['triceps', 'barki'], 2, { aka: 'straight bar dips', bw: 0.95, tip: 'Górna część muscle up. Drążek przy dolnych żebrach, łokcie do tyłu.' }],
+    ['dips_korean', 'Dipy koreańskie', 'barki', 'drazek', 'bodyweight', ['triceps', 'plecy'], 3, { aka: 'korean dips', bw: 0.95, tip: 'Drążek za plecami. Duży zakres w barku, zaczynaj płytko.' }],
+    ['dips_russian', 'Dipy rosyjskie', 'triceps', 'poręcze', 'bodyweight', ['klatka'], 3, { aka: 'russian dips', bw: 0.95 }],
+    ['dips_rings', 'Dipy na kółkach', 'klatka', 'kolka', 'bodyweight', ['triceps', 'barki'], 3, { aka: 'ring dips', bw: 0.95 }],
+    ['dips_rings_bulgarian', 'Dipy bułgarskie na kółkach', 'klatka', 'kolka', 'bodyweight', ['triceps', 'barki'], 3, { aka: 'bulgarian ring dips', bw: 0.95 }],
+    ['dips_lsit', 'Dipy w L-sit', 'triceps', 'poręcze', 'bodyweight', ['klatka', 'brzuch'], 3, { aka: 'l-sit dips', bw: 0.95 }],
+    ['dips_one_bar', 'Dipy bokiem na jednej poręczy', 'triceps', 'poręcze', 'bodyweight', ['klatka', 'barki'], 3, { aka: 'single bar dips', bw: 0.95 }],
+  ], C),
+  ...list([
+    ['dips_scap', 'Podpór: opuszczanie i unoszenie barków', 'barki', 'poręcze', 'bodyweight', ['kaptury', 'plecy'], 1, { aka: 'scapular dips shrugs', bw: 0.95 }],
+    ['dips_support_hold', 'Podpór na poręczach (utrzymanie)', 'triceps', 'poręcze', 'time', ['barki'], 1, { aka: 'support hold' }],
+    ['dips_support_rings', 'Podpór na kółkach (utrzymanie)', 'triceps', 'kolka', 'time', ['barki', 'klatka'], 2, { aka: 'ring support hold rto' }],
+    ['pushup_scap', 'Pompki łopatkowe', 'barki', 'masa', 'bodyweight', ['klatka'], 1, { aka: 'scapular push up', bw: 0.64 }],
+  ]),
+  // ---------------- planche i stanie na rękach ----------------
+  ...list([
+    ['planche_lean', 'Wychylenie do planche (planche lean)', 'barki', 'masa', 'time', ['klatka', 'brzuch'], 2, { aka: 'planche lean', tip: 'Łokcie proste, barki daleko przed dłońmi, łopatki szeroko.' }],
+    ['frog_stand', 'Stójka żaby (frog stand)', 'barki', 'masa', 'time', ['triceps', 'brzuch'], 1, { aka: 'frog stand crow pose kruk' }],
+    ['planche_tuck', 'Planche skulone', 'barki', 'paraletki', 'time', ['klatka', 'brzuch'], 3, { aka: 'tuck planche' }],
+    ['planche_adv_tuck', 'Planche zaawansowane skulone', 'barki', 'paraletki', 'time', ['klatka', 'brzuch'], 3, { aka: 'advanced tuck planche' }],
+    ['planche_straddle', 'Planche w rozkroku', 'barki', 'paraletki', 'time', ['klatka', 'brzuch'], 3, { aka: 'straddle planche' }],
+    ['planche_full', 'Planche pełne', 'barki', 'paraletki', 'time', ['klatka', 'brzuch'], 3, { aka: 'full planche' }],
+    ['planche_pushup_tuck', 'Pompki w planche skulonym', 'barki', 'paraletki', 'bodyweight', ['klatka', 'triceps'], 3, { aka: 'tuck planche push up', bw: 0.95 }],
+    ['planche_pushup', 'Pompki w planche', 'barki', 'paraletki', 'bodyweight', ['klatka', 'triceps'], 3, { aka: 'planche push up straddle full', bw: 0.95 }],
+    ['handstand_wall', 'Stanie na rękach przy ścianie', 'barki', 'masa', 'time', ['brzuch', 'triceps'], 2, { aka: 'wall handstand hold', tip: 'Najlepiej brzuchem do ściany: ciało proste, barki wypchnięte w górę.' }],
+    ['wall_walk', 'Wchodzenie nogami po ścianie (wall walk)', 'barki', 'masa', 'bodyweight', ['brzuch', 'triceps'], 2, { aka: 'wall walk', bw: 0.9 }],
+    ['handstand_tap', 'Dotykanie barków w staniu na rękach', 'barki', 'masa', 'bodyweight', ['brzuch'], 3, { aka: 'handstand shoulder taps', bw: 0.95 }],
+    ['handstand_walk', 'Chodzenie na rękach', 'barki', 'masa', 'time', ['brzuch', 'triceps'], 3, { aka: 'handstand walk' }],
+    ['handstand_one_arm', 'Stanie na jednej ręce', 'barki', 'masa', 'time', ['brzuch'], 3, { aka: 'one arm handstand' }],
+    ['handstand_press', 'Wejście siłowe do stania na rękach (press)', 'barki', 'masa', 'bodyweight', ['brzuch', 'triceps'], 3, { aka: 'press handstand straddle', bw: 0.95 }],
+    ['pike_pushup_elevated', 'Pompki pike z nogami na podwyższeniu', 'barki', 'masa', 'bodyweight', ['triceps'], 2, { aka: 'elevated pike push up', bw: 0.8 }],
+    ['hspu_negative', 'Pompki w staniu na rękach: opuszczanie', 'barki', 'masa', 'bodyweight', ['triceps'], 2, { aka: 'negative handstand push up', bw: 0.9 }],
+    ['hspu_free', 'Pompki w staniu na rękach bez ściany', 'barki', 'masa', 'bodyweight', ['triceps', 'brzuch'], 3, { aka: 'freestanding handstand push up hspu', bw: 0.95 }],
+    ['hspu_deep', 'Głębokie pompki w staniu na rękach', 'barki', 'paraletki', 'bodyweight', ['triceps'], 3, { aka: 'deficit deep handstand push up', bw: 0.95 }],
+    ['tiger_bend', 'Tiger bend (z przedramion do stania na rękach)', 'triceps', 'masa', 'bodyweight', ['barki'], 3, { aka: 'tiger bend', bw: 0.95 }],
+    ['elbow_lever', 'Waga na łokciach (elbow lever)', 'brzuch', 'masa', 'time', ['barki'], 2, { aka: 'elbow lever' }],
+  ], C),
+  // ---------------- nogi bez sprzętu ----------------
+  ...list([
+    ['squat_bw_sumo', 'Przysiad sumo z masą ciała', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 1, { aka: 'sumo bodyweight squat', bw: 0.88 }],
+    ['lunge_split_bw', 'Przysiad w wykroku', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 1, { aka: 'split squat bodyweight', bw: 0.88 }],
+    ['bulgarian_bw', 'Przysiad bułgarski z masą ciała', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 1, { aka: 'bulgarian split squat bodyweight', bw: 0.88 }],
+    ['lunge_reverse_bw', 'Wykroki w tył bez obciążenia', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 1, { aka: 'reverse lunge zakroki', bw: 0.88 }],
+    ['lunge_side_bw', 'Wykroki w bok', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 1, { aka: 'side lateral lunge', bw: 0.88 }],
+    ['lunge_jump', 'Wykroki z przeskokiem', 'czworoglowe', 'masa', 'bodyweight', ['posladki', 'lydki'], 2, { aka: 'jumping lunge', bw: 0.88 }],
+    ['cossack_squat', 'Przysiad kozacki', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 2, { aka: 'cossack squat', bw: 0.88 }],
+    ['pistol_assisted', 'Pistol z podparciem', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 2, { aka: 'assisted pistol squat', bw: 0.88 }],
+    ['pistol_box', 'Pistol do ławki', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 2, { aka: 'box pistol squat', bw: 0.88 }],
+    ['pistol_dragon', 'Przysiad smoka (dragon squat)', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 3, { aka: 'dragon squat', bw: 0.88 }],
+    ['pistol_skater', 'Przysiad łyżwiarza na jednej nodze', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 2, { aka: 'skater squat', bw: 0.88 }],
+    ['sissy_squat', 'Sissy squat', 'czworoglowe', 'masa', 'bodyweight', [], 2, { aka: 'sissy squat', bw: 0.75 }],
+    ['step_up_bw', 'Wejścia na podwyższenie bez ciężaru', 'czworoglowe', 'masa', 'bodyweight', ['posladki'], 1, { aka: 'step up bodyweight', bw: 0.88 }],
+    ['box_jump', 'Wskoki na skrzynię', 'czworoglowe', 'masa', 'bodyweight', ['lydki', 'posladki'], 1, { aka: 'box jump', bw: 0.88 }],
+    ['broad_jump', 'Skok w dal z miejsca', 'czworoglowe', 'masa', 'bodyweight', ['posladki', 'lydki'], 1, { aka: 'broad jump', bw: 0.88 }],
+    ['tuck_jump', 'Wyskoki z kolanami do klatki', 'czworoglowe', 'masa', 'bodyweight', ['lydki', 'brzuch'], 2, { aka: 'tuck jump', bw: 0.88 }],
+    ['single_leg_rdl_bw', 'Martwy ciąg na jednej nodze bez ciężaru', 'dwuglowe', 'masa', 'bodyweight', ['posladki'], 1, { aka: 'single leg rdl bodyweight', bw: 0.6 }],
+  ], C),
+  ...list([
+    ['nordic_negative', 'Nordic curl negatywny', 'dwuglowe', 'masa', 'bodyweight', [], 2, { aka: 'nordic curl negative eccentric', bw: 0.6 }],
+    ['nordic_reverse', 'Odwrotny nordic (czworogłowe)', 'czworoglowe', 'masa', 'bodyweight', [], 2, { aka: 'reverse nordic curl', bw: 0.6 }],
+    ['leg_curl_slide', 'Uginanie nóg w ślizgu (ręcznik, kółka)', 'dwuglowe', 'masa', 'bodyweight', ['posladki'], 2, { aka: 'sliding leg curl', bw: 0.5 }],
+    ['glute_bridge_single', 'Mostek biodrowy na jednej nodze', 'posladki', 'masa', 'bodyweight', ['dwuglowe'], 1, { aka: 'single leg glute bridge', bw: 0.5 }],
+    ['hip_thrust_bw', 'Hip thrust z masą ciała', 'posladki', 'masa', 'bodyweight', ['dwuglowe'], 1, { aka: 'bodyweight hip thrust', bw: 0.5 }],
+    ['glute_kick_floor', 'Odwodzenie nogi w tył w klęku', 'posladki', 'masa', 'bodyweight', [], 1, { aka: 'donkey kick', bw: 0.16 }],
+    ['glute_kick_side', 'Odwodzenie nogi w bok w klęku', 'posladki', 'masa', 'bodyweight', [], 1, { aka: 'fire hydrant', bw: 0.16 }],
+    ['calf_single', 'Wspięcia na palce na jednej nodze', 'lydki', 'masa', 'bodyweight', [], 1, { aka: 'single leg calf raise', bw: 0.97 }],
+    ['calf_tibialis', 'Unoszenie palców przy ścianie (piszczelowy)', 'lydki', 'masa', 'bodyweight', [], 1, { aka: 'tibialis raise', bw: 0 }],
+    ['squat_bw_hold', 'Utrzymanie w przysiadzie', 'czworoglowe', 'masa', 'time', ['posladki'], 1, { aka: 'squat hold' }],
+    ['squat_bw_horse', 'Pozycja jeźdźca (horse stance)', 'czworoglowe', 'masa', 'time', ['posladki'], 1, { aka: 'horse stance' }],
+  ]),
+  // ---------------- brzuch i gimnastyka ----------------
+  ...list([
+    ['l_sit_tuck', 'L-sit skulony', 'brzuch', 'poręcze', 'time', ['triceps'], 1, { aka: 'tuck l-sit' }],
+    ['l_sit_straddle', 'L-sit w rozkroku', 'brzuch', 'masa', 'time', ['triceps'], 3, { aka: 'straddle l-sit' }],
+    ['l_sit_v', 'V-sit', 'brzuch', 'paraletki', 'time', ['triceps'], 3, { aka: 'v-sit' }],
+    ['leg_raise_lsit_hang', 'L-sit w zwisie', 'brzuch', 'drazek', 'time', ['plecy'], 2, { aka: 'hanging l-sit' }],
+    ['leg_raise_wipers', 'Wycieraczki w zwisie', 'brzuch', 'drazek', 'bodyweight', ['plecy'], 3, { aka: 'hanging windshield wipers', bw: 0.32 }],
+    ['wipers_floor', 'Wycieraczki leżąc', 'brzuch', 'masa', 'bodyweight', [], 2, { aka: 'floor windshield wipers', bw: 0.32 }],
+    ['knee_raise_oblique', 'Unoszenie kolan w zwisie na boki', 'brzuch', 'drazek', 'bodyweight', [], 1, { aka: 'hanging oblique knee raise', bw: 0.32 }],
+    ['sit_up', 'Siady z leżenia', 'brzuch', 'masa', 'bodyweight', [], 1, { aka: 'sit up', bw: 0.5 }],
+    ['crunch_reverse', 'Odwrotne spięcia brzucha', 'brzuch', 'masa', 'bodyweight', [], 1, { aka: 'reverse crunch', bw: 0.32 }],
+    ['crunch_bicycle', 'Rowerek (bicycle crunch)', 'brzuch', 'masa', 'bodyweight', [], 1, { aka: 'bicycle crunch', bw: 0.3 }],
+    ['crunch_heel', 'Dotykanie pięt leżąc', 'brzuch', 'masa', 'bodyweight', [], 1, { aka: 'heel touches', bw: 0.3 }],
+    ['crunch_flutter', 'Nożyce pionowe leżąc', 'brzuch', 'masa', 'time', [], 1, { aka: 'flutter kicks scissors' }],
+    ['v_up_tuck', 'Scyzoryki z ugiętymi nogami', 'brzuch', 'masa', 'bodyweight', [], 1, { aka: 'tuck up', bw: 0.5 }],
+    ['hollow_rock', 'Kołyska hollow', 'brzuch', 'masa', 'bodyweight', [], 2, { aka: 'hollow rock', bw: 0.5 }],
+    ['superman_arch', 'Kołyska na brzuchu (arch)', 'plecy', 'masa', 'bodyweight', ['posladki'], 1, { aka: 'arch rock body', bw: 0.5 }],
+    ['plank_long', 'Deska z wysuniętymi rękami', 'brzuch', 'masa', 'time', ['barki'], 2, { aka: 'long lever plank rkc' }],
+    ['plank_high', 'Deska na prostych rękach', 'brzuch', 'masa', 'time', ['barki'], 1, { aka: 'high plank' }],
+    ['plank_reverse', 'Deska tyłem', 'posladki', 'masa', 'time', ['barki', 'brzuch'], 1, { aka: 'reverse plank' }],
+    ['plank_updown', 'Deska góra–dół', 'brzuch', 'masa', 'bodyweight', ['triceps', 'barki'], 1, { aka: 'plank up down commando', bw: 0.64 }],
+    ['plank_tap', 'Deska z dotykaniem barków', 'brzuch', 'masa', 'bodyweight', ['barki'], 1, { aka: 'plank shoulder taps', bw: 0 }],
+    ['side_plank_dips', 'Unoszenie bioder w desce bokiem', 'brzuch', 'masa', 'bodyweight', [], 1, { aka: 'side plank hip dips', bw: 0.5 }],
+    ['side_plank_copenhagen', 'Deska kopenhaska (przywodziciele)', 'brzuch', 'masa', 'time', ['czworoglowe'], 2, { aka: 'copenhagen plank' }],
+    ['plank_bird_dog', 'Bird dog (ręka i przeciwna noga)', 'brzuch', 'masa', 'bodyweight', ['plecy', 'posladki'], 1, { aka: 'bird dog', bw: 0 }],
+    ['dragon_flag_tuck', 'Dragon flag skulony', 'brzuch', 'masa', 'bodyweight', [], 2, { aka: 'tuck dragon flag', bw: 0.5 }],
+    ['dragon_flag_negative', 'Dragon flag: samo opuszczanie', 'brzuch', 'masa', 'bodyweight', [], 2, { aka: 'negative dragon flag', bw: 0.5 }],
+    ['ab_wheel_standing', 'Kółko do brzucha na stojąco', 'brzuch', 'inne', 'bodyweight', ['barki', 'plecy'], 3, { aka: 'standing ab wheel rollout', bw: 0.7 }],
+    ['ab_wheel_rings', 'Wychylenie na kółkach (ring rollout)', 'brzuch', 'kolka', 'bodyweight', ['barki'], 2, { aka: 'ring rollout fallout', bw: 0.5 }],
+    ['knee_tuck_rings', 'Przyciąganie kolan w podporze (kółka / TRX)', 'brzuch', 'kolka', 'bodyweight', ['barki'], 1, { aka: 'trx knee tuck', bw: 0.32 }],
+    ['bridge_hold_full', 'Mostek gimnastyczny (utrzymanie)', 'plecy', 'masa', 'time', ['barki', 'posladki'], 2, { aka: 'bridge hold wheel pose' }],
+  ]),
+  // ---------------- całe ciało bez sprzętu ----------------
+  ...list([
+    ['bear_crawl', 'Chód niedźwiedzia', 'calosc', 'masa', 'time', ['barki', 'brzuch'], 1, { aka: 'bear crawl' }],
+    ['crab_walk', 'Chód kraba', 'calosc', 'masa', 'time', ['triceps', 'posladki'], 1, { aka: 'crab walk' }],
+    ['inchworm', 'Gąsienica (inchworm)', 'calosc', 'masa', 'bodyweight', ['brzuch', 'barki'], 1, { aka: 'inchworm walkout', bw: 0.64 }],
+    ['burpee_pullup', 'Burpee z podciągnięciem', 'calosc', 'drazek', 'bodyweight', ['plecy', 'klatka'], 2, { aka: 'burpee pull up', bw: 0.95 }],
+    ['burpee_muscle_up', 'Burpee z muscle up', 'calosc', 'drazek', 'bodyweight', ['plecy', 'triceps'], 3, { aka: 'burpee muscle up', bw: 0.95 }],
+    ['burpee_sprawl', 'Sprawl (burpee bez pompki)', 'calosc', 'masa', 'bodyweight', ['brzuch'], 1, { aka: 'sprawl', bw: 0.64 }],
+    ['jumping_jack_run', 'Pajacyki', 'calosc', 'masa', 'time', ['lydki'], 1, { aka: 'jumping jacks' }],
+    ['high_knees_run', 'Bieg w miejscu z wysokimi kolanami', 'calosc', 'masa', 'time', ['brzuch', 'lydki'], 1, { aka: 'high knees' }],
+  ], C),
+
+  // ================= DRĄŻEK, PORĘCZE, KÓŁKA, PARALETKI, STANIE NA RĘKACH, PLANCHE, DESKI =================
+  // ---------------- drążek ----------------
+  ...list([
+    ['pullup_pause', 'Podciąganie z pauzą u góry', 'plecy', 'drazek', 'bodyweight', ['biceps'], 2, { aka: 'paused pull up', bw: 0.95 }],
+    ['pullup_waist', 'Podciąganie do bioder', 'plecy', 'drazek', 'bodyweight', ['biceps', 'triceps'], 3, { aka: 'waist high pull up explosive', bw: 0.95, tip: 'Ostatni krok przed muscle up.' }],
+    ['pullup_around', 'Podciąganie po okręgu (around the world)', 'plecy', 'drazek', 'bodyweight', ['biceps'], 3, { aka: 'around the world pull up', bw: 0.95 }],
+    ['pullup_headbanger', 'Headbanger (wahanie na ugiętych rękach)', 'plecy', 'drazek', 'bodyweight', ['biceps'], 3, { aka: 'headbanger pull up', bw: 0.95 }],
+    ['pullup_kipping', 'Podciąganie z zamachu (kipping)', 'plecy', 'drazek', 'bodyweight', ['brzuch', 'biceps'], 2, { aka: 'kipping butterfly pull up crossfit', bw: 0.95 }],
+    ['pullup_knees', 'Podciąganie z kolanami do klatki', 'plecy', 'drazek', 'bodyweight', ['brzuch', 'biceps'], 2, { aka: 'tuck pull up gorilla chin', bw: 0.95 }],
+    ['pullup_switch', 'Podciąganie ze zmianą chwytu w locie', 'plecy', 'drazek', 'bodyweight', ['biceps', 'przedramiona'], 3, { aka: 'switch grip pull up', bw: 0.95 }],
+    ['muscle_up_close', 'Muscle up wąskim chwytem', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka'], 3, { aka: 'close grip muscle up', bw: 0.95 }],
+    ['muscle_up_wide', 'Muscle up szerokim chwytem', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka'], 3, { aka: 'wide grip muscle up', bw: 0.95 }],
+    ['muscle_up_clap', 'Muscle up z klaśnięciem', 'plecy', 'drazek', 'bodyweight', ['triceps', 'klatka'], 3, { aka: 'clapping muscle up', bw: 0.95 }],
+    ['muscle_up_lsit', 'Muscle up w L-sit', 'plecy', 'drazek', 'bodyweight', ['brzuch', 'triceps'], 3, { aka: 'l-sit muscle up', bw: 0.95 }],
+    ['front_lever_touch', 'Front lever do dotknięcia drążka', 'plecy', 'drazek', 'time', ['brzuch', 'biceps'], 3, { aka: 'front lever touch' }],
+    ['front_lever_half', 'Front lever z ugiętymi kolanami (half lay)', 'plecy', 'drazek', 'time', ['brzuch'], 3, { aka: 'half lay front lever' }],
+    ['front_lever_one_arm', 'Front lever na jednej ręce', 'plecy', 'drazek', 'time', ['brzuch', 'przedramiona'], 3, { aka: 'one arm front lever' }],
+    ['front_lever_band', 'Front lever z gumą', 'plecy', 'drazek', 'time', ['brzuch'], 2, { aka: 'banded front lever', bw: 0 }],
+    ['back_lever_adv_tuck', 'Back lever (zaawansowany skulony)', 'plecy', 'drazek', 'time', ['barki', 'klatka'], 3, { aka: 'advanced tuck back lever' }],
+    ['back_lever_one_leg', 'Back lever z jedną nogą prostą', 'plecy', 'drazek', 'time', ['barki', 'klatka'], 3, { aka: 'one leg back lever' }],
+    ['human_flag_raise', 'Wznosy do flagi', 'plecy', 'drazek', 'bodyweight', ['barki', 'brzuch'], 3, { aka: 'human flag raises', bw: 0.95 }],
+    ['bar_hip_circle', 'Kołowrót w podporze na drążku', 'brzuch', 'drazek', 'bodyweight', ['barki'], 2, { aka: 'back hip circle', bw: 0.95 }],
+    ['bar_kip', 'Wejście z zamachu na prostych rękach (kip)', 'plecy', 'drazek', 'bodyweight', ['brzuch', 'barki'], 3, { aka: 'kip up gymnastic wychwyt', bw: 0.95 }],
+    ['entrada_angel', 'Entrada de angel', 'plecy', 'drazek', 'bodyweight', ['biceps', 'barki'], 3, { aka: 'entrada de angel', bw: 0.95 }],
+  ], C),
+  ...list([
+    ['hang_inverted', 'Zwis głową w dół', 'plecy', 'drazek', 'time', ['brzuch'], 1, { aka: 'inverted hang świeca' }],
+    ['dead_hang_mixed', 'Zwis chwytem mieszanym', 'przedramiona', 'drazek', 'time', ['plecy'], 1, { aka: 'mixed grip hang' }],
+    ['dead_hang_swing', 'Wahanie w zwisie (kipping swing)', 'plecy', 'drazek', 'bodyweight', ['brzuch'], 1, { aka: 'kip swing hollow arch', bw: 0.95 }],
+    ['pullup_mid_hold', 'Zwis na rękach ugiętych do 90°', 'plecy', 'drazek', 'time', ['biceps'], 2, { aka: '90 degree lock off hold' }],
+    ['pullup_one_arm_hold', 'Zwis na jednej ugiętej ręce', 'plecy', 'drazek', 'time', ['biceps', 'przedramiona'], 3, { aka: 'one arm lock off' }],
+    ['dips_support_bar', 'Podpór na drążku (utrzymanie)', 'triceps', 'drazek', 'time', ['barki'], 1, { aka: 'straight bar support hold' }],
+    ['leg_raise_single', 'Unoszenie jednej nogi w zwisie', 'brzuch', 'drazek', 'bodyweight', [], 1, { aka: 'single leg hanging raise', bw: 0.16 }],
+    ['leg_raise_circles', 'Koła nogami w zwisie', 'brzuch', 'drazek', 'bodyweight', [], 3, { aka: 'hanging leg circles around the world', bw: 0.32 }],
+    ['leg_raise_knee_tuck', 'Unoszenie bioder w zwisie (kolana do łokci)', 'brzuch', 'drazek', 'bodyweight', [], 2, { aka: 'knees to elbows', bw: 0.5 }],
+  ]),
+  // ---------------- poręcze ----------------
+  ...list([
+    ['dips_pause', 'Dipy z pauzą na dole', 'klatka', 'poręcze', 'bodyweight', ['triceps'], 2, { aka: 'paused dips', bw: 0.95 }],
+    ['dips_deep', 'Głębokie dipy', 'klatka', 'poręcze', 'bodyweight', ['triceps', 'barki'], 3, { aka: 'deep dips', bw: 0.95 }],
+    ['dips_clap', 'Dipy z klaśnięciem', 'klatka', 'poręcze', 'bodyweight', ['triceps'], 3, { aka: 'clapping explosive dips', bw: 0.95 }],
+    ['dips_archer', 'Dipy łucznicze', 'klatka', 'poręcze', 'bodyweight', ['triceps'], 3, { aka: 'archer dips', bw: 0.95 }],
+    ['dips_swing', 'Dipy z wymachem', 'triceps', 'poręcze', 'bodyweight', ['klatka', 'barki'], 3, { aka: 'swing dips parallel bars', bw: 0.95 }],
+    ['dips_walk', 'Chodzenie w podporze na poręczach', 'triceps', 'poręcze', 'time', ['barki', 'klatka'], 2, { aka: 'parallel bar walk' }],
+    ['dips_knee_raise', 'Dipy z unoszeniem kolan', 'triceps', 'poręcze', 'bodyweight', ['klatka', 'brzuch'], 2, { aka: 'dip knee raise', bw: 0.95 }],
+    ['bars_shoulder_stand', 'Stanie na ramionach na poręczach', 'barki', 'poręcze', 'time', ['brzuch'], 2, { aka: 'shoulder stand parallel bars' }],
+    ['bars_leg_swing', 'Wymachy w podporze na poręczach', 'barki', 'poręcze', 'bodyweight', ['brzuch', 'triceps'], 2, { aka: 'parallel bar swings', bw: 0.95 }],
+  ], C),
+  // ---------------- kółka gimnastyczne ----------------
+  ...list([
+    ['chinup_rings', 'Podciąganie podchwytem na kółkach', 'plecy', 'kolka', 'bodyweight', ['biceps'], 2, { aka: 'ring chin up', bw: 0.95 }],
+    ['pullup_rings_archer', 'Podciąganie łucznicze na kółkach', 'plecy', 'kolka', 'bodyweight', ['biceps'], 3, { aka: 'archer ring pull up', bw: 0.95 }],
+    ['pullup_rings_false', 'Podciąganie na kółkach chwytem fałszywym', 'plecy', 'kolka', 'bodyweight', ['biceps', 'przedramiona'], 3, { aka: 'false grip ring pull up', bw: 0.95 }],
+    ['rings_row_false', 'Wiosłowanie na kółkach chwytem fałszywym', 'plecy', 'kolka', 'bodyweight', ['przedramiona', 'biceps'], 2, { aka: 'false grip ring row', bw: 0.6 }],
+    ['rings_row_elevated', 'Wiosłowanie na kółkach, nogi wyżej', 'plecy', 'kolka', 'bodyweight', ['biceps'], 2, { aka: 'feet elevated ring row', bw: 0.7 }],
+    ['rings_row_archer', 'Wiosłowanie łucznicze na kółkach', 'plecy', 'kolka', 'bodyweight', ['biceps'], 2, { aka: 'archer ring row', bw: 0.6 }],
+    ['muscle_up_rings_negative', 'Muscle up na kółkach: opuszczanie', 'plecy', 'kolka', 'bodyweight', ['triceps', 'klatka'], 2, { aka: 'negative ring muscle up', bw: 0.95 }],
+    ['muscle_up_rings_transition', 'Przejście do muscle up na niskich kółkach', 'plecy', 'kolka', 'bodyweight', ['triceps', 'klatka'], 2, { aka: 'ring muscle up transition', bw: 0.6 }],
+    ['muscle_up_rings_kip', 'Muscle up na kółkach z zamachu', 'plecy', 'kolka', 'bodyweight', ['triceps', 'brzuch'], 3, { aka: 'kipping ring muscle up', bw: 0.95 }],
+    ['muscle_up_rings_lsit', 'Muscle up na kółkach w L-sit', 'plecy', 'kolka', 'bodyweight', ['triceps', 'brzuch'], 3, { aka: 'l-sit ring muscle up', bw: 0.95 }],
+    ['dips_rings_rto', 'Dipy na kółkach z rotacją (RTO)', 'klatka', 'kolka', 'bodyweight', ['triceps', 'barki'], 3, { aka: 'rings turned out dips', bw: 0.95 }],
+    ['dips_rings_archer', 'Dipy łucznicze na kółkach', 'klatka', 'kolka', 'bodyweight', ['triceps', 'barki'], 3, { aka: 'archer ring dips', bw: 0.95 }],
+    ['handstand_rings', 'Stanie na rękach na kółkach', 'barki', 'kolka', 'time', ['triceps', 'brzuch'], 3, { aka: 'ring handstand' }],
+    ['hspu_rings', 'Pompki w staniu na rękach na kółkach', 'barki', 'kolka', 'bodyweight', ['triceps'], 3, { aka: 'ring handstand push up', bw: 0.95 }],
+    ['rings_shoulder_stand', 'Stanie na ramionach na kółkach', 'barki', 'kolka', 'time', ['triceps', 'brzuch'], 3, { aka: 'ring shoulder stand' }],
+    ['rings_roll_fwd', 'Przewrót w przód na kółkach', 'barki', 'kolka', 'bodyweight', ['triceps', 'plecy'], 3, { aka: 'forward roll rings', bw: 0.95 }],
+    ['rings_roll_back', 'Przewrót w tył na kółkach', 'plecy', 'kolka', 'bodyweight', ['barki', 'biceps'], 3, { aka: 'backward roll rings', bw: 0.95 }],
+    ['iron_cross_band', 'Krzyż na kółkach z gumą', 'barki', 'kolka', 'time', ['klatka', 'plecy'], 3, { aka: 'assisted iron cross band', bw: 0 }],
+    ['iron_cross_inverted', 'Krzyż odwrócony na kółkach', 'barki', 'kolka', 'time', ['triceps', 'brzuch'], 3, { aka: 'inverted cross' }],
+    ['maltese_planche', 'Maltese (jaskółka na kółkach)', 'barki', 'kolka', 'time', ['klatka', 'biceps'], 3, { aka: 'maltese swallow' }],
+    ['victorian_lever', 'Victorian (wiktoriański krzyż)', 'plecy', 'kolka', 'time', ['barki', 'triceps'], 3, { aka: 'victorian cross' }],
+  ], C),
+  ...list([
+    ['rings_triceps_ext', 'Prostowanie ramion na kółkach / TRX', 'triceps', 'kolka', 'bodyweight', ['brzuch'], 2, { aka: 'ring triceps extension trx', bw: 0.6 }],
+    ['rings_curl', 'Uginanie ramion na kółkach / TRX', 'biceps', 'kolka', 'bodyweight', [], 1, { aka: 'ring bicep curl trx', bw: 0.6 }],
+    ['rings_leg_curl', 'Uginanie nóg na kółkach / TRX', 'dwuglowe', 'kolka', 'bodyweight', ['posladki'], 2, { aka: 'trx hamstring curl', bw: 0.5 }],
+    ['rings_pike_crunch', 'Składanie w V na kółkach / TRX', 'brzuch', 'kolka', 'bodyweight', ['barki'], 2, { aka: 'trx pike', bw: 0.5 }],
+    ['pistol_trx', 'Pistol z pomocą kółek / TRX', 'czworoglowe', 'kolka', 'bodyweight', ['posladki'], 1, { aka: 'trx assisted pistol', bw: 0 }],
+    ['bulgarian_rings', 'Przysiad bułgarski ze stopą w kółku', 'czworoglowe', 'kolka', 'bodyweight', ['posladki'], 2, { aka: 'suspended split squat trx', bw: 0.88 }],
+    ['plank_rings', 'Deska z rękami na kółkach', 'brzuch', 'kolka', 'time', ['barki', 'klatka'], 2, { aka: 'ring plank' }],
+    ['plank_rings_feet', 'Deska ze stopami w kółkach / TRX', 'brzuch', 'kolka', 'time', ['barki'], 1, { aka: 'trx plank feet suspended' }],
+  ]),
+  // ---------------- paraletki ----------------
+  ...list([
+    ['pushup_paralettes', 'Głębokie pompki na paraletkach', 'klatka', 'paraletki', 'bodyweight', ['triceps', 'barki'], 2, { aka: 'parallette deficit push up', bw: 0.64 }],
+    ['pike_pushup_paralettes', 'Głębokie pompki pike na paraletkach', 'barki', 'paraletki', 'bodyweight', ['triceps'], 2, { aka: 'deficit pike push up parallettes', bw: 0.7 }],
+    ['pseudo_planche_paralettes', 'Pompki pseudo planche na paraletkach', 'klatka', 'paraletki', 'bodyweight', ['barki', 'triceps'], 3, { aka: 'pseudo planche push up parallettes', bw: 0.75 }],
+    ['pushup_shoot', 'Przeskok nóg między paraletkami (shoot through)', 'brzuch', 'paraletki', 'bodyweight', ['triceps', 'barki'], 2, { aka: 'parallette shoot through', bw: 0.64 }],
+    ['l_sit_planche_tuck', 'Z L-sit do planche skulonego', 'barki', 'paraletki', 'bodyweight', ['brzuch', 'klatka'], 3, { aka: 'l-sit to tuck planche', bw: 0.95 }],
+    ['handstand_press_lsit', 'Z L-sit do stania na rękach', 'barki', 'paraletki', 'bodyweight', ['brzuch', 'triceps'], 3, { aka: 'l-sit to handstand press', bw: 0.95 }],
+    ['handstand_paralettes', 'Stanie na rękach na paraletkach', 'barki', 'paraletki', 'time', ['triceps', 'brzuch'], 3, { aka: 'parallette handstand' }],
+    ['planche_bent', 'Planche na ugiętych rękach', 'barki', 'paraletki', 'time', ['triceps', 'klatka'], 3, { aka: 'bent arm planche' }],
+  ], C),
+  ...list([
+    ['l_sit_pass', 'L-sit: przejazdy nóg w przód i tył', 'brzuch', 'paraletki', 'bodyweight', ['triceps', 'barki'], 2, { aka: 'l-sit pull through swing', bw: 0.95 }],
+    ['l_sit_leg_lift', 'Unoszenie nóg w siadzie między paraletkami', 'brzuch', 'paraletki', 'bodyweight', ['triceps'], 1, { aka: 'seated leg lift over parallettes', bw: 0.32 }],
+    ['l_sit_manna', 'Manna', 'brzuch', 'paraletki', 'time', ['barki', 'triceps'], 3, { aka: 'manna' }],
+  ]),
+  // ---------------- stanie na rękach ----------------
+  ...list([
+    ['handstand_pike_box', 'Stanie na rękach ze stopami na skrzyni', 'barki', 'masa', 'time', ['triceps', 'brzuch'], 1, { aka: 'box pike handstand hold', bw: 0.75 }],
+    ['handstand_head', 'Stanie na głowie', 'barki', 'masa', 'time', ['brzuch'], 1, { aka: 'headstand' }],
+    ['handstand_forearm', 'Stanie na przedramionach', 'barki', 'masa', 'time', ['brzuch'], 2, { aka: 'forearm stand pincha' }],
+    ['handstand_tuck', 'Stanie na rękach skulone', 'barki', 'masa', 'time', ['brzuch'], 3, { aka: 'tuck handstand' }],
+    ['handstand_straddle', 'Stanie na rękach w rozkroku', 'barki', 'masa', 'time', ['brzuch'], 3, { aka: 'straddle handstand' }],
+    ['handstand_kick', 'Wymachy do stania na rękach', 'barki', 'masa', 'bodyweight', ['brzuch'], 2, { aka: 'handstand kick up', bw: 0.95 }],
+    ['handstand_shrug', 'Unoszenie barków w staniu na rękach', 'barki', 'masa', 'bodyweight', ['kaptury'], 2, { aka: 'handstand shrugs scapular', bw: 0.95 }],
+    ['handstand_mexican', 'Meksykańskie stanie na rękach', 'barki', 'masa', 'time', ['plecy', 'brzuch'], 3, { aka: 'mexican handstand hollowback' }],
+    ['handstand_press_tuck', 'Wejście skulone do stania na rękach', 'barki', 'masa', 'bodyweight', ['brzuch', 'triceps'], 3, { aka: 'tuck press handstand', bw: 0.95 }],
+    ['handstand_press_pike', 'Wejście złączonymi nogami do stania na rękach', 'barki', 'masa', 'bodyweight', ['brzuch', 'triceps'], 3, { aka: 'pike press handstand', bw: 0.95 }],
+    ['handstand_press_wall', 'Wejście do stania na rękach przy ścianie', 'barki', 'masa', 'bodyweight', ['brzuch'], 2, { aka: 'wall press handstand', bw: 0.95 }],
+    ['handstand_pirouette', 'Obroty w staniu na rękach', 'barki', 'masa', 'bodyweight', ['brzuch'], 3, { aka: 'handstand pirouette', bw: 0.95 }],
+    ['handstand_lever', 'Ze stania na rękach do wagi na łokciach', 'barki', 'masa', 'bodyweight', ['brzuch', 'triceps'], 3, { aka: 'handstand to elbow lever', bw: 0.95 }],
+    ['hspu_kipping', 'Pompki w staniu na rękach z zamachu', 'barki', 'masa', 'bodyweight', ['triceps', 'czworoglowe'], 2, { aka: 'kipping handstand push up', bw: 0.9 }],
+    ['hspu_headstand', 'Pompki ze stania na głowie', 'barki', 'masa', 'bodyweight', ['triceps'], 2, { aka: 'headstand push up', bw: 0.9 }],
+    ['hspu_wide', 'Pompki w staniu na rękach szeroko', 'barki', 'masa', 'bodyweight', ['triceps'], 3, { aka: 'wide handstand push up', bw: 0.9 }],
+    ['elbow_lever_one', 'Waga na jednym łokciu', 'brzuch', 'masa', 'time', ['barki', 'przedramiona'], 3, { aka: 'one arm elbow lever crocodile' }],
+  ], C),
+  // ---------------- planche ----------------
+  ...list([
+    ['planche_band', 'Planche z gumą', 'barki', 'paraletki', 'time', ['klatka', 'brzuch'], 2, { aka: 'banded planche', bw: 0 }],
+    ['planche_one_leg', 'Planche z jedną nogą prostą', 'barki', 'paraletki', 'time', ['klatka', 'brzuch'], 3, { aka: 'one leg planche' }],
+    ['planche_half', 'Planche z ugiętymi kolanami (half lay)', 'barki', 'paraletki', 'time', ['klatka', 'brzuch'], 3, { aka: 'half lay planche' }],
+    ['planche_raise', 'Wznosy z planche do stania na rękach', 'barki', 'paraletki', 'bodyweight', ['klatka', 'brzuch'], 3, { aka: 'planche press raise', bw: 0.95 }],
+    ['planche_negative', 'Opuszczanie ze stania na rękach do planche', 'barki', 'paraletki', 'bodyweight', ['klatka', 'brzuch'], 3, { aka: 'planche negative', bw: 0.95 }],
+    ['planche_lean_pushup', 'Pompki w wychyleniu do planche', 'barki', 'paraletki', 'bodyweight', ['klatka', 'triceps'], 2, { aka: 'planche lean push up', bw: 0.75 }],
+    ['planche_leg_ext', 'Prostowanie nóg w planche skulonym', 'barki', 'paraletki', 'bodyweight', ['brzuch', 'klatka'], 3, { aka: 'tuck planche leg extensions', bw: 0.95 }],
+    ['planche_one_arm', 'Planche na jednej ręce', 'barki', 'masa', 'time', ['klatka', 'brzuch'], 3, { aka: 'one arm planche' }],
+  ], C),
+  // ---------------- deski (planki) ----------------
+  ...list([
+    ['plank_rkc', 'Deska RKC (maksymalne napięcie)', 'brzuch', 'masa', 'time', ['posladki'], 2, { aka: 'rkc plank', tip: 'Łokcie do stóp, pośladki i brzuch z całej siły. Wystarczy 10–20 s.' }],
+    ['plank_leg_lift', 'Deska z uniesioną nogą', 'brzuch', 'masa', 'time', ['posladki'], 1, { aka: 'plank leg lift' }],
+    ['plank_one_arm', 'Deska na jednej ręce', 'brzuch', 'masa', 'time', ['barki'], 2, { aka: 'one arm plank' }],
+    ['plank_two_point', 'Deska: przeciwna ręka i noga w górze', 'brzuch', 'masa', 'time', ['plecy', 'posladki'], 2, { aka: 'two point plank superman' }],
+    ['plank_elevated', 'Deska ze stopami na podwyższeniu', 'brzuch', 'masa', 'time', ['barki'], 2, { aka: 'feet elevated plank' }],
+    ['plank_bear', 'Deska niedźwiedzia (kolana nad ziemią)', 'brzuch', 'masa', 'time', ['czworoglowe', 'barki'], 1, { aka: 'bear plank hold' }],
+    ['plank_saw', 'Deska: przesuwanie w przód i tył', 'brzuch', 'masa', 'bodyweight', ['barki'], 2, { aka: 'body saw plank', bw: 0.6 }],
+    ['plank_jack', 'Deska z pajacykiem', 'brzuch', 'masa', 'time', ['barki'], 1, { aka: 'plank jacks' }],
+    ['plank_twist', 'Deska ze skrętem bioder', 'brzuch', 'masa', 'bodyweight', [], 1, { aka: 'plank hip dips twist', bw: 0 }],
+    ['plank_knee_elbow', 'Deska: kolano do łokcia', 'brzuch', 'masa', 'bodyweight', ['barki'], 1, { aka: 'spider plank knee to elbow', bw: 0 }],
+    ['plank_walkout', 'Wychodzenie rękami do deski', 'brzuch', 'masa', 'bodyweight', ['barki'], 2, { aka: 'plank walkout', bw: 0.64 }],
+    ['plank_reverse_lift', 'Deska tyłem z unoszeniem nogi', 'posladki', 'masa', 'bodyweight', ['brzuch', 'barki'], 2, { aka: 'reverse plank leg lift', bw: 0.5 }],
+    ['side_plank_knee', 'Deska bokiem na kolanie', 'brzuch', 'masa', 'time', [], 1, { aka: 'knee side plank' }],
+    ['side_plank_high', 'Deska bokiem na prostej ręce', 'brzuch', 'masa', 'time', ['barki'], 1, { aka: 'high side plank' }],
+    ['side_plank_star', 'Deska bokiem „gwiazda”', 'brzuch', 'masa', 'time', ['posladki'], 2, { aka: 'star side plank' }],
+    ['side_plank_twist', 'Deska bokiem ze skrętem', 'brzuch', 'masa', 'bodyweight', ['barki'], 1, { aka: 'side plank rotation thread the needle', bw: 0.5 }],
+  ]),
+
+  // ================= SIŁOWNIA I KULTURYSTYKA: rozszerzenie bazy (3.21.0) =================
+  // ---------------- klatka ----------------
+  ...list([
+    ['bench_pause', 'Wyciskanie leżąc z pauzą', 'klatka', 'sztanga', 'weight', ['triceps', 'barki'], 2, { aka: 'paused bench press' }],
+    ['bench_larsen', 'Wyciskanie Larsena (nogi w górze)', 'klatka', 'sztanga', 'weight', ['triceps', 'barki'], 2, { aka: 'larsen press' }],
+    ['bench_wide', 'Wyciskanie leżąc szerokim chwytem', 'klatka', 'sztanga', 'weight', ['barki'], 2, { aka: 'wide grip bench press' }],
+    ['bench_reverse', 'Wyciskanie leżąc podchwytem', 'klatka', 'sztanga', 'weight', ['triceps'], 3, { aka: 'reverse grip bench press', tip: 'Tylko z asekuracją: chwyt jest mniej pewny.' }],
+    ['bench_guillotine', 'Wyciskanie do szyi (gilotyna)', 'klatka', 'sztanga', 'weight', ['barki'], 3, { aka: 'guillotine neck press', tip: 'Lekki ciężar i asekuracja.' }],
+    ['floor_bench_bb', 'Wyciskanie z podłogi (sztanga)', 'klatka', 'sztanga', 'weight', ['triceps'], 1, { aka: 'floor press barbell' }],
+    ['floor_bench_db', 'Wyciskanie hantli z podłogi', 'klatka', 'hantle', 'weight', ['triceps'], 1, { aka: 'dumbbell floor press' }],
+    ['bench_db_neutral', 'Wyciskanie hantli chwytem neutralnym', 'klatka', 'hantle', 'weight', ['triceps'], 1, { aka: 'neutral grip dumbbell press' }],
+    ['bench_db_squeeze', 'Wyciskanie złączonych hantli', 'klatka', 'hantle', 'weight', ['triceps'], 1, { aka: 'squeeze hex press' }],
+    ['bench_db_one', 'Wyciskanie hantla jednorącz leżąc', 'klatka', 'hantle', 'weight', ['triceps', 'brzuch'], 2, { aka: 'single arm dumbbell bench press' }],
+    ['bench_decline_smith', 'Wyciskanie na skosie ujemnym na Smithie', 'klatka', 'smith', 'weight', ['triceps'], 1, { aka: 'smith decline press' }],
+    ['bench_decline_m', 'Wyciskanie w dół na maszynie', 'klatka', 'maszyna', 'weight', ['triceps'], 1, { aka: 'decline chest press hammer' }],
+    ['bench_cable', 'Wyciskanie na bramie stojąc', 'klatka', 'wyciag', 'weight', ['triceps', 'brzuch'], 1, { aka: 'cable chest press' }],
+    ['dips_machine', 'Dipy na maszynie siedząc', 'triceps', 'maszyna', 'weight', ['klatka'], 1, { aka: 'seated dip machine' }],
+    ['bench_band', 'Wyciskanie gumy przed siebie', 'klatka', 'gumy', 'bodyweight', ['triceps'], 1, { aka: 'band chest press' }],
+  ], C),
+  ...list([
+    ['fly_decline_db', 'Rozpiętki na skosie ujemnym', 'klatka', 'hantle', 'weight', [], 1, { aka: 'decline fly' }],
+    ['cable_fly_bench', 'Rozpiętki na wyciągach leżąc', 'klatka', 'wyciag', 'weight', [], 1, { aka: 'lying cable fly' }],
+    ['cable_fly_one', 'Rozpiętki jednorącz na bramie', 'klatka', 'wyciag', 'weight', [], 1, { aka: 'single arm cable fly' }],
+    ['fly_band', 'Rozpiętki z gumą', 'klatka', 'gumy', 'bodyweight', [], 1, { aka: 'band fly' }],
+  ]),
+  // ---------------- plecy ----------------
+  ...list([
+    ['row_yates', 'Wiosłowanie Yatesa (podchwytem)', 'plecy', 'sztanga', 'weight', ['biceps'], 2, { aka: 'yates underhand barbell row' }],
+    ['row_seal', 'Wiosłowanie leżąc na ławce (seal row)', 'plecy', 'sztanga', 'weight', ['biceps'], 2, { aka: 'seal row' }],
+    ['row_meadows', 'Wiosłowanie Meadowsa', 'plecy', 'sztanga', 'weight', ['biceps'], 2, { aka: 'meadows row landmine' }],
+    ['row_db_two', 'Wiosłowanie hantlami w opadzie', 'plecy', 'hantle', 'weight', ['biceps'], 1, { aka: 'bent over dumbbell row' }],
+    ['row_renegade', 'Wiosłowanie w podporze (renegade row)', 'plecy', 'hantle', 'weight', ['brzuch', 'biceps'], 2, { aka: 'renegade row' }],
+    ['row_kb', 'Wiosłowanie kettlebell', 'plecy', 'kettlebell', 'weight', ['biceps'], 1, { aka: 'kettlebell gorilla row' }],
+    ['row_cable_one', 'Wiosłowanie jednorącz na wyciągu', 'plecy', 'wyciag', 'weight', ['biceps'], 1, { aka: 'single arm cable row' }],
+    ['row_cable_wide', 'Wiosłowanie na wyciągu szerokim chwytem', 'plecy', 'wyciag', 'weight', ['barki', 'biceps'], 1, { aka: 'wide grip cable row' }],
+    ['row_m_high', 'Wiosłowanie z góry na maszynie (high row)', 'plecy', 'maszyna', 'weight', ['biceps'], 1, { aka: 'high row hammer' }],
+    ['row_m_tbar', 'Wiosłowanie T-bar z podparciem', 'plecy', 'maszyna', 'weight', ['biceps'], 1, { aka: 'chest supported t-bar row' }],
+    ['row_band', 'Wiosłowanie z gumą', 'plecy', 'gumy', 'bodyweight', ['biceps'], 1, { aka: 'band row' }],
+    ['lat_pulldown_wide', 'Ściąganie drążka bardzo szeroko', 'plecy', 'wyciag', 'weight', ['biceps'], 1, { aka: 'wide grip lat pulldown' }],
+    ['lat_pulldown_neutral', 'Ściąganie chwytem neutralnym', 'plecy', 'wyciag', 'weight', ['biceps'], 1, { aka: 'neutral grip lat pulldown' }],
+    ['lat_pulldown_one', 'Ściąganie jednorącz na wyciągu', 'plecy', 'wyciag', 'weight', ['biceps'], 1, { aka: 'single arm lat pulldown' }],
+    ['lat_pulldown_behind', 'Ściąganie drążka za kark', 'plecy', 'wyciag', 'weight', ['biceps'], 3, { aka: 'behind neck pulldown', tip: 'Tylko przy zdrowych i ruchomych barkach.' }],
+    ['lat_pulldown_band', 'Ściąganie gumy z góry', 'plecy', 'gumy', 'bodyweight', ['biceps'], 1, { aka: 'band lat pulldown' }],
+    ['deadlift_deficit', 'Martwy ciąg z podestu (deficyt)', 'plecy', 'sztanga', 'weight', ['posladki', 'dwuglowe'], 3, { aka: 'deficit deadlift' }],
+    ['deadlift_pause', 'Martwy ciąg z pauzą', 'plecy', 'sztanga', 'weight', ['posladki', 'dwuglowe'], 3, { aka: 'paused deadlift' }],
+    ['deadlift_snatch', 'Martwy ciąg szerokim chwytem', 'plecy', 'sztanga', 'weight', ['kaptury', 'dwuglowe'], 3, { aka: 'snatch grip deadlift' }],
+    ['deadlift_db', 'Martwy ciąg z hantlami', 'plecy', 'hantle', 'weight', ['posladki', 'dwuglowe'], 1, { aka: 'dumbbell deadlift' }],
+    ['deadlift_kb', 'Martwy ciąg z kettlebell', 'posladki', 'kettlebell', 'weight', ['plecy', 'dwuglowe'], 1, { aka: 'kettlebell deadlift' }],
+    ['deadlift_smith', 'Martwy ciąg na suwnicy Smitha', 'plecy', 'smith', 'weight', ['posladki', 'dwuglowe'], 1, { aka: 'smith deadlift' }],
+  ], C),
+  ...list([
+    ['pullover_cable', 'Pullover na wyciągu liną', 'plecy', 'wyciag', 'weight', [], 1, { aka: 'cable rope pullover' }],
+    ['pullover_m', 'Pullover na maszynie', 'plecy', 'maszyna', 'weight', ['klatka'], 1, { aka: 'pullover machine' }],
+    ['pullover_bb', 'Pullover ze sztangą', 'plecy', 'sztanga', 'weight', ['klatka'], 2, { aka: 'barbell pullover' }],
+    ['hyperext_reverse', 'Odwrotne wyprosty (reverse hyper)', 'plecy', 'maszyna', 'weight', ['posladki', 'dwuglowe'], 1, { aka: 'reverse hyperextension' }],
+    ['jefferson_curl_hinge', 'Jefferson curl', 'plecy', 'sztanga', 'weight', ['dwuglowe'], 2, { aka: 'jefferson curl', tip: 'Bardzo lekko i wolno, kręg po kręgu.' }],
+  ]),
+  // ---------------- barki i kaptury ----------------
+  ...list([
+    ['ohp_z', 'Wyciskanie siedząc na podłodze (Z press)', 'barki', 'sztanga', 'weight', ['triceps', 'brzuch'], 3, { aka: 'z press' }],
+    ['ohp_behind_neck', 'Wyciskanie zza karku', 'barki', 'sztanga', 'weight', ['triceps'], 3, { aka: 'behind the neck press', tip: 'Tylko przy zdrowych i ruchomych barkach.' }],
+    ['ohp_bradford', 'Wyciskanie Bradforda', 'barki', 'sztanga', 'weight', ['triceps'], 2, { aka: 'bradford press' }],
+    ['ohp_db_one', 'Wyciskanie hantla nad głowę jednorącz', 'barki', 'hantle', 'weight', ['triceps', 'brzuch'], 1, { aka: 'single arm dumbbell press' }],
+    ['ohp_kb', 'Wyciskanie kettlebell nad głowę', 'barki', 'kettlebell', 'weight', ['triceps'], 1, { aka: 'kettlebell press' }],
+    ['ohp_cable', 'Wyciskanie nad głowę na bramie', 'barki', 'wyciag', 'weight', ['triceps'], 1, { aka: 'cable shoulder press' }],
+    ['ohp_viking', 'Viking press (dwie ręce, landmine)', 'barki', 'maszyna', 'weight', ['triceps'], 1, { aka: 'viking press' }],
+    ['ohp_band', 'Wyciskanie gumy nad głowę', 'barki', 'gumy', 'bodyweight', ['triceps'], 1, { aka: 'band shoulder press' }],
+    ['ohp_cuban', 'Wyciskanie kubańskie', 'barki', 'hantle', 'weight', ['kaptury'], 2, { aka: 'cuban press rotation' }],
+  ], C),
+  ...list([
+    ['lateral_db_seated', 'Unoszenie hantli bokiem siedząc', 'barki', 'hantle', 'weight', [], 1, { aka: 'seated lateral raise' }],
+    ['lateral_db_lean', 'Unoszenie bokiem w odchyleniu', 'barki', 'hantle', 'weight', [], 2, { aka: 'leaning lateral raise' }],
+    ['lateral_db_incline', 'Unoszenie bokiem leżąc na skosie', 'barki', 'hantle', 'weight', [], 2, { aka: 'incline lateral raise' }],
+    ['lateral_lu', 'Unoszenie Lu (pełne nad głowę)', 'barki', 'inne', 'weight', ['kaptury'], 2, { aka: 'lu raise' }],
+    ['lateral_y', 'Unoszenie Y na ławce skośnej', 'barki', 'hantle', 'weight', ['kaptury'], 1, { aka: 'incline y raise prone' }],
+    ['front_raise_cable', 'Unoszenie przodem na wyciągu', 'barki', 'wyciag', 'weight', [], 1, { aka: 'cable front raise' }],
+    ['front_raise_bb', 'Unoszenie sztangi przodem', 'barki', 'sztanga', 'weight', [], 1, { aka: 'barbell front raise' }],
+    ['rear_delt_incline', 'Odwrotne rozpiętki na ławce skośnej', 'barki', 'hantle', 'weight', ['plecy'], 1, { aka: 'incline rear delt fly' }],
+    ['rear_delt_row', 'Wiosłowanie na tył barku', 'barki', 'hantle', 'weight', ['plecy'], 1, { aka: 'rear delt row' }],
+    ['face_pull_band', 'Face pull z gumą', 'barki', 'gumy', 'bodyweight', ['plecy', 'kaptury'], 1, { aka: 'band face pull' }],
+    ['upright_row_cable', 'Podciąganie wzdłuż tułowia na wyciągu', 'barki', 'wyciag', 'weight', ['kaptury'], 1, { aka: 'cable upright row' }],
+    ['upright_row_db', 'Podciąganie hantli wzdłuż tułowia', 'barki', 'hantle', 'weight', ['kaptury'], 1, { aka: 'dumbbell upright row' }],
+    ['rotation_ext_cable', 'Rotacja zewnętrzna barku na wyciągu', 'barki', 'wyciag', 'weight', [], 1, { aka: 'external rotation rotator cuff rotatory' }],
+    ['rotation_ext_band', 'Rotacja zewnętrzna barku z gumą', 'barki', 'gumy', 'bodyweight', [], 1, { aka: 'band external rotation rotator cuff rotatory' }],
+    ['rotation_int_cable', 'Rotacja wewnętrzna barku na wyciągu', 'barki', 'wyciag', 'weight', [], 1, { aka: 'internal rotation rotator cuff rotatory' }],
+    ['kb_halo_shoulder', 'Halo z kettlebell', 'barki', 'kettlebell', 'weight', ['brzuch'], 1, { aka: 'kettlebell halo' }],
+    ['shrug_cable', 'Szrugsy na wyciągu', 'kaptury', 'wyciag', 'weight', [], 1, { aka: 'cable shrug' }],
+    ['shrug_behind', 'Szrugsy ze sztangą za plecami', 'kaptury', 'sztanga', 'weight', [], 2, { aka: 'behind the back shrug' }],
+    ['shrug_trap', 'Szrugsy na sztandze heksagonalnej', 'kaptury', 'sztanga', 'weight', [], 1, { aka: 'trap bar shrug' }],
+    ['neck_flexion', 'Uginanie szyi z talerzem', 'kaptury', 'inne', 'weight', [], 2, { aka: 'neck curl flexion kark', tip: 'Bardzo lekki talerz, wolny ruch, dużo powtórzeń.' }],
+    ['neck_extension', 'Prostowanie szyi z talerzem', 'kaptury', 'inne', 'weight', [], 2, { aka: 'neck extension kark', tip: 'Bardzo lekki talerz, wolny ruch, dużo powtórzeń.' }],
+  ]),
+  // ---------------- biceps ----------------
+  ...list([
+    ['curl_db_alt', 'Uginanie hantli naprzemiennie z supinacją', 'biceps', 'hantle', 'weight', [], 1, { aka: 'alternating dumbbell curl' }],
+    ['curl_db_seated', 'Uginanie hantli siedząc', 'biceps', 'hantle', 'weight', [], 1, { aka: 'seated dumbbell curl' }],
+    ['curl_hammer_cross', 'Uginanie młotkowe w poprzek ciała', 'biceps', 'hantle', 'weight', ['przedramiona'], 1, { aka: 'cross body hammer curl pinwheel' }],
+    ['curl_hammer_rope', 'Uginanie młotkowe z liną na wyciągu', 'biceps', 'wyciag', 'weight', ['przedramiona'], 1, { aka: 'rope hammer curl cable' }],
+    ['curl_zottman', 'Uginanie Zottmana', 'biceps', 'hantle', 'weight', ['przedramiona'], 2, { aka: 'zottman curl' }],
+    ['curl_drag', 'Drag curl (sztanga po tułowiu)', 'biceps', 'sztanga', 'weight', [], 2, { aka: 'drag curl' }],
+    ['curl_21', 'Uginanie „21”', 'biceps', 'sztanga', 'weight', [], 2, { aka: '21s curl', tip: '7 powtórzeń w dolnej połowie, 7 w górnej, 7 pełnych.' }],
+    ['curl_bb_close', 'Uginanie sztangi wąsko', 'biceps', 'sztanga', 'weight', [], 1, { aka: 'close grip barbell curl' }],
+    ['curl_bb_wide', 'Uginanie sztangi szeroko', 'biceps', 'sztanga', 'weight', [], 1, { aka: 'wide grip barbell curl' }],
+    ['curl_preacher_db', 'Modlitewnik z hantlem jednorącz', 'biceps', 'hantle', 'weight', [], 1, { aka: 'dumbbell preacher curl' }],
+    ['curl_bayesian', 'Uginanie bayesowskie (tyłem do wyciągu)', 'biceps', 'wyciag', 'weight', [], 1, { aka: 'bayesian curl behind body cable' }],
+    ['curl_cable_one', 'Uginanie jednorącz na wyciągu', 'biceps', 'wyciag', 'weight', [], 1, { aka: 'single arm cable curl' }],
+    ['curl_m', 'Uginanie ramion na maszynie', 'biceps', 'maszyna', 'weight', [], 1, { aka: 'machine curl' }],
+    ['curl_kb', 'Uginanie z kettlebell', 'biceps', 'kettlebell', 'weight', ['przedramiona'], 1, { aka: 'kettlebell curl' }],
+  ]),
+  // ---------------- triceps ----------------
+  ...list([
+    ['pushdown_v', 'Prostowanie ramion na wyciągu (uchwyt V)', 'triceps', 'wyciag', 'weight', [], 1, { aka: 'v-bar pushdown' }],
+    ['pushdown_under', 'Prostowanie ramion podchwytem', 'triceps', 'wyciag', 'weight', [], 1, { aka: 'reverse grip pushdown' }],
+    ['pushdown_one', 'Prostowanie jednorącz na wyciągu', 'triceps', 'wyciag', 'weight', [], 1, { aka: 'single arm pushdown' }],
+    ['pushdown_cross', 'Prostowanie ramion na krzyż na bramie', 'triceps', 'wyciag', 'weight', [], 1, { aka: 'cross cable triceps extension' }],
+    ['kickback_cable', 'Kickback na wyciągu', 'triceps', 'wyciag', 'weight', [], 1, { aka: 'cable kickback triceps' }],
+    ['overhead_ext_one', 'Wyciskanie francuskie hantlem jednorącz', 'triceps', 'hantle', 'weight', [], 1, { aka: 'single arm overhead extension' }],
+    ['overhead_ext_band', 'Prostowanie ramion z gumą nad głową', 'triceps', 'gumy', 'bodyweight', [], 1, { aka: 'band overhead extension' }],
+    ['skullcrusher_incline', 'Wyciskanie francuskie na skosie', 'triceps', 'sztanga', 'weight', [], 2, { aka: 'incline skull crusher' }],
+    ['skullcrusher_cable', 'Wyciskanie francuskie leżąc na wyciągu', 'triceps', 'wyciag', 'weight', [], 1, { aka: 'cable skull crusher' }],
+    ['bench_jm', 'JM press', 'triceps', 'sztanga', 'weight', ['klatka'], 3, { aka: 'jm press' }],
+    ['bench_tate', 'Tate press', 'triceps', 'hantle', 'weight', ['klatka'], 2, { aka: 'tate press' }],
+    ['bench_close_smith', 'Wyciskanie wąsko na suwnicy Smitha', 'triceps', 'smith', 'weight', ['klatka'], 1, { aka: 'close grip smith press' }],
+  ]),
+  // ---------------- przedramiona ----------------
+  ...list([
+    ['wrist_curl_db', 'Uginanie nadgarstków z hantlami', 'przedramiona', 'hantle', 'weight', [], 1, { aka: 'dumbbell wrist curl' }],
+    ['wrist_curl_behind', 'Uginanie nadgarstków za plecami', 'przedramiona', 'sztanga', 'weight', [], 1, { aka: 'behind back wrist curl' }],
+    ['wrist_curl_cable', 'Uginanie nadgarstków na wyciągu', 'przedramiona', 'wyciag', 'weight', [], 1, { aka: 'cable wrist curl' }],
+    ['wrist_curl_finger', 'Uginanie palców ze sztangą', 'przedramiona', 'sztanga', 'weight', [], 1, { aka: 'finger curl' }],
+    ['wrist_curl_pronation', 'Pronacja i supinacja z hantlem', 'przedramiona', 'hantle', 'weight', [], 1, { aka: 'pronation supination' }],
+    ['reverse_curl_ez', 'Uginanie nachwytem sztangą łamaną', 'przedramiona', 'sztanga', 'weight', ['biceps'], 1, { aka: 'ez reverse curl' }],
+    ['reverse_curl_cable', 'Uginanie nachwytem na wyciągu', 'przedramiona', 'wyciag', 'weight', ['biceps'], 1, { aka: 'cable reverse curl' }],
+    ['farmers_hold', 'Trzymanie sztangi lub hantli (na czas)', 'przedramiona', 'sztanga', 'time', ['kaptury'], 1, { aka: 'barbell hold farmer hold' }],
+    ['farmers_suitcase', 'Spacer z walizką (jedna ręka)', 'przedramiona', 'hantle', 'time', ['brzuch', 'kaptury'], 1, { aka: 'suitcase carry' }],
+    ['farmers_overhead', 'Spacer z ciężarem nad głową', 'barki', 'hantle', 'time', ['brzuch', 'kaptury'], 2, { aka: 'overhead waiter carry' }],
+  ]),
+  // ---------------- nogi ----------------
+  ...list([
+    ['squat_pause', 'Przysiad z pauzą', 'czworoglowe', 'sztanga', 'weight', ['posladki', 'dwuglowe'], 2, { aka: 'paused squat' }],
+    ['squat_overhead', 'Przysiad ze sztangą nad głową', 'czworoglowe', 'sztanga', 'weight', ['barki', 'brzuch'], 3, { aka: 'overhead squat' }],
+    ['squat_zercher', 'Przysiad Zerchera', 'czworoglowe', 'sztanga', 'weight', ['posladki', 'brzuch'], 3, { aka: 'zercher squat' }],
+    ['squat_ssb', 'Przysiad ze sztangą bezpieczną (SSB)', 'czworoglowe', 'sztanga', 'weight', ['posladki', 'plecy'], 2, { aka: 'safety bar squat' }],
+    ['squat_heels', 'Przysiad z piętami na podwyższeniu', 'czworoglowe', 'sztanga', 'weight', ['posladki'], 2, { aka: 'heel elevated squat cyclist' }],
+    ['squat_landmine', 'Przysiad landmine', 'czworoglowe', 'sztanga', 'weight', ['posladki'], 1, { aka: 'landmine squat' }],
+    ['squat_db', 'Przysiad z hantlami', 'czworoglowe', 'hantle', 'weight', ['posladki'], 1, { aka: 'dumbbell squat' }],
+    ['squat_sumo_db', 'Przysiad sumo z hantlem', 'posladki', 'hantle', 'weight', ['czworoglowe'], 1, { aka: 'sumo plie squat dumbbell' }],
+    ['squat_front_kb', 'Przysiad przedni z dwoma kettlebell', 'czworoglowe', 'kettlebell', 'weight', ['posladki', 'brzuch'], 2, { aka: 'double kettlebell front squat' }],
+    ['squat_front_smith', 'Przysiad przedni na suwnicy Smitha', 'czworoglowe', 'smith', 'weight', ['posladki'], 2, { aka: 'smith front squat' }],
+    ['hack_squat_reverse', 'Odwrotny hack przysiad', 'posladki', 'maszyna', 'weight', ['czworoglowe'], 1, { aka: 'reverse hack squat' }],
+    ['hack_squat_v', 'V-squat na maszynie', 'czworoglowe', 'maszyna', 'weight', ['posladki'], 1, { aka: 'v squat machine' }],
+    ['squat_band', 'Przysiad z gumą', 'czworoglowe', 'gumy', 'bodyweight', ['posladki'], 1, { aka: 'banded squat' }],
+    ['leg_press_one', 'Suwnica na jednej nodze', 'czworoglowe', 'maszyna', 'weight', ['posladki'], 1, { aka: 'single leg press' }],
+    ['leg_press_high', 'Suwnica, stopy wysoko (pośladki)', 'posladki', 'maszyna', 'weight', ['dwuglowe', 'czworoglowe'], 1, { aka: 'high foot leg press' }],
+    ['lunge_reverse_db', 'Zakroki z hantlami', 'czworoglowe', 'hantle', 'weight', ['posladki'], 1, { aka: 'reverse lunge dumbbell' }],
+    ['lunge_side_db', 'Wykroki w bok z hantlem', 'czworoglowe', 'hantle', 'weight', ['posladki'], 1, { aka: 'lateral lunge dumbbell' }],
+    ['lunge_smith', 'Wykroki na suwnicy Smitha', 'czworoglowe', 'smith', 'weight', ['posladki'], 1, { aka: 'smith lunge split squat' }],
+    ['lunge_curtsy', 'Wykrok dygnięty (curtsy)', 'posladki', 'hantle', 'weight', ['czworoglowe'], 1, { aka: 'curtsy lunge' }],
+    ['bulgarian_bb', 'Przysiad bułgarski ze sztangą', 'czworoglowe', 'sztanga', 'weight', ['posladki'], 3, { aka: 'barbell bulgarian split squat' }],
+    ['bulgarian_smith', 'Przysiad bułgarski na suwnicy Smitha', 'czworoglowe', 'smith', 'weight', ['posladki'], 2, { aka: 'smith bulgarian split squat' }],
+    ['step_up_bb', 'Wejścia na skrzynię ze sztangą', 'czworoglowe', 'sztanga', 'weight', ['posladki'], 2, { aka: 'barbell step up' }],
+    ['rdl_smith', 'Rumuński martwy ciąg na Smithie', 'dwuglowe', 'smith', 'weight', ['posladki'], 1, { aka: 'smith romanian deadlift' }],
+    ['rdl_kb', 'Rumuński martwy ciąg z kettlebell', 'dwuglowe', 'kettlebell', 'weight', ['posladki'], 1, { aka: 'kettlebell romanian deadlift' }],
+    ['rdl_staggered', 'Rumuński martwy ciąg w wykroku (B-stance)', 'dwuglowe', 'hantle', 'weight', ['posladki'], 2, { aka: 'b-stance staggered rdl' }],
+    ['good_morning_seated', 'Dzień dobry siedząc', 'plecy', 'sztanga', 'weight', ['dwuglowe'], 2, { aka: 'seated good morning' }],
+    ['hip_thrust_smith', 'Hip thrust na suwnicy Smitha', 'posladki', 'smith', 'weight', ['dwuglowe'], 1, { aka: 'smith hip thrust' }],
+    ['hip_thrust_db', 'Hip thrust z hantlem', 'posladki', 'hantle', 'weight', ['dwuglowe'], 1, { aka: 'dumbbell hip thrust' }],
+    ['hip_thrust_one', 'Hip thrust na jednej nodze', 'posladki', 'hantle', 'weight', ['dwuglowe'], 2, { aka: 'single leg hip thrust' }],
+    ['glute_bridge_bb', 'Mostek biodrowy ze sztangą', 'posladki', 'sztanga', 'weight', ['dwuglowe'], 1, { aka: 'barbell glute bridge' }],
+    ['rdl_pull_through', 'Przeciąganie liny między nogami (pull through)', 'posladki', 'wyciag', 'weight', ['dwuglowe'], 1, { aka: 'cable pull through' }],
+  ], C),
+  ...list([
+    ['leg_ext_one', 'Prostowanie jednej nogi na maszynie', 'czworoglowe', 'maszyna', 'weight', [], 1, { aka: 'single leg extension' }],
+    ['leg_curl_standing', 'Uginanie nogi stojąc', 'dwuglowe', 'maszyna', 'weight', [], 1, { aka: 'standing leg curl' }],
+    ['leg_curl_db', 'Uginanie nóg z hantlem leżąc', 'dwuglowe', 'hantle', 'weight', [], 2, { aka: 'dumbbell leg curl' }],
+    ['leg_curl_ball', 'Uginanie nóg na piłce', 'dwuglowe', 'inne', 'bodyweight', ['posladki'], 1, { aka: 'swiss ball leg curl', bw: 0.5 }],
+    ['leg_curl_ghr', 'Glute ham raise (GHR)', 'dwuglowe', 'maszyna', 'bodyweight', ['posladki', 'plecy'], 3, { aka: 'glute ham raise ghr', bw: 0.6 }],
+    ['adductor_cable', 'Przywodzenie nogi na wyciągu', 'czworoglowe', 'wyciag', 'weight', [], 1, { aka: 'cable hip adduction przywodziciele' }],
+    ['abductor_cable', 'Odwodzenie nogi w bok na wyciągu', 'posladki', 'wyciag', 'weight', [], 1, { aka: 'cable hip abduction' }],
+    ['band_walk_side', 'Chodzenie bokiem z gumą', 'posladki', 'gumy', 'bodyweight', [], 1, { aka: 'monster walk lateral band walk' }],
+    ['abductor_clam', 'Muszelka z gumą', 'posladki', 'gumy', 'bodyweight', [], 1, { aka: 'clamshell' }],
+    ['calf_db', 'Wspięcia na palce z hantlami', 'lydki', 'hantle', 'weight', [], 1, { aka: 'dumbbell calf raise' }],
+    ['calf_bb', 'Wspięcia na palce ze sztangą', 'lydki', 'sztanga', 'weight', [], 1, { aka: 'barbell calf raise' }],
+    ['calf_donkey', 'Ośle wspięcia (donkey calf raise)', 'lydki', 'maszyna', 'weight', [], 1, { aka: 'donkey calf raise' }],
+    ['calf_tibialis_w', 'Unoszenie palców z ciężarem (piszczelowy)', 'lydki', 'inne', 'weight', [], 1, { aka: 'tibialis bar raise' }],
+  ]),
+  // ---------------- brzuch ----------------
+  ...list([
+    ['sit_up_decline', 'Siady na ławce skośnej', 'brzuch', 'inne', 'bodyweight', [], 2, { aka: 'decline sit up', bw: 0.5 }],
+    ['crunch_plate', 'Brzuszki z talerzem', 'brzuch', 'inne', 'weight', [], 1, { aka: 'weighted crunch' }],
+    ['crunch_side_bend', 'Skłony boczne z hantlem', 'brzuch', 'hantle', 'weight', [], 1, { aka: 'dumbbell side bend' }],
+    ['russian_twist_w', 'Rosyjskie skręty z ciężarem', 'brzuch', 'inne', 'weight', [], 1, { aka: 'weighted russian twist' }],
+    ['landmine_twist_core', 'Skręty landmine', 'brzuch', 'sztanga', 'weight', ['barki'], 2, { aka: 'landmine rotation 180' }],
+    ['woodchop_low', 'Drwal od dołu na wyciągu', 'brzuch', 'wyciag', 'weight', ['barki'], 1, { aka: 'low to high cable woodchop' }],
+    ['crunch_rotation_m', 'Skręty tułowia na maszynie', 'brzuch', 'maszyna', 'weight', [], 1, { aka: 'torso rotation machine' }],
+    ['leg_raise_bench', 'Unoszenie nóg na ławce', 'brzuch', 'inne', 'bodyweight', [], 1, { aka: 'bench leg raise', bw: 0.32 }],
+  ]),
+  // ---------------- dwubój, kettlebell, strongman ----------------
+  ...list([
+    ['clean_jerk', 'Podrzut (clean & jerk)', 'calosc', 'sztanga', 'weight', ['barki', 'czworoglowe', 'plecy'], 3, { aka: 'clean and jerk' }],
+    ['snatch', 'Rwanie (snatch)', 'calosc', 'sztanga', 'weight', ['barki', 'czworoglowe', 'plecy'], 3, { aka: 'snatch' }],
+    ['snatch_power', 'Rwanie siłowe (power snatch)', 'calosc', 'sztanga', 'weight', ['barki', 'plecy'], 3, { aka: 'power snatch' }],
+    ['hang_clean', 'Zarzut ze zwisu (hang clean)', 'calosc', 'sztanga', 'weight', ['plecy', 'czworoglowe'], 3, { aka: 'hang power clean' }],
+    ['clean_pull', 'Ciąg do zarzutu', 'plecy', 'sztanga', 'weight', ['kaptury', 'posladki'], 2, { aka: 'clean pull' }],
+    ['clean_high_pull', 'Wysoki ciąg (high pull)', 'kaptury', 'sztanga', 'weight', ['barki', 'plecy'], 2, { aka: 'high pull' }],
+    ['ohp_push_jerk', 'Podrzut znad klatki (push jerk)', 'barki', 'sztanga', 'weight', ['czworoglowe', 'triceps'], 3, { aka: 'push jerk split jerk' }],
+    ['clean_kb', 'Zarzut kettlebell', 'calosc', 'kettlebell', 'weight', ['plecy', 'biceps'], 2, { aka: 'kettlebell clean' }],
+    ['snatch_kb', 'Rwanie kettlebell', 'calosc', 'kettlebell', 'weight', ['barki', 'posladki'], 3, { aka: 'kettlebell snatch' }],
+    ['kb_windmill_core', 'Wiatrak z kettlebell', 'brzuch', 'kettlebell', 'weight', ['barki', 'dwuglowe'], 3, { aka: 'kettlebell windmill' }],
+    ['thruster_db', 'Thruster z hantlami', 'calosc', 'hantle', 'weight', ['barki', 'czworoglowe'], 2, { aka: 'dumbbell thruster' }],
+    ['burpee_devil', 'Devil press (burpee z hantlami)', 'calosc', 'hantle', 'weight', ['barki', 'klatka'], 3, { aka: 'devils press man maker' }],
+    ['thruster_wall_ball', 'Wall ball (przysiad z rzutem piłki)', 'calosc', 'inne', 'weight', ['czworoglowe', 'barki'], 1, { aka: 'wall ball' }],
+    ['swing_ball_slam', 'Rzuty piłką lekarską o ziemię', 'calosc', 'inne', 'weight', ['brzuch', 'plecy'], 1, { aka: 'medicine ball slam' }],
+    ['deadlift_tire', 'Przerzucanie opony', 'calosc', 'inne', 'bodyweight', ['plecy', 'posladki'], 2, { aka: 'tire flip', bw: 0 }],
+    ['deadlift_stone', 'Podnoszenie kamienia lub worka', 'calosc', 'inne', 'weight', ['plecy', 'posladki'], 3, { aka: 'atlas stone sandbag' }],
+    ['farmers_yoke', 'Spacer z jarzmem (yoke)', 'calosc', 'inne', 'time', ['kaptury', 'czworoglowe'], 3, { aka: 'yoke walk' }],
+    ['sled_pull', 'Ciągnięcie sań', 'calosc', 'inne', 'time', ['dwuglowe', 'plecy'], 1, { aka: 'sled pull drag' }],
+  ], C),
+  ...list([
+    ['bike_air', 'Rower powietrzny (assault bike)', 'calosc', 'cardio', 'cardio', ['czworoglowe'], 1, { aka: 'air bike assault' }],
+    ['bike_out', 'Jazda na rowerze', 'calosc', 'cardio', 'cardio', ['czworoglowe'], 1, { aka: 'cycling' }],
+    ['ski_erg_run', 'Ski erg', 'calosc', 'cardio', 'cardio', ['plecy', 'triceps'], 1, { aka: 'ski erg narty' }],
+    ['walk_hike', 'Wędrówka po górach', 'calosc', 'cardio', 'cardio', ['posladki', 'lydki'], 1, { aka: 'hiking góry' }],
+    ['run_sprint', 'Sprinty', 'calosc', 'cardio', 'cardio', ['dwuglowe', 'lydki'], 2, { aka: 'sprint interwały' }],
+    ['battle_boxing', 'Worek bokserski', 'calosc', 'cardio', 'cardio', ['barki'], 1, { aka: 'boxing heavy bag boks' }],
+  ]),
 ];
 
-for (const ex of EXERCISES) ex.compound = compoundIds.has(ex.id);
+// Ten sam ruch na innym sprzęcie: jeden wpis w bazie, widoczny pod każdym z tych filtrów.
+const ALSO: Record<string, Equip[]> = {
+  pullup_neutral: ['kolka'],
+  pullup_negative: ['kolka'],
+  front_lever_tuck: ['kolka'],
+  front_lever: ['kolka'],
+  dead_hang: ['kolka'],
+  scap_pullup: ['kolka'],
+  leg_raise_hang: ['kolka'],
+  knee_raise_hang: ['kolka'],
+  toes_to_bar: ['kolka'],
+  pullup_explosive: ['kolka'],
+  pullup_lsit: ['kolka'],
+  pullup_typewriter: ['kolka'],
+  pullup_one_arm_assisted: ['kolka'],
+  pullup_one_arm_negative: ['kolka'],
+  pullup_one_arm: ['kolka'],
+  chinup_one_arm: ['kolka'],
+  front_lever_adv_tuck: ['kolka'],
+  front_lever_one_leg: ['kolka'],
+  front_lever_straddle: ['kolka'],
+  front_lever_raise: ['kolka'],
+  front_lever_negative: ['kolka'],
+  front_lever_row_tuck: ['kolka'],
+  front_lever_row: ['kolka'],
+  ice_cream_maker: ['kolka'],
+  back_lever_tuck: ['kolka'],
+  back_lever_straddle: ['kolka'],
+  back_lever: ['kolka'],
+  back_lever_pull: ['kolka'],
+  skin_the_cat: ['kolka'],
+  german_hang: ['kolka'],
+  active_hang: ['kolka'],
+  dead_hang_one_arm: ['kolka'],
+  dead_hang_false_grip: ['kolka'],
+  pullup_top_hold: ['kolka'],
+  leg_raise_lsit_hang: ['kolka'],
+  leg_raise_wipers: ['kolka'],
+  pullup_pause: ['kolka'],
+  front_lever_touch: ['kolka'],
+  front_lever_half: ['kolka'],
+  front_lever_one_arm: ['kolka'],
+  back_lever_adv_tuck: ['kolka'],
+  back_lever_one_leg: ['kolka'],
+  hang_inverted: ['kolka'],
+  pullup_mid_hold: ['kolka'],
+  pullup_one_arm_hold: ['kolka'],
+  leg_raise_single: ['kolka'],
+  planche_tuck: ['poręcze', 'kolka', 'masa'],
+  planche_adv_tuck: ['poręcze', 'kolka', 'masa'],
+  planche_straddle: ['poręcze', 'kolka', 'masa'],
+  planche_full: ['poręcze', 'kolka', 'masa'],
+  planche_pushup_tuck: ['poręcze', 'kolka', 'masa'],
+  planche_pushup: ['poręcze', 'kolka', 'masa'],
+  planche_bent: ['poręcze', 'kolka', 'masa'],
+  planche_band: ['poręcze', 'kolka', 'masa'],
+  planche_one_leg: ['poręcze', 'kolka', 'masa'],
+  planche_half: ['poręcze', 'kolka', 'masa'],
+  planche_raise: ['poręcze', 'kolka', 'masa'],
+  planche_negative: ['poręcze', 'kolka', 'masa'],
+  planche_lean_pushup: ['poręcze', 'kolka', 'masa'],
+  planche_leg_ext: ['poręcze', 'kolka', 'masa'],
+  planche_lean: ['paraletki', 'poręcze', 'kolka'],
+  l_sit: ['paraletki', 'kolka', 'masa'],
+  l_sit_tuck: ['paraletki', 'kolka', 'masa'],
+  l_sit_straddle: ['poręcze', 'paraletki', 'kolka'],
+  l_sit_v: ['poręcze', 'kolka', 'masa'],
+  l_sit_planche_tuck: ['poręcze', 'masa'],
+  l_sit_pass: ['poręcze', 'masa'],
+  l_sit_manna: ['poręcze', 'masa'],
+  handstand: ['paraletki', 'poręcze'],
+  handstand_wall: ['paraletki', 'poręcze'],
+  handstand_one_arm: ['paraletki', 'poręcze'],
+  handstand_press: ['paraletki', 'poręcze'],
+  handstand_tuck: ['paraletki', 'poręcze'],
+  handstand_straddle: ['paraletki', 'poręcze'],
+  handstand_press_tuck: ['paraletki', 'poręcze'],
+  handstand_press_pike: ['paraletki', 'poręcze'],
+  handstand_press_lsit: ['poręcze'],
+  handstand_paralettes: ['poręcze'],
+  frog_stand: ['paraletki', 'poręcze'],
+  hspu_deep: ['poręcze'],
+  elbow_lever: ['paraletki', 'poręcze'],
+  pushup_handles: ['paraletki'],
+  pushup_handles_decline: ['paraletki'],
+  pseudo_planche_pu: ['paraletki'],
+  pushup_archer: ['paraletki'],
+  pushup_close: ['paraletki'],
+  pushup_one_arm: ['paraletki'],
+  pushup_90: ['paraletki'],
+  captain_chair: ['kolka'],
+  dips_negative: ['kolka'],
+  dips_korean: ['poręcze'],
+  dips_lsit: ['kolka'],
+  dips_scap: ['kolka'],
+  dips_pause: ['kolka'],
+  human_flag_tuck: ['poręcze'],
+  human_flag_straddle: ['poręcze'],
+  human_flag: ['poręcze'],
+  human_flag_raise: ['poręcze'],
+  australian_row: ['kolka'],
+  australian_row_under: ['kolka'],
+  australian_row_elevated: ['kolka'],
+  australian_row_archer: ['kolka'],
+  australian_row_one_arm: ['kolka'],
+};
+
+for (const ex of EXERCISES) { ex.compound = compoundIds.has(ex.id); if (ALSO[ex.id]) ex.also = ALSO[ex.id]; }
 
 const byId = new Map(EXERCISES.map(e => [e.id, e]));
 export function builtinExercise(id: string): Exercise | undefined { return byId.get(id); }
@@ -330,4 +1032,57 @@ export const LEGACY_NAME_MAP: Record<string, string> = {
 
 export function normalize(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+}
+
+/** Ćwiczenia bez siłowni: drążek, poręcze, kółka, paraletki, podłoga i gumy. */
+const CALI = new Set<Equip>(['drazek', 'poręcze', 'kolka', 'paraletki', 'masa', 'gumy']);
+export type Style = 'kalistenika' | 'silownia';
+export const styleOf = (e: Equip): Style | 'cardio' => CALI.has(e) ? 'kalistenika' : e === 'cardio' ? 'cardio' : 'silownia';
+
+// Inne nazwy ćwiczeń, które były w bazie wcześniej (nowsze mają je przy sobie, w polu aka)
+const AKA: Record<string, string> = {
+  muscle_up: 'bar muscle up wejście siłowe wspieranie', pushup: 'push up', dips_chest: 'chest dips pompki na poręczach', dips_triceps: 'triceps dips pompki na poręczach', dips_weighted: 'weighted dips',
+  pullup: 'pull up', chinup: 'chin up', pullup_weighted: 'weighted pull up', pullup_negative: 'negative pull up', australian_row: 'inverted row', dead_hang: 'dead hang', front_lever: 'waga przodem w zwisie',
+  handstand: 'stójka handstand', hspu_wall: 'handstand push up hspu', nordic_curl: 'nordic hamstring curl', bench_bb: 'bench press ławka płaska', bench_incline_db: 'incline dumbbell press', bench_close_bb: 'close grip bench press',
+  fly_db: 'dumbbell fly', squat: 'back squat siady', squat_front: 'front squat', deadlift: 'deadlift', deadlift_sumo: 'sumo deadlift', rdl: 'romanian deadlift rdl', ohp: 'overhead press military', row_bb: 'barbell row',
+  lat_pulldown: 'lat pulldown', row_cable: 'seated cable row', lateral_db: 'lateral raise wznosy bokiem', curl_bb: 'barbell curl', curl_db: 'dumbbell curl', curl_hammer: 'hammer curl', curl_preacher: 'preacher curl', curl_incline: 'incline curl',
+  pushdown_rope: 'triceps pushdown', skullcrusher: 'skull crusher', leg_ext: 'leg extension', leg_curl_lying: 'lying leg curl', leg_curl_seated: 'seated leg curl', bulgarian: 'bulgarian split squat', lunge_db: 'dumbbell lunge',
+  calf_standing: 'standing calf raise łydki', calf_seated: 'seated calf raise łydki', leg_raise_hang: 'hanging leg raise', crunch: 'crunch', side_plank: 'side plank', farmers_walk: 'farmers walk carry', shrug_bb: 'barbell shrug', rear_delt_db: 'rear delt fly'
+};
+
+export const usesEquip = (e: Exercise, q: Equip) => e.equip === q || !!e.also?.includes(q);
+export const equipLabel = (e: Exercise) => [e.equip, ...(e.also || [])].map(k => EQUIP_LABEL[k]).join(', ');
+
+/** Podstawowe, najczęściej robione ćwiczenia: na liście stoją przed rzadszymi odmianami. */
+export const isBasic = (e: Exercise) => e.id in AKA;
+
+const words = (s: string) => normalize(s).replace(/[^a-z0-9]+/g, ' ').trim();
+const cache = new WeakMap<Exercise, { name: string; all: string }>();
+function searchText(e: Exercise) {
+  let t = cache.get(e);
+  if (!t) {
+    const name = words(e.name);
+    t = { name, all: name + ' ' + words([e.aka, AKA[e.id], MUSCLE_LABEL[e.muscle], equipLabel(e)].filter(Boolean).join(' ')) };
+    cache.set(e, t);
+  }
+  return t;
+}
+
+/**
+ * Trafność wyszukiwania: 0 = nie pasuje, im więcej, tym lepiej. Każde wpisane słowo musi wystąpić w nazwie, innej nazwie,
+ * partii lub sprzęcie. Kolejność, polskie znaki, myślniki i spacje nie mają znaczenia („muscleup” = „muscle-up”).
+ */
+export function searchScore(e: Exercise, query: string): number {
+  const q = words(query);
+  if (!q) return 1;
+  const { name, all } = searchText(e);
+  if (e.id.replace(/_/g, '') === q.replace(/ /g, '')) return 6; // podstawowa wersja, np. „muscle up” przed odmianami
+  if (name.startsWith(q)) return 5;
+  if (name.includes(q)) return 4;
+  const parts = q.split(' ');
+  if (parts.every(p => name.includes(p))) return 3;
+  const tight = q.replace(/ /g, '');
+  if (tight.length > 3 && name.replace(/ /g, '').includes(tight)) return 3;
+  if (parts.every(p => all.includes(p)) || (tight.length > 3 && all.replace(/ /g, '').includes(tight))) return 2;
+  return 0;
 }

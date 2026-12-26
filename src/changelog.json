@@ -1,5 +1,17 @@
 [
   {
+    "version": "3.21.0",
+    "date": "2026-12-26",
+    "title": "Wielka baza ćwiczeń i warianty treningów",
+    "changes": [
+      "Baza urosła z 223 do 712 ćwiczeń: drążek, kółka, poręcze, paraletki, stanie na rękach, planche, planki, siłownia i kulturystyka.",
+      "Szukanie działa bez myślników, polskich znaków i po angielsku, np. „muscle up”. Doszedł podział Kalistenika / Siłownia, a ćwiczenia, które już robiłeś, są na górze.",
+      "Przy ćwiczeniach z masą ciała i na czas wybierasz „Bez ciężaru” albo „Z ciężarem”. Zwis, L-sit czy planka też mogą mieć dodatkowe kilogramy, z osobnym rekordem.",
+      "Opis ćwiczenia pokazuje, jaka część masy ciała się liczy.",
+      "Plany → Gotowe programy: 13 nowych wariantów, m.in. Droga do muscle up, Kółka, Planche, Paraletki i Split kulturystyczny. Każdy dzień zrobisz jednorazowo przez „Zrób teraz”, bez zmiany swojego planu i podpowiedzi ciężarów."
+    ]
+  },
+  {
     "version": "3.20.0",
     "date": "2026-12-26",
     "title": "Osobno z ciężarem i bez ciężaru",

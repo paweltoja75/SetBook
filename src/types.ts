@@ -18,6 +18,7 @@ export interface ExerciseLog {
   exerciseId: string;
   sets: SetEntry[];
   note?: string;
+  load?: boolean;          // wybór „Z ciężarem” / „Bez ciężaru”; brak = tak jak ostatnio
   superset?: string;       // wspólny znacznik dwóch ćwiczeń robionych na przemian
   target?: { sets: number; repMin: number; repMax: number };
 }
@@ -32,6 +33,7 @@ export interface Workout {
   planId?: string;
   dayId?: string;
   idea?: IdeaId;           // dodatek z pomysłów: nie wpływa na rotację ani podpowiedzi własnego planu
+  variant?: boolean;       // jednorazowy trening z gotowego programu, który nie jest głównym planem: osobne podpowiedzi
   startedAt?: number;
   finishedAt?: number;
   minutes?: number;

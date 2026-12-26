@@ -24,7 +24,7 @@ const BY_MUSCLE: Record<Muscle, string> = {
   brzuch: 'captain_chair', posladki: 'bulgarian_backpack', czworoglowe: 'squat_backpack', dwuglowe: 'ez_rdl', lydki: 'calf_bw',
   kaptury: 'ez_row', calosc: 'burpee'
 };
-const HOME_EQUIP = new Set(['drazek', 'poręcze', 'masa', 'gumy']);
+const HOME_EQUIP = new Set(['drazek', 'poręcze', 'kolka', 'paraletki', 'masa', 'gumy']);
 
 export function homeVersion(id: string): string {
   if (SWAP[id]) return SWAP[id];

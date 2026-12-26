@@ -51,6 +51,12 @@ input::placeholder, textarea::placeholder { color: #5f5c58; }
 .pill.on { background: var(--cream); color: #111; border-color: var(--cream); }
 .pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .pills::-webkit-scrollbar { display: none; }
+.seg3 { display: flex; gap: 6px; }
+.seg3 .pill { flex: 1; text-align: center; }
+.plan-group > summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; padding: 13px 14px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.plan-group > summary::-webkit-details-marker { display: none; }
+.plan-group > summary .small::after { content: ' ▾'; }
+.plan-group[open] > summary .small::after { content: ' ▴'; }
 .btn { border: 1px solid var(--line2); background: var(--card2); border-radius: 12px; padding: 11px 14px; font-weight: 800; font-size: 13px; }
 .btn:disabled { opacity: .4; }
 .btn.or { background: linear-gradient(180deg, var(--or2), var(--or)); border-color: transparent; color: #140700; }

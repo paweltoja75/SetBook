@@ -3,6 +3,7 @@ import type { SetEntry } from '../types';
 import type { Exercise } from '../data/exercises';
 
 // Pompki: zmierzone siły nacisku (Ebben i in. 2011). Zwis i podpór na rękach: prawie całe ciało, bez dłoni i przedramion.
+// Nowsze ćwiczenia mają tę wartość przy sobie w bazie (pole bw w data/exercises.ts).
 // 0 = przyrząd, w którym nie dźwigasz ciała. Sztanga, hantle, wyciągi i maszyny (kind 'weight') liczą tylko swój ciężar.
 const BW_SHARE: Record<string, number> = {
   dips_chest: 0.95, dips_triceps: 0.95, dips_weighted: 0.95, dips_assisted: 0.95, gripper: 0, wrist_roller: 0,
@@ -16,11 +17,26 @@ const BW_SHARE: Record<string, number> = {
 };
 const DEFAULT_BY_MUSCLE: Record<string, number> = { plecy: 0.95, klatka: 0.64, triceps: 0.95, barki: 0.7, czworoglowe: 0.88, posladki: 0.5, dwuglowe: 0.6, lydki: 0.97, brzuch: 0.32 };
 
-/** Jaka część masy ciała jest podnoszona w ćwiczeniu z masą ciała (0 = nie dotyczy). */
+// Ćwiczenia na czas: jaką część ciała utrzymujesz. Zwis, podpór, wagi, planche i stanie na rękach: prawie całe ciało.
+const HOLD_SHARE: [RegExp, number][] = [
+  [/^side_plank/, 0.5], [/^plank_bear|^plank_reverse/, 0.6], [/^plank/, 0.64], [/^planche_lean$/, 0.75], [/^(wall_sit|squat_bw)/, 0.88],
+  [/lever|planche|hang|_hold$|support|^l_sit|l_sit_|lsit|flag|handstand|cross|frog|maltese|dips_walk|shoulder_stand/, 0.95]
+];
+const NOT_BODY = /^(hollow|farmers|bridge)/; // przyrząd albo leżenie na podłodze: nic się nie dolicza
+
+/** Jaka część masy ciała jest podnoszona lub utrzymywana w ćwiczeniu z masą ciała (0 = nie dotyczy). */
 export function bwShare(ex: Exercise): number {
+  if (ex.kind === 'time') return ex.bw ?? (NOT_BODY.test(ex.id) ? 0 : HOLD_SHARE.find(([re]) => re.test(ex.id))?.[1] ?? 0);
   if (ex.kind !== 'bodyweight' && ex.kind !== 'weighted_bw' && ex.kind !== 'assisted') return 0;
   if (ex.equip === 'gumy') return 0; // opór gumy jest nieznany
-  return BW_SHARE[ex.id] ?? DEFAULT_BY_MUSCLE[ex.muscle] ?? 0.7;
+  return ex.bw ?? BW_SHARE[ex.id] ?? DEFAULT_BY_MUSCLE[ex.muscle] ?? 0.7;
+}
+
+/** Zdanie o masie ciała do opisu ćwiczenia, np. „Liczy się ok. 95% masy ciała (67 kg) i dodatkowy ciężar.” */
+export function bwLine(ex: Exercise, bw?: number): string {
+  const share = bwShare(ex);
+  if (!share) return '';
+  return `Liczy się ok. ${Math.round(share * 100)}% masy ciała` + (bw ? ` (${Math.round(bw * share)} kg)` : '') + (ex.kind === 'assisted' ? ' minus odciążenie.' : ' i dodatkowy ciężar.');
 }
 
 /** Wzór Wathana na szacowany 1RM. */
@@ -37,8 +53,10 @@ export function fairLoad(ex: Exercise, s: SetEntry, bw: number): number {
 
 /**
  * Serie z dodatkowym ciężarem i bez niego to osobne próby: pierwsza mierzy siłę, druga wytrzymałość.
- * Dlatego w ćwiczeniach z masą ciała mają osobne wykresy i rekordy ('kg' i 'main'). Pozostałe ćwiczenia mają tylko 'main'.
+ * Dlatego w ćwiczeniach z masą ciała i na czas mają osobne wykresy i rekordy ('kg' i 'main'). Pozostałe ćwiczenia mają tylko 'main'.
  */
 export type Lane = 'kg' | 'main';
-export const hasLanes = (ex: Exercise) => ex.kind === 'bodyweight' || ex.kind === 'weighted_bw';
+export const hasLanes = (ex: Exercise) => ex.kind === 'bodyweight' || ex.kind === 'weighted_bw' || ex.kind === 'time';
+/** Ćwiczenia, przy których w treningu wybierasz „Bez ciężaru” albo „Z ciężarem”. */
+export const canAddLoad = (ex: Exercise) => (ex.kind === 'bodyweight' && ex.equip !== 'gumy') || ex.kind === 'time';
 export const laneOf = (ex: Exercise, s: SetEntry): Lane => hasLanes(ex) && s.w ? 'kg' : 'main';

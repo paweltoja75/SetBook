@@ -3,7 +3,10 @@ import { ExThumb } from '../ui/Stickman';
 import { useStore, update, uid, getExercise } from '../store';
 import type { Plan, PlanDay, PlanExercise } from '../types';
 import { estimateMinutes } from '../logic/training';
-import { MUSCLE_LABEL, EQUIP_LABEL } from '../data/exercises';
+import { EXERCISES, MUSCLE_LABEL, equipLabel, type Exercise } from '../data/exercises';
+import { PRESET_GROUPS } from '../data/presets';
+import { startPlanDay } from '../logic/ops';
+import { haptic } from '../native';
 import { I, NumInput, Sheet, toast } from '../ui/common';
 import Picker from './Picker';
 import { adaptToHome } from '../logic/home';
@@ -29,8 +32,14 @@ export default function Plans() {
     toast(slot === 'gym' ? '🏋️ Siłownia: ' + n : id ? '🏠 Dom: ' + n : 'Bez planu domowego');
     setSlot(null);
   };
-  const own = plans.filter(p => !p.preset);
-  const presets = plans.filter(p => p.preset);
+  const busy = useStore(s => !!s.activeWorkoutId);
+  const inUse = (p: Plan) => p.id === activeId || p.id === homeId;
+  // Programy, których używasz, są na górze razem z własnymi. Reszta jest zwinięta w grupach.
+  const own = plans.filter(p => !p.preset || inUse(p)).sort((a, b) => Number(inUse(b)) - Number(inUse(a)));
+  const presets = plans.filter(p => p.preset && !inUse(p));
+  const grouped = new Set(PRESET_GROUPS.flatMap(g => g.ids));
+  const groups = [...PRESET_GROUPS.map(g => ({ name: g.name, list: g.ids.map(id => presets.find(p => p.id === id)).filter((p): p is Plan => !!p) })),
+    { name: 'Pozostałe', list: presets.filter(p => !grouped.has(p.id)) }].filter(g => g.list.length);
 
   const newPlan = () => setEdit({ id: 'plan_' + uid(), name: 'Mój plan', days: [{ id: 'D1', name: 'Dzień 1', exercises: [] }] });
   const copy = (p: Plan) => setEdit({ ...structuredClone(p), id: 'plan_' + uid(), name: p.name + ' (moja wersja)', preset: false });
@@ -54,9 +63,10 @@ export default function Plans() {
           toast(`🏠 Utworzono „${plan.name}”: ${swapped} ćwiczeń podmienionych na domowe. Jest na ekranie Dziś; możesz go edytować.`, 5000);
         }}>🏠 Dopasuj do domu</button>}
         {p.preset ? <button className="btn" onClick={() => copy(p)}>Kopiuj i edytuj</button> : <button className="btn" onClick={() => setEdit(structuredClone(p))}>Edytuj</button>}
-        <details className="grow"><summary className="small muted" style={{ padding: '10px 4px' }}>Pokaż ćwiczenia</summary>
+        <details style={{ flexBasis: '100%' }}><summary className="small muted" style={{ padding: '10px 4px' }}>Ćwiczenia i start</summary>
           {p.days.map(d => <div key={d.id} className="mt8"><b className="small">{d.name}</b> <span className="muted tiny">~{estimateMinutes(d.exercises)} min</span>
-            {d.exercises.map((e, i) => <div key={i} className="between small tap-row" style={{ padding: '5px 0' }} onClick={() => setHist(e.exerciseId)}><span>{getExercise(e.exerciseId).name}{e.priority === 'opt' && <span className="badge-mini">opc.</span>}</span><span className="muted">{e.sets}×{e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax}</span></div>)}
+            {d.exercises.map((e, i) => <div key={i} className="between small tap-row" style={{ padding: '5px 0' }} onClick={() => setHist(e.exerciseId)}><span>{getExercise(e.exerciseId).name}{e.priority === 'opt' && <span className="badge-mini">opc.</span>}</span><span className="muted">{e.sets}×{e.repMin === e.repMax ? e.repMin : e.repMin + '–' + e.repMax}{getExercise(e.exerciseId).kind === 'time' ? ' s' : ''}</span></div>)}
+            {d.exercises.length > 0 && <button className="btn block small mt8" disabled={busy} onClick={() => { startPlanDay(p.id, d); haptic('medium'); }}>▶ Zrób teraz: {d.name}</button>}
           </div>)}
         </details>
       </div>
@@ -84,14 +94,22 @@ export default function Plans() {
       <div className="sec-title">Twoje plany</div>
       {own.length ? own.map(card) : <div className="card muted small">Nie masz jeszcze własnego planu. Stwórz go od zera albo skopiuj gotowy i zmień pod siebie.</div>}
       <div className="sec-title">Gotowe programy</div>
-      {presets.map(card)}
+      <div className="small muted mb8">Każdy dzień możesz zrobić jednorazowo („Zrób teraz”) bez zmiany swojego planu. Program możesz też skopiować i zmienić po swojemu.</div>
+      {groups.map(g => <details key={g.name} className="plan-group"><summary><b>{g.name}</b><span className="muted small">{g.list.length}</span></summary>{g.list.map(card)}</details>)}
       <div className="sec-title">Baza ćwiczeń</div>
-      <button className="btn block" onClick={() => setBrowse(true)}>{I.search} Przeglądaj wszystkie ćwiczenia i swoje wyniki</button>
+      <button className="btn block" onClick={() => setBrowse(true)}>{I.search} Przeglądaj {EXERCISES.length} ćwiczeń i swoje wyniki</button>
       {edit && <PlanEditor plan={edit} onClose={() => setEdit(null)} />}
       {browse && <Picker title="Baza ćwiczeń" onClose={() => setBrowse(false)} onPick={ids => { setBrowse(false); setHist(ids[0]); }} />}
       {hist && <ExerciseHistory id={hist} onClose={() => setHist(null)} />}
     </>
   );
+}
+
+/** Zakres na start: trudne umiejętności (np. planche, front lever, muscle up) dostają mniej powtórzeń i krótszy czas. */
+function defaultRange(x: Exercise): { repMin: number; repMax: number } {
+  const [repMin, repMax] = x.kind === 'time' ? (x.level === 3 ? [5, 15] : x.level === 2 ? [10, 30] : [30, 60])
+    : x.level === 3 && x.kind === 'bodyweight' ? [2, 5] : x.compound ? [6, 10] : [10, 15];
+  return { repMin, repMax };
 }
 
 function PlanEditor({ plan: initial, onClose }: { plan: Plan; onClose: () => void }) {
@@ -137,7 +155,7 @@ function PlanEditor({ plan: initial, onClose }: { plan: Plan; onClose: () => voi
             <div key={i} className="card tight mt8">
               <div className="row">
                 <ExThumb ex={x} size={34} />
-                <div className="grow"><div className="t small" style={{ fontWeight: 800 }}>{x.name}</div><div className="tiny muted">{MUSCLE_LABEL[x.muscle]} · {EQUIP_LABEL[x.equip]}</div></div>
+                <div className="grow"><div className="t small" style={{ fontWeight: 800 }}>{x.name}</div><div className="tiny muted">{MUSCLE_LABEL[x.muscle]} · {equipLabel(x)}</div></div>
                 <button className="iconbtn" onClick={() => move(i, -1)} aria-label="W górę">{I.up}</button>
                 <button className="iconbtn" onClick={() => move(i, 1)} aria-label="W dół">{I.down}</button>
                 <button className="iconbtn" onClick={() => setDay(d => { d.exercises.splice(i, 1); })} aria-label="Usuń">{I.trash}</button>
@@ -157,7 +175,7 @@ function PlanEditor({ plan: initial, onClose }: { plan: Plan; onClose: () => voi
       <button className="btn or block big mt16" onClick={save}>Zapisz plan</button>
       {exists && !p.preset && <button className="btn danger block mt8" onClick={remove}>Usuń plan (treningi zostają w historii)</button>}
       {picker && <Picker multi onClose={() => setPicker(false)} title="Dodaj do dnia" onPick={ids => {
-        setDay(d => { ids.forEach(id => { const x = getExercise(id); d.exercises.push({ exerciseId: id, sets: 3, repMin: x.kind === 'time' ? 30 : x.compound ? 6 : 10, repMax: x.kind === 'time' ? 60 : x.compound ? 10 : 15, priority: 'req' }); }); });
+        setDay(d => { ids.forEach(id => { const x = getExercise(id); d.exercises.push({ exerciseId: id, sets: 3, ...defaultRange(x), priority: 'req' }); }); });
         setPicker(false);
       }} />}
     </Sheet>

@@ -5,7 +5,7 @@ import type { Exercise } from '../data/exercises';
 // płynnie przechodzące jedna w drugą. Współrzędne w polu 100×100, podłoga na y=95.
 type P = [number, number];
 interface Pose { head: P; sh: P; hip: P; el: P; ha: P; kn: P; ft: P; el2?: P; ha2?: P; kn2?: P; ft2?: P; sh2?: P }
-type Gear = 'barbell-side' | 'barbell-front' | 'dumbbell' | 'dumbbells' | 'pullbar' | 'dipbars' | 'bench' | 'cable' | 'kettlebell' | 'none';
+type Gear = 'barbell-side' | 'barbell-front' | 'dumbbell' | 'dumbbells' | 'pullbar' | 'dipbars' | 'bench' | 'cable' | 'kettlebell' | 'lowbar' | 'rings' | 'pole' | 'none';
 interface Pattern { a: Pose; b: Pose; gear: Gear[]; hold?: boolean; label?: string }
 
 const stand: Pose = { head: [50, 13], sh: [50, 24], hip: [50, 54], el: [50, 40], ha: [51, 55], kn: [50, 74], ft: [50, 94] };
@@ -202,10 +202,61 @@ const PATTERNS: Record<string, Pattern> = {
   }
 };
 
+// Kalistenika: pozycje, których nie da się pokazać wzorcem z siłowni.
+const lever: Pose = { head: [79, 39], sh: [68, 38], hip: [42, 38], el: [61, 23], ha: [54, 7], kn: [24, 38], ft: [6, 38] };
+const planche: Pose = { head: [80, 58], sh: [69, 62], hip: [43, 62], el: [65, 78], ha: [60, 93], kn: [25, 62], ft: [7, 62] };
+const handstand: Pose = { head: [54, 78], sh: [50, 68], hip: [50, 39], el: [50, 81], ha: [50, 93], kn: [50, 20], ft: [50, 1] };
+const lsit: Pose = { head: [40, 38], sh: [40, 49], hip: [42, 79], el: [38, 64], ha: [42, 78], kn: [62, 78], ft: [82, 78] };
+Object.assign(PATTERNS, {
+  muscleUp: {
+    gear: ['lowbar'],
+    a: { head: [46, 57], sh: [47, 66], hip: [48, 84], el: [49, 53], ha: [52, 40], kn: [60, 90], ft: [46, 94] },
+    b: { head: [52, 0], sh: [51, 11], hip: [48, 40], el: [47, 26], ha: [52, 40], kn: [47, 59], ft: [45, 77] }
+  },
+  barDip: {
+    gear: ['lowbar'],
+    a: { head: [52, 0], sh: [51, 11], hip: [48, 40], el: [47, 26], ha: [52, 40], kn: [47, 59], ft: [45, 77] },
+    b: { head: [62, 16], sh: [57, 26], hip: [42, 50], el: [42, 27], ha: [52, 40], kn: [38, 68], ft: [34, 85] }
+  },
+  lever: { gear: ['pullbar'], hold: true, a: lever, b: { ...mv(lever, 0, 1.5), ha: lever.ha } },
+  leverRaise: { gear: ['pullbar'], a: { head: [54, 27], sh: [52, 35], hip: [50, 62], el: [53, 21], ha: [54, 7], kn: [49, 78], ft: [48, 94] }, b: lever },
+  leverRow: { gear: ['pullbar'], a: lever, b: { head: [77, 23], sh: [66, 22], hip: [40, 23], el: [70, 9], ha: [54, 7], kn: [22, 23], ft: [4, 23] } },
+  invertedHang: { gear: ['pullbar'], a: { head: [54, 27], sh: [52, 35], hip: [50, 62], el: [53, 21], ha: [54, 7], kn: [49, 78], ft: [48, 94] }, b: { head: [57, 46], sh: [52, 37], hip: [46, 18], el: [53, 22], ha: [54, 7], kn: [62, 14], ft: [78, 18] } },
+  planche: { gear: ['none'], hold: true, a: planche, b: { ...mv(planche, 0, 1.5), ha: planche.ha } },
+  planchePush: { gear: ['none'], a: planche, b: { head: [80, 75], sh: [69, 79], hip: [43, 79], el: [54, 78], ha: [60, 93], kn: [25, 79], ft: [7, 79] } },
+  handstand: { gear: ['none'], hold: true, a: handstand, b: { ...handstand, hip: [51, 39], kn: [52, 20], ft: [53, 1] } },
+  hspu: { gear: ['none'], a: handstand, b: { head: [57, 88], sh: [50, 79], hip: [50, 50], el: [39, 85], ha: [50, 93], kn: [50, 31], ft: [50, 12] } },
+  pike: {
+    gear: ['none'],
+    a: { head: [66, 74], sh: [62, 65], hip: [44, 44], el: [67, 79], ha: [72, 93], kn: [33, 69], ft: [22, 93] },
+    b: { head: [72, 88], sh: [64, 78], hip: [44, 48], el: [56, 88], ha: [72, 93], kn: [33, 71], ft: [22, 93] }
+  },
+  lsit: { gear: ['none'], hold: true, a: { ...mv(lsit, 0, 4), ha: [42, 93], el: [39, 74] }, b: { ...mv(lsit, 0, 3), ha: [42, 93], el: [39, 73] } },
+  flag: {
+    gear: ['pole'], hold: true,
+    a: { head: [40, 34], sh: [44, 45], hip: [66, 45], el: [32, 31], ha: [20, 19], el2: [33, 58], ha2: [20, 70], sh2: [44, 45], kn: [81, 45], ft: [96, 45] },
+    b: { head: [40, 35], sh: [44, 46], hip: [66, 47], el: [32, 32], ha: [20, 19], el2: [33, 58], ha2: [20, 70], sh2: [44, 46], kn: [81, 47], ft: [96, 47] }
+  },
+  cross: {
+    gear: ['rings'], hold: true,
+    a: front({ head: [50, 17], el: [30, 27], ha: [16, 28], el2: [70, 27], ha2: [84, 28] }),
+    b: front({ head: [50, 18], sh: [43, 26], sh2: [57, 26], el: [30, 27], ha: [16, 28], el2: [70, 27], ha2: [84, 28] })
+  }
+} satisfies Record<string, Pattern>);
+
 /** Dobiera wzorzec ruchu do ćwiczenia (po id, potem po partii). */
 export function patternFor(ex: Exercise): string {
   const id = ex.id;
   const r: [RegExp, string][] = [
+    [/^burpee/, 'burpee'], [/^pushup_(?!shoot)/, 'pushup'], [/^(dead|active)_hang/, 'hang'], [/muscle_up|bar_kip/, 'muscleUp'], [/dips_(bar|korean)|support_bar/, 'barDip'], [/^iron_cross|maltese/, 'cross'], [/human_flag/, 'flag'],
+    [/skin_the_cat|hang_inverted|bar_360|bar_pullover|bar_hip|rings_roll|german_hang/, 'invertedHang'], [/front_lever_row|lever_pull/, 'leverRow'], [/lever_(raise|negative)|ice_cream/, 'leverRaise'],
+    [/elbow_lever/, 'planche'], [/front_lever|back_lever|victorian/, 'lever'], [/^planche_(?!lean).*pushup/, 'planchePush'], [/^planche_(?!lean)|frog/, 'planche'],
+    [/hspu|tiger/, 'hspu'], [/pike_pushup|wall_walk|pike_box/, 'pike'], [/handstand|shoulder_stand/, 'handstand'], [/^l_sit/, 'lsit'], [/bridge_hold/, 'bridge'],
+    [/^plank|^side_plank|bear_crawl|pushup_shoot/, 'plank'], [/planche_lean$/, 'plank'], [/^rings_(curl|triceps)|curl_bw|pelican/, 'rowCable'], [/hefesto/, 'pullup'], [/leg_curl/, 'legCurl'],
+    [/headbanger|pullup_/, 'pullup'], [/^pistol/, 'squatBw'], [/^knee_raise/, 'legRaise'], [/rope_climb|entrada/, 'pullup'], [/bars_leg|dips_/, 'dip'],
+    [/pullover_(cable|m$)|straight_arm/, 'pulldown'], [/_jump|cossack|sissy|deadlift_tire/, 'squatBw'], [/pull_through|jefferson|clean_pull|^snatch$|snatch_(power|kb)|hang_clean/, 'deadlift'], [/clean_high|upright/, 'lateral'],
+    [/wrist|^neck|^bench_(jm|tate)/, id.startsWith('bench') ? 'bench' : 'curl'], [/rotation_|landmine_twist/, 'frontRaise'], [/sit_up|hollow_rock|tuck_rings|rings_pike|wipers_floor|leg_raise_(bench|lying)/, 'crunch'], [/rings_leg/, 'legCurl'],
+    [/band_walk|clam/, 'legExt'], [/ball_slam/, 'swing'], [/halo/, 'overheadExt'], [/farmers|yoke/, 'shrug'],
     [/burpee/, 'burpee'], [/chest_stretch/, 'lateral'], [/goblet/, 'goblet'], [/leg_press|hack|pendulum|belt_squat|calf_leg_press/, 'legpress'], [/calf/, 'calf'],
     [/squat_bw|jump_squat|pistol|shrimp|wall_sit|thruster/, 'squatBw'], [/squat/, 'squat'],
     [/lunge|bulgarian|step_up/, 'lunge'], [/rdl|stiff|good_morning|single_leg/, 'hinge'], [/swing/, 'swing'],
@@ -232,8 +283,9 @@ function gearFor(ex: Exercise, p: Pattern): Gear[] {
   const g = p.gear.slice();
   const swap = (from: Gear, to: Gear) => { const i = g.indexOf(from); if (i >= 0) g[i] = to; };
   if (ex.equip === 'hantle' || ex.equip === 'kettlebell') { swap('barbell-side', 'dumbbell'); swap('barbell-front', 'dumbbells'); }
-  if (ex.equip === 'masa' || ex.equip === 'gumy' || ex.equip === 'drazek' || ex.equip === 'poręcze') { swap('barbell-side', 'none'); swap('dumbbell', 'none'); swap('dumbbells', 'none'); swap('kettlebell', 'none'); }
+  if (ex.equip === 'masa' || ex.equip === 'gumy' || ex.equip === 'drazek' || ex.equip === 'poręcze' || ex.equip === 'kolka' || ex.equip === 'paraletki') { swap('barbell-side', 'none'); swap('dumbbell', 'none'); swap('dumbbells', 'none'); swap('kettlebell', 'none'); }
   if (ex.equip === 'wyciag') { swap('barbell-side', 'cable'); swap('dumbbell', 'cable'); swap('dumbbells', 'cable'); }
+  if (ex.equip === 'kolka') { swap('pullbar', 'rings'); swap('lowbar', 'rings'); swap('dipbars', 'rings'); swap('cable', 'rings'); if (!g.some(x => x !== 'none')) g.push('rings'); }
   if (ex.equip === 'maszyna') { swap('barbell-side', 'none'); swap('dumbbell', 'none'); swap('dumbbells', 'none'); }
   return g;
 }
@@ -294,6 +346,12 @@ export default function Stickman({ ex, size = 96, onlyVisible = false, thick = f
         place(d1, q.ha, w, h);
         if (q.ha2 && !gear.includes('kettlebell')) place(d2, q.ha2, w, h);
       }
+      const r1 = svg.querySelector('#r1') as SVGCircleElement, r2 = svg.querySelector('#r2') as SVGCircleElement;
+      line('rl1', gear.includes('rings') ? [q.ha[0], -8] : undefined, [q.ha[0], q.ha[1] - 5]); line('rl2', gear.includes('rings') && q.ha2 ? [q.ha2[0], -8] : undefined, [ha2[0], ha2[1] - 5]);
+      ([[r1, q.ha], [r2, gear.includes('rings') ? q.ha2 : undefined]] as [SVGCircleElement, P | undefined][]).forEach(([el, c]) => {
+        el.setAttribute('visibility', gear.includes('rings') && c ? 'visible' : 'hidden');
+        if (c) { el.setAttribute('cx', c[0].toFixed(1)); el.setAttribute('cy', c[1].toFixed(1)); }
+      });
       if (gear.includes('cable')) { cab.setAttribute('visibility', 'visible'); line('cab', [q.ha[0] > 50 ? 92 : 50, 0], q.ha); }
       if (!reduce && running) raf = requestAnimationFrame(draw);
     };
@@ -323,6 +381,10 @@ export default function Stickman({ ex, size = 96, onlyVisible = false, thick = f
       {gear.includes('bench') && <line x1="78" y1="73" x2="78" y2="95" stroke="#4a4a52" strokeWidth="3" />}
       {gear.includes('pullbar') && <line x1="20" y1="6" x2="80" y2="6" stroke="#8e8a85" strokeWidth="3" strokeLinecap="round" />}
       {gear.includes('dipbars') && <><line x1="22" y1="46" x2="40" y2="46" stroke="#8e8a85" strokeWidth="3" /><line x1="60" y1="46" x2="78" y2="46" stroke="#8e8a85" strokeWidth="3" /></>}
+      {gear.includes('lowbar') && <><line x1="24" y1="40" x2="80" y2="40" stroke="#8e8a85" strokeWidth="3" strokeLinecap="round" /><line x1="26" y1="40" x2="26" y2="95" stroke="#4a4a52" strokeWidth="2" /><line x1="78" y1="40" x2="78" y2="95" stroke="#4a4a52" strokeWidth="2" /></>}
+      {gear.includes('pole') && <line x1="20" y1="-6" x2="20" y2="95" stroke="#8e8a85" strokeWidth="3" />}
+      <line id="rl1" stroke="#8e8a85" strokeWidth="1.5" /><line id="rl2" stroke="#8e8a85" strokeWidth="1.5" />
+      <circle id="r1" r="5" fill="none" style={{ stroke: 'var(--or)' }} strokeWidth="2.5" /><circle id="r2" r="5" fill="none" style={{ stroke: 'var(--or)' }} strokeWidth="2.5" />
       <line id="cab" stroke="#8e8a85" strokeWidth="1.5" strokeDasharray="2 2" />
       <line id="sn2" {...S} opacity=".55" /><line id="th2" {...S} opacity=".55" />
       <line id="ua2" {...S} opacity=".55" /><line id="fa2" {...S} opacity=".55" />
